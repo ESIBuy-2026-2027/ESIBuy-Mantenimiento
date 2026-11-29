@@ -25,7 +25,8 @@ public class VentasPlataformaService implements VentasPlataformaUseCase {
         return pedidos.buscarTodos().stream()
                 .filter(pedido -> pedido.getEstado() != EstadoPedido.CANCELADO)
                 .flatMap(pedido -> pedido.getLineas().stream().map(linea -> new VentaProducto(pedido.getId(),
-                        linea.productoId(), linea.nombreProducto(), linea.cantidad(), linea.subtotal())))
+                        linea.productoId(), linea.nombreProducto(), linea.cantidad(), linea.subtotal(),
+                        pedido.getCreatedAt())))
                 .toList();
     }
 }

@@ -19,7 +19,8 @@ public class ProductosPlataformaAdapter implements ProductosPlataformaPort {
     public List<ProductoValorado> consultar() {
         return productosPlataforma.listar().stream()
                 .map(producto -> new ProductoValorado(producto.productoId(), producto.vendedorId(), producto.nombre(),
-                        producto.valoracionMedia(), producto.numeroValoraciones()))
+                        producto.valoracionMedia(), producto.numeroValoraciones(), producto.imagen(), producto.stock(),
+                        producto.disponible()))
                 .toList();
     }
 }

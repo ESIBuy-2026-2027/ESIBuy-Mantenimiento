@@ -6,6 +6,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import java.util.List;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -19,12 +21,14 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import es.uclm.esibuy.backend.valoraciones.application.port.in.ConsultaValoracionesUseCase;
+import es.uclm.esibuy.backend.valoraciones.application.port.in.EstadisticasValoracionesAdministradorUseCase;
 import es.uclm.esibuy.backend.valoraciones.application.port.in.ValoracionProductosUseCase;
 import es.uclm.esibuy.backend.valoraciones.application.port.in.ValorarProductoCommand;
 import es.uclm.esibuy.backend.valoraciones.application.port.out.ClienteEnSesionPort;
 import es.uclm.esibuy.backend.valoraciones.application.port.out.ComprasPort;
 import es.uclm.esibuy.backend.valoraciones.application.port.out.ProductosPort;
 import es.uclm.esibuy.backend.valoraciones.application.port.out.ValoracionRepositoryPort;
+import es.uclm.esibuy.backend.valoraciones.application.service.EstadisticasValoracionesAdministradorService;
 import es.uclm.esibuy.backend.valoraciones.domain.exception.ProductoNoCompradoException;
 
 // Seguridad en la capa de negocio (R8): valorar un producto exige el rol CLIENTE y que el correo del comando sea el
@@ -71,6 +75,12 @@ class SeguridadValoracionesServiceTest {
                 ClienteEnSesionPort clienteEnSesion, ComprasPort compras) {
             return new ConsultaValoracionesService(valoracionRepository, clienteEnSesion, compras);
         }
+
+        @Bean
+        EstadisticasValoracionesAdministradorUseCase estadisticasValoracionesAdministrador(
+                ValoracionRepositoryPort valoracionRepository) {
+            return new EstadisticasValoracionesAdministradorService(valoracionRepository);
+        }
     }
 
     @Autowired
@@ -85,6 +95,8 @@ class SeguridadValoracionesServiceTest {
     private ValoracionProductosUseCase valoracionProductos;
     @Autowired
     private ConsultaValoracionesUseCase consultaValoraciones;
+    @Autowired
+    private EstadisticasValoracionesAdministradorUseCase estadisticasValoracionesAdministrador;
 
     @BeforeEach
     void limpiarDobles() {
@@ -190,6 +202,32 @@ class SeguridadValoracionesServiceTest {
     void sinSesionNoConsultaEstado() {
         assertThrows(AuthenticationCredentialsNotFoundException.class,
                 () -> consultaValoraciones.consultarEstado(CLIENTE, "p-1"));
+        comprobarQueNoSeTocaNada();
+    }
+
+    @Test
+    @WithMockUser(username = "admin@esibuy.test", roles = "ADMINISTRADOR")
+    @DisplayName("HU546-CP09: cualquier administrador puede consultar la distribución global de valoraciones")
+    void administradorConsultaEstadisticasGlobales() {
+        assertTrue(estadisticasValoracionesAdministrador.consultar(List.of()).distribucion().stream()
+                .allMatch(frecuencia -> frecuencia.numero() == 0));
+        comprobarQueNoSeTocaNada();
+    }
+
+    @Test
+    @WithMockUser(username = CLIENTE, roles = "CLIENTE")
+    @DisplayName("HU546-CP09: un cliente no puede consultar la distribución global de valoraciones")
+    void clienteNoConsultaEstadisticasGlobales() {
+        assertThrows(AccessDeniedException.class,
+                () -> estadisticasValoracionesAdministrador.consultar(List.of()));
+        comprobarQueNoSeTocaNada();
+    }
+
+    @Test
+    @DisplayName("HU546-CP09: sin sesión no se puede consultar la distribución global de valoraciones")
+    void sinSesionNoConsultaEstadisticasGlobales() {
+        assertThrows(AuthenticationCredentialsNotFoundException.class,
+                () -> estadisticasValoracionesAdministrador.consultar(List.of()));
         comprobarQueNoSeTocaNada();
     }
 

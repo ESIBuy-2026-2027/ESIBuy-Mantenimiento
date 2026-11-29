@@ -13,6 +13,10 @@ function esProductoMasVendido(producto, conImagen = false) {
     && esNumero(producto.ingresos)
 }
 
+function esProductoMasVendidoAdmin(producto) {
+  return esProductoMasVendido(producto, true) && esCadena(producto.nombreVendedor)
+}
+
 function esPuntoEvolucion(punto) {
   return esObjeto(punto)
     && /^\d{4}-\d{2}-\d{2}$/.test(punto.fecha)
@@ -34,8 +38,13 @@ function esProductoMejorValorado(producto) {
   return esObjeto(producto)
     && esCadena(producto.productoId)
     && esCadena(producto.nombre)
+    && esCadena(producto.imagen)
     && esNumero(producto.media)
     && Number.isInteger(producto.numeroValoraciones)
+}
+
+function esProductoMejorValoradoAdmin(producto) {
+  return esProductoMejorValorado(producto) && esCadena(producto.nombreVendedor)
 }
 
 function esValoracionPorProducto(producto) {
@@ -68,6 +77,10 @@ function esProductoEnAlertaStock(producto) {
     && typeof producto.productoId === 'string'
     && typeof producto.nombre === 'string'
     && Number.isInteger(producto.stock)
+}
+
+function esProductoEnAlertaStockAdmin(producto) {
+  return esProductoEnAlertaStock(producto) && esCadena(producto.nombreVendedor)
 }
 
 function respuestaDeEstadisticasValida(data) {
@@ -129,17 +142,43 @@ export function getSellerStatistics(
 }
 
 function respuestaDeEstadisticasAdminValida(data) {
+  const ventas = data?.ventas
+  const valoraciones = data?.valoraciones
+  const stock = data?.stock
+
   return esObjeto(data)
     && Array.isArray(data.productosMasVendidos)
-    && data.productosMasVendidos.every(esProductoMasVendido)
+    && data.productosMasVendidos.every(esProductoMasVendidoAdmin)
     && Array.isArray(data.productosMejorValorados)
-    && data.productosMejorValorados.every(esProductoMejorValorado)
+    && data.productosMejorValorados.every(esProductoMejorValoradoAdmin)
     && Array.isArray(data.vendedoresMejorValorados)
     && data.vendedoresMejorValorados.every(esVendedorMejorValorado)
+    && esObjeto(ventas)
+    && Number.isInteger(ventas.pedidos)
+    && Number.isInteger(ventas.unidadesVendidas)
+    && esNumero(ventas.ingresos)
+    && Array.isArray(ventas.evolucion)
+    && ventas.evolucion.every(esPuntoEvolucion)
+    && esObjeto(valoraciones)
+    && (valoraciones.media === null || esNumero(valoraciones.media))
+    && Number.isInteger(valoraciones.total)
+    && Array.isArray(valoraciones.distribucion)
+    && valoraciones.distribucion.length === 5
+    && valoraciones.distribucion.every(esPuntuacion)
+    && esObjeto(stock)
+    && Number.isInteger(stock.productos)
+    && Number.isInteger(stock.sinStock)
+    && Number.isInteger(stock.stockBajo)
+    && Number.isInteger(stock.noDisponibles)
+    && Array.isArray(stock.productosConStockBajo)
+    && stock.productosConStockBajo.every(esProductoEnAlertaStockAdmin)
+    && Array.isArray(stock.productosSinStock)
+    && stock.productosSinStock.every(esProductoEnAlertaStockAdmin)
 }
 
-export function getAdminStatistics() {
-  return request('/api/admin/statistics').then((data) => {
+export function getAdminStatistics(zonaHoraria = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC') {
+  const query = new URLSearchParams({ zonaHoraria })
+  return request(`/api/admin/statistics?${query}`).then((data) => {
     if (!respuestaDeEstadisticasAdminValida(data)) {
       throw new TypeError(
         'El endpoint de estadísticas del administrador devolvió una respuesta con un formato inválido.',
