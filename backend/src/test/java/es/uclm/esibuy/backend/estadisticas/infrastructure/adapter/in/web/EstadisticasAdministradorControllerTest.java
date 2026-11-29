@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
+import java.time.ZoneId;
 import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
@@ -23,9 +24,11 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import es.uclm.esibuy.backend.estadisticas.application.port.in.EstadisticasAdministradorResultado;
+import es.uclm.esibuy.backend.estadisticas.application.port.in.EstadisticasAdministradorResultado.ProductoMasVendidoAdmin;
+import es.uclm.esibuy.backend.estadisticas.application.port.in.EstadisticasAdministradorResultado.ProductoMejorValoradoAdmin;
+import es.uclm.esibuy.backend.estadisticas.application.port.in.EstadisticasAdministradorResultado.ProductoStockEnAlerta;
 import es.uclm.esibuy.backend.estadisticas.application.port.in.EstadisticasAdministradorUseCase;
-import es.uclm.esibuy.backend.estadisticas.domain.model.ProductoMasVendido;
-import es.uclm.esibuy.backend.estadisticas.domain.model.ValoracionProducto;
+import es.uclm.esibuy.backend.estadisticas.domain.model.DistribucionValoracion;
 import es.uclm.esibuy.backend.shared.config.JacksonConfig;
 import es.uclm.esibuy.backend.shared.config.SecurityConfig;
 
@@ -44,22 +47,35 @@ class EstadisticasAdministradorControllerTest {
     @Test
     @DisplayName("HU546-CP01: cualquier administrador puede consultar los tres rankings de la plataforma")
     void administradorRecibeLosTresRankings() throws Exception {
-        when(estadisticasAdministrador.consultar()).thenReturn(new EstadisticasAdministradorResultado(
-                List.of(new ProductoMasVendido("p-1", "Teclado", 12, new BigDecimal("120.00"))),
-                List.of(new ValoracionProducto("p-2", "Ratón", 4.8, 5)),
+        when(estadisticasAdministrador.consultar(ZoneId.of("UTC"))).thenReturn(new EstadisticasAdministradorResultado(
+                List.of(new ProductoMasVendidoAdmin("p-1", "Teclado", "", 12,
+                        new BigDecimal("120.00"), "Tienda Vera")),
+                List.of(new ProductoMejorValoradoAdmin("p-2", "Ratón", "", 4.8, 5, "Tienda Vera")),
                 List.of(new EstadisticasAdministradorResultado.VendedorMejorValorado(
-                        "v-1", "Tienda Vera", 4.6, 8))));
+                        "v-1", "Tienda Vera", 4.6, 8)),
+                1, 0, BigDecimal.ZERO, List.of(), null, 0,
+                List.of(new DistribucionValoracion(1, 0, 0), new DistribucionValoracion(2, 0, 0),
+                        new DistribucionValoracion(3, 0, 0), new DistribucionValoracion(4, 0, 0),
+                        new DistribucionValoracion(5, 0, 0)),
+                1, 1, 0, 1, List.of(),
+                List.of(new ProductoStockEnAlerta("p-3", "Ratón inalámbrico", "Tienda Vera", 0))));
 
         mockMvc.perform(get(URL).with(user("admin@esibuy.test").roles("ADMINISTRADOR")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.productosMasVendidos[0].productoId").value("p-1"))
                 .andExpect(jsonPath("$.productosMasVendidos[0].unidades").value(12))
+                .andExpect(jsonPath("$.productosMasVendidos[0].nombreVendedor").value("Tienda Vera"))
                 .andExpect(jsonPath("$.productosMejorValorados[0].media").value(4.8))
                 .andExpect(jsonPath("$.productosMejorValorados[0].numeroValoraciones").value(5))
+                .andExpect(jsonPath("$.productosMejorValorados[0].nombreVendedor").value("Tienda Vera"))
                 .andExpect(jsonPath("$.vendedoresMejorValorados[0].nombreComercial").value("Tienda Vera"))
-                .andExpect(jsonPath("$.vendedoresMejorValorados[0].media").value(4.6));
+                .andExpect(jsonPath("$.vendedoresMejorValorados[0].media").value(4.6))
+                .andExpect(jsonPath("$.ventas.pedidos").value(1))
+                .andExpect(jsonPath("$.valoraciones.distribucion.length()").value(5))
+                .andExpect(jsonPath("$.stock.productos").value(1))
+                .andExpect(jsonPath("$.stock.productosSinStock[0].nombreVendedor").value("Tienda Vera"));
 
-        verify(estadisticasAdministrador).consultar();
+        verify(estadisticasAdministrador).consultar(ZoneId.of("UTC"));
     }
 
     @Test
@@ -67,7 +83,7 @@ class EstadisticasAdministradorControllerTest {
     void sinSesionDevuelve401() throws Exception {
         mockMvc.perform(get(URL)).andExpect(status().isUnauthorized());
 
-        verify(estadisticasAdministrador, never()).consultar();
+        verify(estadisticasAdministrador, never()).consultar(any(ZoneId.class));
     }
 
     @ParameterizedTest
@@ -77,6 +93,6 @@ class EstadisticasAdministradorControllerTest {
         mockMvc.perform(get(URL).with(user("otro@esibuy.test").roles(rol)))
                 .andExpect(status().isForbidden());
 
-        verify(estadisticasAdministrador, never()).consultar();
+        verify(estadisticasAdministrador, never()).consultar(any(ZoneId.class));
     }
 }

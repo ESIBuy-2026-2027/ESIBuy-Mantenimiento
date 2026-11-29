@@ -23,7 +23,8 @@ public class ProductosPlataformaService implements ProductosPlataformaUseCase {
     public List<ProductoEstadistica> listar() {
         return productos.listarTodos().stream()
                 .map(producto -> new ProductoEstadistica(producto.getId(), producto.getNombre(),
-                        producto.getVendedorId(), producto.getValoracionMedia(), producto.getNumeroValoraciones()))
+                        producto.getVendedorId(), producto.getValoracionMedia(), producto.getNumeroValoraciones(),
+                        producto.getImagen(), producto.getStock(), producto.isDisponible()))
                 .toList();
     }
 }

@@ -8,6 +8,7 @@ import es.uclm.esibuy.backend.productos.application.port.in.ValoracionesProducto
 import es.uclm.esibuy.backend.usuarios.application.port.in.AutenticacionUseCase;
 import es.uclm.esibuy.backend.valoraciones.application.port.in.ConsultaValoracionesUseCase;
 import es.uclm.esibuy.backend.valoraciones.application.port.in.EstadisticasValoracionesVendedorUseCase;
+import es.uclm.esibuy.backend.valoraciones.application.port.in.EstadisticasValoracionesAdministradorUseCase;
 import es.uclm.esibuy.backend.valoraciones.application.port.in.ValoracionProductosUseCase;
 import es.uclm.esibuy.backend.valoraciones.application.port.in.LimpiezaValoracionesUseCase;
 import es.uclm.esibuy.backend.valoraciones.application.port.out.ClienteEnSesionPort;
@@ -18,6 +19,7 @@ import es.uclm.esibuy.backend.valoraciones.application.port.out.IdentidadVendedo
 import es.uclm.esibuy.backend.valoraciones.application.port.out.ProductosDelVendedorPort;
 import es.uclm.esibuy.backend.valoraciones.application.service.ConsultaValoracionesService;
 import es.uclm.esibuy.backend.valoraciones.application.service.EstadisticasValoracionesVendedorService;
+import es.uclm.esibuy.backend.valoraciones.application.service.EstadisticasValoracionesAdministradorService;
 import es.uclm.esibuy.backend.valoraciones.application.service.ValoracionProductosService;
 import es.uclm.esibuy.backend.valoraciones.application.service.LimpiezaValoracionesService;
 import es.uclm.esibuy.backend.valoraciones.infrastructure.adapter.out.pedidos.ComprasAdapter;
@@ -88,5 +90,11 @@ public class ValoracionesConfig {
             ProductosDelVendedorPort productosDelVendedorPort) {
         return new EstadisticasValoracionesVendedorService(valoracionRepositoryPort,
                 identidadVendedorPort, productosDelVendedorPort);
+    }
+
+    @Bean
+    EstadisticasValoracionesAdministradorUseCase estadisticasValoracionesAdministradorUseCase(
+            ValoracionRepositoryPort valoracionRepositoryPort) {
+        return new EstadisticasValoracionesAdministradorService(valoracionRepositoryPort);
     }
 }

@@ -34,8 +34,10 @@ class VentasPlataformaServiceTest {
         List<VentaProducto> ventas = new VentasPlataformaService(pedidos).consultar();
 
         assertEquals(List.of(
-                new VentaProducto("o-2", "p-1", "Teclado", 2, new BigDecimal("20.00")),
-                new VentaProducto("o-3", "p-2", "Ratón", 1, new BigDecimal("5.00"))), ventas);
+                new VentaProducto("o-2", "p-1", "Teclado", 2, new BigDecimal("20.00"),
+                        Instant.parse("2026-10-29T10:00:00Z")),
+                new VentaProducto("o-3", "p-2", "Ratón", 1, new BigDecimal("5.00"),
+                        Instant.parse("2026-10-29T10:00:00Z"))), ventas);
     }
 
     private static Pedido pedido(String id, EstadoPedido estado, LineaPedido linea) {

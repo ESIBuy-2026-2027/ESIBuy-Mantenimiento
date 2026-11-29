@@ -63,6 +63,11 @@ const EVOLUCION_ULTIMOS_SIETE_DIAS = Array.from({ length: 7 }, (_, indice) => {
   return evolucionPorFecha.get(fechaISO) ?? { fecha: fechaISO, pedidos: 0, unidades: 0, ingresos: 0 }
 })
 
+const imagenDeEjemplo = (nombre, color) => {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="120"><rect width="160" height="120" fill="${color}"/><text x="80" y="76" font-family="Arial" font-size="54" fill="white" text-anchor="middle">${nombre.charAt(0)}</text></svg>`
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`
+}
+
 // Estadísticas fijas de los vendedores de ejemplo (HU17), con la forma que devuelve el backend (PR #212). Las de
 // Vera (u-2) usa productos del mock y su stock; Vicente (u-5) no tiene ventas, valoraciones ni productos.
 const ESTADISTICAS = {
@@ -153,13 +158,68 @@ const ESTADISTICAS = {
 }
 
 const ESTADISTICAS_ADMINISTRADOR = {
+  stock: {
+    productos: 16,
+    sinStock: 1,
+    stockBajo: 0,
+    noDisponibles: 1,
+    productosConStockBajo: [],
+    productosSinStock: [
+      { productoId: 'p-2', nombre: 'Teclado mecánico', nombreVendedor: 'TecnoVera', stock: 0 },
+    ],
+  },
+  ventas: {
+    pedidos: 14,
+    unidadesVendidas: 21,
+    ingresos: 1524.9,
+    evolucion: EVOLUCION_ULTIMOS_SIETE_DIAS,
+  },
+  valoraciones: {
+    media: 4.7,
+    total: 16,
+    distribucion: [
+      { puntuacion: 1, numero: 1, porcentaje: 6.25 },
+      { puntuacion: 2, numero: 1, porcentaje: 6.25 },
+      { puntuacion: 3, numero: 2, porcentaje: 12.5 },
+      { puntuacion: 4, numero: 4, porcentaje: 25 },
+      { puntuacion: 5, numero: 8, porcentaje: 50 },
+    ],
+  },
   productosMasVendidos: [
-    { productoId: 'p-1', nombre: 'Auriculares inalámbricos', unidades: 12, ingresos: 719.4 },
-    { productoId: 'p-2', nombre: 'Teclado mecánico', unidades: 9, ingresos: 805.5 },
+    {
+      productoId: 'p-1',
+      nombre: 'Auriculares inalámbricos',
+      imagen: imagenDeEjemplo('Auriculares inalámbricos', '#0f6cbd'),
+      unidades: 12,
+      ingresos: 719.4,
+      nombreVendedor: 'TecnoVera',
+    },
+    {
+      productoId: 'p-2',
+      nombre: 'Teclado mecánico',
+      imagen: imagenDeEjemplo('Teclado mecánico', '#0e700e'),
+      unidades: 9,
+      ingresos: 805.5,
+      nombreVendedor: 'TecnoVera',
+    },
   ],
   productosMejorValorados: [
-    { productoId: 'p-2', nombre: 'Teclado mecánico', media: 4.8, numeroValoraciones: 6 },
-    { productoId: 'p-1', nombre: 'Auriculares inalámbricos', media: 4.5, numeroValoraciones: 4 },
+    {
+      productoId: 'p-2',
+      nombre: 'Teclado mecánico',
+      imagen: imagenDeEjemplo('Teclado mecánico', '#0e700e'),
+      media: 4.8,
+      numeroValoraciones: 6,
+      nombreVendedor: 'TecnoVera',
+    },
+    {
+      productoId: 'p-1',
+      nombre: 'Auriculares inalámbricos',
+      imagen: imagenDeEjemplo('Auriculares inalámbricos', '#0f6cbd'),
+      media: 4.5,
+      numeroValoraciones: 4,
+      nombreVendedor: 'TecnoVera',
+    },
   ],
   vendedoresMejorValorados: [
     { vendedorId: 'u-2', nombreComercial: 'TecnoVera', media: 4.6, numeroValoraciones: 10 },

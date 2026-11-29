@@ -19,7 +19,7 @@ public class VentasPlataformaAdapter implements VentasPlataformaPort {
     public List<VentaRegistrada> consultar() {
         return ventasPlataforma.consultar().stream()
                 .map(venta -> new VentaRegistrada(venta.pedidoId(), venta.productoId(), venta.nombreProducto(),
-                        venta.unidades(), venta.importe()))
+                        venta.unidades(), venta.importe(), venta.fechaPedido()))
                 .toList();
     }
 }
