@@ -66,7 +66,7 @@ public class EstadisticasValoracionesVendedorService implements EstadisticasValo
         }
         List<ProductoValoradoEnPeriodo> productos = porProducto.entrySet().stream()
                 .map(entrada -> new ProductoValoradoEnPeriodo(entrada.getKey(),
-                        entrada.getValue().suma / entrada.getValue().numero, entrada.getValue().numero))
+                                (double) entrada.getValue().suma / entrada.getValue().numero, entrada.getValue().numero))
                 .toList();
         return new ResumenValoracionesVendedor(total == 0 ? null : (double) sumaPuntuaciones / total, total,
                 productos, distribucion(porPuntuacion));
