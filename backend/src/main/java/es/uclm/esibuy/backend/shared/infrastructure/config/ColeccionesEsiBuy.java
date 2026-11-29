@@ -70,6 +70,7 @@ final class ColeccionesEsiBuy {
         // Campos de productos que se repiten entre su validación y sus índices.
         private static final String DISPONIBLE = "disponible";
         private static final String VALORACION_MEDIA = "valoracionMedia";
+        private static final String FECHA = "fecha";
 
         /**
          * Una colección: su nombre, su validación y los índices que no vienen de
@@ -265,8 +266,8 @@ final class ColeccionesEsiBuy {
                                 // Seguimiento del envío: pasos con su fecha y fechas de entrega (null si no
                                 // están disponibles)
                                 array("historial").items(JsonSchemaObject.object()
-                                                .required(ESTADO, "fecha")
-                                                .properties(textoNoVacio(ESTADO), date("fecha"))),
+                                                                                .required(ESTADO, FECHA)
+                                                                                .properties(textoNoVacio(ESTADO), date(FECHA))),
                                 fechaOpcional("fechaEstimadaEntrega"),
                                 fechaOpcional("fechaEntrega"),
                                 textoNoVacio(VENDEDOR_ID),
@@ -307,7 +308,7 @@ final class ColeccionesEsiBuy {
         // antes no tienen estado: por eso no es obligatorio aquí, y el mapper las lee
         // como ACTIVAS.
         private static Coleccion categorias() {
-                return new Coleccion("categorias", esquema(List.of(NOMBRE),
+                        return new Coleccion(CATEGORIAS, esquema(List.of(NOMBRE),
                                 string(NOMBRE).minLength(1).maxLength(50),
                                 string(DESCRIPCION).maxLength(200),
                                 string(ESTADO).possibleValues("ACTIVA", "INACTIVA")),
@@ -415,11 +416,11 @@ final class ColeccionesEsiBuy {
         // categoría favorita, AB#530), cliente, producto, fecha y si está leída (AB#531). Con los datos del producto
         // en ese momento, opcionales. El índice por cliente y fecha lo declara AlertaDocument.
         private static Coleccion alertas() {
-                return new Coleccion("alertas", esquema(List.of(CLIENTE_ID, PRODUCTO_ID, "tipo", "fecha", "leida"),
+                return new Coleccion("alertas", esquema(List.of(CLIENTE_ID, PRODUCTO_ID, "tipo", FECHA, "leida"),
                                 textoNoVacio(CLIENTE_ID),
                                 textoNoVacio(PRODUCTO_ID),
                                 string("tipo").possibleValues("BAJADA_PRECIO", "DISPONIBILIDAD", "PRODUCTO_NUEVO"),
-                                date("fecha"),
+                                                date(FECHA),
                                 bool("leida"),
                                 string("nombreProducto"),
                                 string("imagenProducto"),

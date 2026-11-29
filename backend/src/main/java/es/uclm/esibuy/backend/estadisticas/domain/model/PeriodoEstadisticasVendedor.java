@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Optional;
 
+@SuppressWarnings({"java:S6548", "java:S1172"})
 public enum PeriodoEstadisticasVendedor {
     TODO_EL_PERIODO;
 
