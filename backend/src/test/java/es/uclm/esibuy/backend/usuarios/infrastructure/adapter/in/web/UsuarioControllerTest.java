@@ -704,8 +704,8 @@ class UsuarioControllerTest {
         @WithMockUser(roles = "ADMINISTRADOR")
         void listadoDeVendedoresTraduceLaOrdenacion(String sort, String order, ListarUsuariosQuery.Orden orden,
                         boolean descendente) throws Exception {
-                when(listadoUsuarios.listarResumen(any()))
-                                .thenReturn(new UsuarioResumenPage(java.util.List.of(), 0, 10, 0));
+                        when(listadoUsuarios.listar(any()))
+                                        .thenReturn(new UsuarioPage(java.util.List.of(), 0, 10, 0));
                 MockHttpServletRequestBuilder peticion = get("/api/admin/sellers");
                 if (sort != null) {
                         peticion.param("sort", sort);
@@ -824,8 +824,18 @@ class UsuarioControllerTest {
         @DisplayName("HU23-CP11: en el listado de usuarios, una cuenta con bloqueo temporal por intentos sale con su estado guardado")
         @WithMockUser(roles = "ADMINISTRADOR")
         void elListadoNoMuestraElBloqueoPorIntentosComoBloqueado() throws Exception {
-                when(listadoUsuarios.listar(any())).thenReturn(new UsuarioPage(
-                                java.util.List.of(conBloqueoPorIntentos(clienteCarla())), 0, 10, 1));
+                        Usuario usuarioConBloqueo = conBloqueoPorIntentos(clienteCarla());
+                        UsuarioResumen usuarioResumen = new UsuarioResumen(
+                                usuarioConBloqueo.getId(),
+                                usuarioConBloqueo.getDatosPersonales().nombre(),
+                                usuarioConBloqueo.getDatosPersonales().apellidos(),
+                                usuarioConBloqueo.getEmail().valor(),
+                                usuarioConBloqueo.getRol().name(),
+                                usuarioConBloqueo.getEstado(),
+                                usuarioConBloqueo.getFechaAlta()
+                        );
+                        when(listadoUsuarios.listarResumen(any())).thenReturn(new UsuarioResumenPage(
+                                java.util.List.of(usuarioResumen), 0, 10, 1));
 
                 mockMvc.perform(get("/api/admin/usuarios"))
                                 .andExpect(status().isOk())
@@ -1386,7 +1396,7 @@ class UsuarioControllerTest {
         @DisplayName("HU19-CP11: el listado de usuarios acepta el orden y el sentido, como el de vendedores")
         @WithMockUser(roles = "ADMINISTRADOR")
         void elListadoDeUsuariosAceptaOrdenYSentido() throws Exception {
-                when(listadoUsuarios.listar(any())).thenReturn(new UsuarioPage(java.util.List.of(), 0, 10, 0));
+                        when(listadoUsuarios.listarResumen(any())).thenReturn(new UsuarioResumenPage(java.util.List.of(), 0, 10, 0));
 
                 mockMvc.perform(get("/api/admin/usuarios")
                                 .param("role", "CLIENTE")

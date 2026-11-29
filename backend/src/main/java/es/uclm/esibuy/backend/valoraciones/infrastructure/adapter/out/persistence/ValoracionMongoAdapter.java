@@ -46,7 +46,7 @@ public class ValoracionMongoAdapter implements ValoracionRepositoryPort {
     public List<PuntuacionAgregadaProducto> resumirPorProductos(List<String> productoIds, Instant desde,
             Instant hasta) {
         List<ValoracionDocument> docs = repository
-                .findByProductoIdInAndFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(productoIds, desde, hasta);
+                .findByProductoIdInAndFechaCreacionBetween(productoIds, desde, hasta);
         return agrupar(docs);
     }
 

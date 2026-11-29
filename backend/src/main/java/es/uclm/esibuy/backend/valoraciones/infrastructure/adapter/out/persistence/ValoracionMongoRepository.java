@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.springframework.data.mongodb.repository.Aggregation;
 import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.mongodb.repository.Query;
 
 public interface ValoracionMongoRepository extends MongoRepository<ValoracionDocument, String> {
 
@@ -21,7 +22,8 @@ public interface ValoracionMongoRepository extends MongoRepository<ValoracionDoc
     })
     List<ValoracionAgrupada> resumirPorProductos(List<String> productoIds);
 
-    List<ValoracionDocument> findByProductoIdInAndFechaCreacionGreaterThanEqualAndFechaCreacionLessThan(
+    @Query("{ 'productoId': { '$in': ?0 }, 'fechaCreacion': { '$gte': ?1, '$lt': ?2 } }")
+    List<ValoracionDocument> findByProductoIdInAndFechaCreacionBetween(
             List<String> productoIds, Instant desde, Instant hasta);
 
     interface ValoracionAgrupada {
