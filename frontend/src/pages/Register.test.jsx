@@ -164,9 +164,9 @@ describe('Register', () => {
     expect(screen.getAllByRole('radio', { name: /avatar/i })).toHaveLength(3)
     expect(screen.getByRole('radio', { name: /avatar 1/i })).toBeChecked()
 
-    await userEvent.click(screen.getByRole('button', { name: /avatar 2/i }))
+    await userEvent.click(screen.getByRole('radio', { name: /avatar 2/i }))
 
-    expect(screen.getByRole('button', { name: /avatar 2/i })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('radio', { name: /avatar 2/i })).toBeChecked()
   })
 
   it('register_alElegirVendedor_marcaLaCategoriaComoObligatoria', async () => {
@@ -265,7 +265,7 @@ describe('Register', () => {
     registrarVendedor.mockResolvedValue({})
     await renderYElegirVendedor()
     await rellenarFormularioVendedorValido()
-    await userEvent.click(screen.getByRole('button', { name: /avatar 2/i }))
+    await userEvent.click(screen.getByRole('radio', { name: /avatar 2/i }))
     await userEvent.click(screen.getByRole('button', { name: /registrarse/i }))
 
     expect(registrarVendedor).toHaveBeenCalledWith(
@@ -699,10 +699,10 @@ describe('Register', () => {
     registrarCliente.mockResolvedValue({})
     await renderYElegirCliente()
 
-    expect(screen.getAllByRole('button', { name: /avatar/i })).toHaveLength(3)
+    expect(screen.getAllByRole('radio', { name: /avatar/i })).toHaveLength(3)
 
-    await userEvent.click(screen.getByRole('button', { name: /avatar 2/i }))
-    expect(screen.getByRole('button', { name: /avatar 2/i })).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(screen.getByRole('radio', { name: /avatar 2/i }))
+    expect(screen.getByRole('radio', { name: /avatar 2/i })).toBeChecked()
 
     await rellenarFormularioValido()
     await userEvent.click(screen.getByRole('button', { name: /registrarse/i }))
