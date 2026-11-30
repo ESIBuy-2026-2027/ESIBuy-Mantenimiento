@@ -73,6 +73,10 @@ export function getFeaturedProducts(limit = 10) {
   return request(`/api/products/featured?${buildQuery({ limit })}`)
 }
 
+export function getMostSoldProducts() {
+  return request('/api/products/mas-vendidos')
+}
+
 export function getCatalogProducts({
   search = '',
   category = '',

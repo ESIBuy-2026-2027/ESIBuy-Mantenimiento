@@ -17,6 +17,7 @@ import es.uclm.esibuy.backend.pedidos.application.port.in.SeguimientoEnvioUseCas
 import es.uclm.esibuy.backend.pedidos.application.port.in.ProductosConPedidosUseCase;
 import es.uclm.esibuy.backend.pedidos.application.port.in.VentasVendedorUseCase;
 import es.uclm.esibuy.backend.pedidos.application.port.in.VentasPlataformaUseCase;
+import es.uclm.esibuy.backend.pedidos.application.port.in.VentasParaRankingUseCase;
 import es.uclm.esibuy.backend.pedidos.application.port.in.GestionPedidosVendedorUseCase;
 import es.uclm.esibuy.backend.pedidos.application.port.out.CarritoPort;
 import es.uclm.esibuy.backend.pedidos.application.port.out.ClienteEnSesionPort;
@@ -36,6 +37,7 @@ import es.uclm.esibuy.backend.pedidos.application.service.SeguimientoEnvioServic
 import es.uclm.esibuy.backend.pedidos.application.service.ProductosConPedidosService;
 import es.uclm.esibuy.backend.pedidos.application.service.VentasVendedorService;
 import es.uclm.esibuy.backend.pedidos.application.service.VentasPlataformaService;
+import es.uclm.esibuy.backend.pedidos.application.service.VentasParaRankingService;
 import es.uclm.esibuy.backend.pedidos.application.service.GestionPedidosVendedorService;
 import es.uclm.esibuy.backend.pedidos.infrastructure.adapter.out.carrito.CarritoAdapter;
 import es.uclm.esibuy.backend.pedidos.infrastructure.adapter.out.direcciones.DireccionesAdapter;
@@ -168,6 +170,11 @@ public class PedidosConfig {
     @Bean
     VentasPlataformaUseCase ventasPlataformaUseCase(PedidoRepositoryPort pedidoRepositoryPort) {
         return new VentasPlataformaService(pedidoRepositoryPort);
+    }
+
+    @Bean
+    VentasParaRankingUseCase ventasParaRankingUseCase(PedidoRepositoryPort pedidoRepositoryPort) {
+        return new VentasParaRankingService(pedidoRepositoryPort);
     }
 
     @Bean
