@@ -33,8 +33,10 @@ import es.uclm.esibuy.backend.alertas.application.port.in.GestionAlertasUseCase;
 import es.uclm.esibuy.backend.alertas.application.port.in.ProductoNuevo;
 import es.uclm.esibuy.backend.alertas.application.port.out.AlertaRepositoryPort;
 import es.uclm.esibuy.backend.alertas.application.port.out.CategoriasFavoritasPort;
+import es.uclm.esibuy.backend.alertas.application.port.out.CategoriasPort;
 import es.uclm.esibuy.backend.alertas.application.port.out.ClienteEnSesionPort;
 import es.uclm.esibuy.backend.alertas.application.port.out.FavoritosPort;
+import es.uclm.esibuy.backend.alertas.application.port.out.ProductosPort;
 import es.uclm.esibuy.backend.alertas.application.port.out.TiposClientePort;
 import es.uclm.esibuy.backend.alertas.domain.model.Alerta;
 import es.uclm.esibuy.backend.alertas.domain.model.TipoAlerta;
@@ -82,8 +84,19 @@ class SeguridadAlertasServiceTest {
         }
 
         @Bean
-        ConsultaAlertasUseCase consulta(AlertaRepositoryPort repositorio, ClienteEnSesionPort sesion) {
-            return new ConsultaAlertasService(repositorio, sesion);
+        ProductosPort productos() {
+            return mock(ProductosPort.class);
+        }
+
+        @Bean
+        CategoriasPort categorias() {
+            return mock(CategoriasPort.class);
+        }
+
+        @Bean
+        ConsultaAlertasUseCase consulta(AlertaRepositoryPort repositorio, ClienteEnSesionPort sesion,
+                TiposClientePort tipos, ProductosPort productos, CategoriasPort categorias) {
+            return new ConsultaAlertasService(repositorio, sesion, tipos, productos, categorias);
         }
 
         @Bean

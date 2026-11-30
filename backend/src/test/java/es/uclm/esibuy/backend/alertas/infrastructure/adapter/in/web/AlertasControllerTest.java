@@ -1,5 +1,6 @@
 package es.uclm.esibuy.backend.alertas.infrastructure.adapter.in.web;
 
+import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -26,6 +27,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import es.uclm.esibuy.backend.alertas.application.port.in.AlertaConsultada;
 import es.uclm.esibuy.backend.alertas.application.port.in.ConsultaAlertasUseCase;
 import es.uclm.esibuy.backend.alertas.application.port.in.GestionAlertasUseCase;
 import es.uclm.esibuy.backend.alertas.domain.exception.AlertaNoEncontradaException;
@@ -61,10 +63,11 @@ class AlertasControllerTest {
     @DisplayName("HU529-CP17: el cliente en sesión recibe 200 con un mensaje de éxito y sus alertas, con el producto de cada una")
     void elClienteRecibeSusAlertas() throws Exception {
         when(consultaAlertas.consultar(CLIENTE)).thenReturn(List.of(
-                new Alerta("a-2", "c-1", "p-2", TipoAlerta.BAJADA_PRECIO, HOY, false,
+                new AlertaConsultada(new Alerta("a-2", "c-1", "p-2", TipoAlerta.BAJADA_PRECIO, HOY, false,
                         new DetalleAlerta("Ratón", "https://img.test/p.png", new BigDecimal("20.00"), new BigDecimal("15.50"))),
-                new Alerta("a-1", "c-1", "p-1", TipoAlerta.DISPONIBILIDAD, HOY, true,
-                        new DetalleAlerta("Teclado", "https://img.test/p.png", null, null))));
+                        null, null),
+                new AlertaConsultada(new Alerta("a-1", "c-1", "p-1", TipoAlerta.DISPONIBILIDAD, HOY, true,
+                        new DetalleAlerta("Teclado", "https://img.test/p.png", null, null)), null, null)));
 
         mockMvc.perform(get(URL).with(user(CLIENTE).roles("CLIENTE")))
                 .andExpect(status().isOk())
@@ -92,6 +95,35 @@ class AlertasControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.mensaje").value("No tienes alertas"))
                 .andExpect(jsonPath("$.alertas.length()").value(0));
+    }
+
+    // Producto nuevo (AB#530). PENDIENTE DE CONFIRMAR CON EL EQUIPO: caso HU530-CP20, propuesto.
+    @Test
+    @DisplayName("HU530-CP20: una alerta de producto nuevo llega con el precio actual del producto y su categoría (id y nombre)")
+    void unProductoNuevoLlegaConPrecioActualYCategoria() throws Exception {
+        when(consultaAlertas.consultar(CLIENTE)).thenReturn(List.of(
+                new AlertaConsultada(new Alerta("a-3", "c-1", "p-3", TipoAlerta.PRODUCTO_NUEVO, HOY, false,
+                        new DetalleAlerta("Teclado", "", null, null, "cat-1")), new BigDecimal("59.90"), "Periféricos")));
+
+        mockMvc.perform(get(URL).with(user(CLIENTE).roles("CLIENTE")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.alertas[0].tipo").value("PRODUCTO_NUEVO"))
+                .andExpect(jsonPath("$.alertas[0].producto.precioActual").value(59.90))
+                .andExpect(jsonPath("$.alertas[0].categoria.id").value("cat-1"))
+                .andExpect(jsonPath("$.alertas[0].categoria.nombre").value("Periféricos"));
+    }
+
+    @Test
+    @DisplayName("HU530-CP20: sin precio actual ni categoría activa, la alerta llega con los dos a null")
+    void sinPrecioNiCategoriaLleganANull() throws Exception {
+        when(consultaAlertas.consultar(CLIENTE)).thenReturn(List.of(
+                new AlertaConsultada(new Alerta("a-3", "c-1", "p-3", TipoAlerta.PRODUCTO_NUEVO, HOY, false,
+                        new DetalleAlerta("Teclado", "", null, null, "cat-1")), null, null)));
+
+        mockMvc.perform(get(URL).with(user(CLIENTE).roles("CLIENTE")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.alertas[0].producto.precioActual").value(nullValue()))
+                .andExpect(jsonPath("$.alertas[0].categoria").value(nullValue()));
     }
 
     @Test
