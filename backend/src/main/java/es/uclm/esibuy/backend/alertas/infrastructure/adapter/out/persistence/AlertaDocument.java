@@ -7,6 +7,7 @@ import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.index.CompoundIndexes;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
 import org.springframework.data.mongodb.core.mapping.FieldType;
@@ -14,10 +15,14 @@ import org.springframework.data.mongodb.core.mapping.FieldType;
 /**
  * Forma en que se guarda una alerta en MongoDB (colección alertas, AB#529). La validación la crea
  * InicializadorColecciones; el índice por cliente y fecha, que sirve para listar las de un cliente de la más reciente
- * a la más antigua, se declara aquí. Los precios van como Decimal128, como los de productos.
+ * a la más antigua, se declara aquí, igual que el índice por producto y tipo, que sirve para saber quién tiene ya la
+ * alerta de un producto nuevo (AB#530). Los precios van como Decimal128, como los de productos.
  */
 @Document(collection = "alertas")
-@CompoundIndex(name = "cliente_fecha", def = "{'clienteId': 1, 'fecha': -1}")
+@CompoundIndexes({
+        @CompoundIndex(name = "cliente_fecha", def = "{'clienteId': 1, 'fecha': -1}"),
+        @CompoundIndex(name = "producto_tipo", def = "{'productoId': 1, 'tipo': 1}")
+})
 public class AlertaDocument {
 
     @Id

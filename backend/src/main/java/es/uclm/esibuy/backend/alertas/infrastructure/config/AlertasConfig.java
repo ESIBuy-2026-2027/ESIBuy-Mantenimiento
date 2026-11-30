@@ -9,6 +9,7 @@ import es.uclm.esibuy.backend.alertas.application.port.in.ConsultaAlertasUseCase
 import es.uclm.esibuy.backend.alertas.application.port.in.GeneracionAlertasUseCase;
 import es.uclm.esibuy.backend.alertas.application.port.in.GestionAlertasUseCase;
 import es.uclm.esibuy.backend.alertas.application.port.out.AlertaRepositoryPort;
+import es.uclm.esibuy.backend.alertas.application.port.out.CategoriasFavoritasPort;
 import es.uclm.esibuy.backend.alertas.application.port.out.ClienteEnSesionPort;
 import es.uclm.esibuy.backend.alertas.application.port.out.FavoritosPort;
 import es.uclm.esibuy.backend.alertas.application.port.out.TiposClientePort;
@@ -19,9 +20,11 @@ import es.uclm.esibuy.backend.alertas.infrastructure.adapter.out.deseos.Favorito
 import es.uclm.esibuy.backend.alertas.infrastructure.adapter.out.persistence.AlertaDocumentMapper;
 import es.uclm.esibuy.backend.alertas.infrastructure.adapter.out.persistence.AlertaMongoAdapter;
 import es.uclm.esibuy.backend.alertas.infrastructure.adapter.out.persistence.AlertaMongoRepository;
+import es.uclm.esibuy.backend.alertas.infrastructure.adapter.out.preferencias.CategoriasFavoritasAdapter;
 import es.uclm.esibuy.backend.alertas.infrastructure.adapter.out.usuarios.ClienteEnSesionAdapter;
 import es.uclm.esibuy.backend.alertas.infrastructure.adapter.out.usuarios.TiposClienteAdapter;
 import es.uclm.esibuy.backend.deseos.application.port.in.FavoritosProductoUseCase;
+import es.uclm.esibuy.backend.preferencias.application.port.in.CategoriasFavoritasUseCase;
 import es.uclm.esibuy.backend.usuarios.application.port.in.AutenticacionUseCase;
 import es.uclm.esibuy.backend.usuarios.application.port.in.TipoClienteUseCase;
 
@@ -52,12 +55,18 @@ public class AlertasConfig {
         return new ClienteEnSesionAdapter(autenticacionUseCase);
     }
 
+    @Bean
+    CategoriasFavoritasPort alertasCategoriasFavoritasPort(CategoriasFavoritasUseCase categoriasFavoritasUseCase) {
+        return new CategoriasFavoritasAdapter(categoriasFavoritasUseCase);
+    }
+
     // El reloj es el de UsuariosConfig: con él se fecha cada alerta
     @Bean
     GeneracionAlertasUseCase generacionAlertasUseCase(AlertaRepositoryPort alertasRepositoryPort,
-            FavoritosPort alertasFavoritosPort, TiposClientePort alertasTiposClientePort, Clock reloj) {
+            FavoritosPort alertasFavoritosPort, TiposClientePort alertasTiposClientePort,
+            CategoriasFavoritasPort alertasCategoriasFavoritasPort, Clock reloj) {
         return new GeneracionAlertasService(alertasRepositoryPort, alertasFavoritosPort, alertasTiposClientePort,
-                reloj);
+                alertasCategoriasFavoritasPort, reloj);
     }
 
     @Bean

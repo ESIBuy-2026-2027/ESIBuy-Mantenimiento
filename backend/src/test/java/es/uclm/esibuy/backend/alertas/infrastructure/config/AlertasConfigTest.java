@@ -14,6 +14,7 @@ import es.uclm.esibuy.backend.alertas.application.port.in.ConsultaAlertasUseCase
 import es.uclm.esibuy.backend.alertas.application.port.in.GeneracionAlertasUseCase;
 import es.uclm.esibuy.backend.alertas.application.port.in.GestionAlertasUseCase;
 import es.uclm.esibuy.backend.alertas.application.port.out.AlertaRepositoryPort;
+import es.uclm.esibuy.backend.alertas.application.port.out.CategoriasFavoritasPort;
 import es.uclm.esibuy.backend.alertas.application.port.out.ClienteEnSesionPort;
 import es.uclm.esibuy.backend.alertas.application.port.out.FavoritosPort;
 import es.uclm.esibuy.backend.alertas.application.port.out.TiposClientePort;
@@ -22,6 +23,7 @@ import es.uclm.esibuy.backend.alertas.application.service.GeneracionAlertasServi
 import es.uclm.esibuy.backend.alertas.application.service.GestionAlertasService;
 import es.uclm.esibuy.backend.alertas.infrastructure.adapter.out.deseos.FavoritosAdapter;
 import es.uclm.esibuy.backend.alertas.infrastructure.adapter.out.persistence.AlertaMongoAdapter;
+import es.uclm.esibuy.backend.alertas.infrastructure.adapter.out.preferencias.CategoriasFavoritasAdapter;
 import es.uclm.esibuy.backend.alertas.infrastructure.adapter.out.usuarios.ClienteEnSesionAdapter;
 import es.uclm.esibuy.backend.alertas.infrastructure.adapter.out.usuarios.TiposClienteAdapter;
 
@@ -44,5 +46,6 @@ class AlertasConfigTest {
         assertInstanceOf(FavoritosAdapter.class, contexto.getBean(FavoritosPort.class));
         assertInstanceOf(TiposClienteAdapter.class, contexto.getBean(TiposClientePort.class));
         assertInstanceOf(ClienteEnSesionAdapter.class, contexto.getBean(ClienteEnSesionPort.class));
+        assertInstanceOf(CategoriasFavoritasAdapter.class, contexto.getBean(CategoriasFavoritasPort.class));
     }
 }

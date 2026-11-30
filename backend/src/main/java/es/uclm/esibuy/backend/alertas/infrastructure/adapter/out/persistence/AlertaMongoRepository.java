@@ -10,6 +10,9 @@ public interface AlertaMongoRepository extends MongoRepository<AlertaDocument, S
     // Usa el índice cliente_fecha de AlertaDocument
     List<AlertaDocument> findByClienteIdOrderByFechaDesc(String clienteId);
 
+    // Usa el índice producto_tipo de AlertaDocument (AB#530)
+    List<AlertaDocument> findByProductoIdAndTipo(String productoId, String tipo);
+
     // Por id y cliente a la vez: una alerta de otro cliente no se encuentra (AB#531)
     Optional<AlertaDocument> findByIdAndClienteId(String id, String clienteId);
 

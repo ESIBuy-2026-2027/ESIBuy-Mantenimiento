@@ -2,9 +2,12 @@ package es.uclm.esibuy.backend.alertas.infrastructure.adapter.out.persistence;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import es.uclm.esibuy.backend.alertas.application.port.out.AlertaRepositoryPort;
 import es.uclm.esibuy.backend.alertas.domain.model.Alerta;
+import es.uclm.esibuy.backend.alertas.domain.model.TipoAlerta;
 
 /** Adaptador de salida que implementa el repositorio de alertas con Spring Data MongoDB (AB#529). */
 public class AlertaMongoAdapter implements AlertaRepositoryPort {
@@ -20,6 +23,13 @@ public class AlertaMongoAdapter implements AlertaRepositoryPort {
     @Override
     public void guardarTodas(List<Alerta> alertas) {
         repository.saveAll(alertas.stream().map(mapper::aDocumento).toList());
+    }
+
+    @Override
+    public Set<String> clientesConAlerta(String productoId, TipoAlerta tipo) {
+        return repository.findByProductoIdAndTipo(productoId, tipo.name()).stream()
+                .map(AlertaDocument::getClienteId)
+                .collect(Collectors.toSet());
     }
 
     @Override
