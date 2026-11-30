@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import {
   Button,
   CounterBadge,
@@ -8,9 +8,6 @@ import {
   MenuList,
   MenuPopover,
   MenuTrigger,
-  Popover,
-  PopoverSurface,
-  PopoverTrigger,
   makeStyles,
   mergeClasses,
   tokens,
@@ -250,10 +247,18 @@ const useStyles = makeStyles({
     paddingLeft: tokens.spacingHorizontalS,
     paddingRight: tokens.spacingHorizontalS,
   },
-  // Desplegable de la campanita (AB#530): tarjeta flotante redondeada, como los avisos de las alertas
+  bellWrapper: { display: 'inline-flex' },
+  // Desplegable de la campanita (AB#530): tarjeta flotante redondeada, como los avisos de las alertas, bajo la
+  // campanita; en el móvil estrecho ocupa el ancho de la pantalla
   alertsSurface: {
+    position: 'fixed',
+    top: 'var(--alertas-top)',
+    right: 'var(--alertas-right)',
+    zIndex: 1200,
     padding: 0,
     overflow: 'hidden',
+    backgroundColor: tokens.colorNeutralBackground1,
+    [MOVIL_ESTRECHO]: { left: '12px', right: '12px' },
     borderRadius: '20px',
     border: `1px solid ${tokens.colorNeutralStroke2}`,
     boxShadow: '0 20px 48px rgba(16, 24, 40, 0.2), 0 4px 12px rgba(16, 24, 40, 0.08)',
@@ -432,46 +437,94 @@ function AlertsBell() {
   const { sinLeer } = useAlerts()
   const sonando = useAvisoTrasIniciarSesion()
   const descripcion = useId()
-  const [abierto, setAbierto] = useState(false)
+  const idPanel = useId()
+  // Dónde se abre el desplegable (bajo la campanita); null si está cerrado
+  const [posicion, setPosicion] = useState(null)
+  const contenedor = useRef(null)
+  const boton = useRef(null)
+  const abierto = posicion !== null
   const active = pathname === PATHS.ALERTS
+
+  // Se coloca con position: fixed bajo la campanita, para que no lo recorte la barra de accesos del móvil (que se
+  // desliza en horizontal). Es un desplegable propio y no el Popover de Fluent: con él en la cabecera, aunque
+  // estuviera cerrado, dejaba de abrirse el diálogo de listas de deseos de las ofertas repetidas del catálogo
+  const alternar = () => {
+    if (abierto) {
+      setPosicion(null)
+      return
+    }
+    const rect = boton.current.getBoundingClientRect()
+    setPosicion({ top: rect.bottom + 8, right: Math.max(12, window.innerWidth - rect.right) })
+  }
+  const cerrar = (devolverFoco) => {
+    setPosicion(null)
+    if (devolverFoco) boton.current?.focus()
+  }
+
+  // Se cierra al pulsar fuera o al cambiar el tamaño de la ventana (la campanita puede moverse)
+  useEffect(() => {
+    if (!abierto) return undefined
+    const fuera = (evento) => {
+      if (!contenedor.current?.contains(evento.target)) setPosicion(null)
+    }
+    const alRedimensionar = () => setPosicion(null)
+    document.addEventListener('mousedown', fuera)
+    window.addEventListener('resize', alRedimensionar)
+    return () => {
+      document.removeEventListener('mousedown', fuera)
+      window.removeEventListener('resize', alRedimensionar)
+    }
+  }, [abierto])
 
   return (
     <>
-      <Popover
-        open={abierto}
-        onOpenChange={(_evento, datos) => setAbierto(datos.open)}
-        positioning={{ position: 'below', align: 'end', offset: 8 }}
-        trapFocus
-      >
-        <PopoverTrigger disableButtonEnhancement>
-          <Button
-            appearance="subtle"
-            icon={
-              <span className={styles.bellIcon} data-sonando={sonando ? 'true' : undefined}>
-                <Alert20Regular aria-hidden="true" className={sonando ? styles.bellRinging : undefined} />
-                {sinLeer > 0 && (
-                  <CounterBadge
-                    count={sinLeer}
-                    overflowCount={9}
-                    size="small"
-                    color="danger"
-                    className={mergeClasses(styles.bellBadge, sonando && styles.bellBadgePulse)}
-                    aria-hidden="true"
-                    data-testid="contador-alertas"
-                  />
-                )}
-              </span>
-            }
-            aria-label="Mis alertas"
-            title="Mis alertas"
-            className={mergeClasses(styles.item, styles.navAction, styles.bell, (active || abierto) && styles.navActionActive)}
-            aria-describedby={sinLeer > 0 ? descripcion : undefined}
-          />
-        </PopoverTrigger>
-        <PopoverSurface aria-label="Alertas" className={styles.alertsSurface}>
-          <AlertsPanel onCerrar={() => setAbierto(false)} />
-        </PopoverSurface>
-      </Popover>
+      <span ref={contenedor} className={styles.bellWrapper}>
+        <Button
+          ref={boton}
+          appearance="subtle"
+          onClick={alternar}
+          aria-haspopup="dialog"
+          aria-expanded={abierto}
+          aria-controls={abierto ? idPanel : undefined}
+          icon={
+            <span className={styles.bellIcon} data-sonando={sonando ? 'true' : undefined}>
+              <Alert20Regular aria-hidden="true" className={sonando ? styles.bellRinging : undefined} />
+              {sinLeer > 0 && (
+                <CounterBadge
+                  count={sinLeer}
+                  overflowCount={9}
+                  size="small"
+                  color="danger"
+                  className={mergeClasses(styles.bellBadge, sonando && styles.bellBadgePulse)}
+                  aria-hidden="true"
+                  data-testid="contador-alertas"
+                />
+              )}
+            </span>
+          }
+          aria-label="Mis alertas"
+          title="Mis alertas"
+          className={mergeClasses(styles.item, styles.navAction, styles.bell, (active || abierto) && styles.navActionActive)}
+          aria-describedby={sinLeer > 0 ? descripcion : undefined}
+        />
+        {abierto && (
+          <div
+            id={idPanel}
+            role="dialog"
+            aria-label="Alertas"
+            className={styles.alertsSurface}
+            style={{ '--alertas-top': `${posicion.top}px`, '--alertas-right': `${posicion.right}px` }}
+            onKeyDown={(evento) => {
+              if (evento.key === 'Escape') {
+                evento.stopPropagation()
+                cerrar(true)
+              }
+            }}
+          >
+            <AlertsPanel onCerrar={() => cerrar(false)} />
+          </div>
+        )}
+      </span>
       {sinLeer > 0 && (
         <span id={descripcion} className={styles.srOnly}>
           {textoSinLeer(sinLeer)}

@@ -99,6 +99,23 @@ describe('AlertsPanel (campanita)', () => {
     expect(within(panel).getByRole('link', { name: /Ver todas las alertas/ })).toBeInTheDocument()
   })
 
+  it('HU530-CP32: al abrirse el foco entra en el desplegable; Escape lo cierra y devuelve el foco a la campanita, y pulsar fuera también lo cierra', async () => {
+    const user = userEvent.setup()
+    const { panel, campanita } = await abrirDesplegable(user)
+
+    expect(campanita).toHaveAttribute('aria-expanded', 'true')
+    await waitFor(() => expect(within(panel).getByRole('heading', { name: 'Alertas' })).toHaveFocus())
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Alertas' })).not.toBeInTheDocument())
+    expect(campanita).toHaveFocus()
+    expect(campanita).toHaveAttribute('aria-expanded', 'false')
+
+    await user.click(campanita)
+    await screen.findByRole('dialog', { name: 'Alertas' })
+    await user.click(screen.getByRole('heading', { level: 1 }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Alertas' })).not.toBeInTheDocument())
+  })
+
   it('HU530-CP33: una alerta se marca como leída desde el desplegable sin salir de él, y la campanita baja su número', async () => {
     const user = userEvent.setup()
     const { estado, panel, campanita } = await abrirDesplegable(user)
