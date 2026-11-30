@@ -18,9 +18,16 @@ const STEP_MESSAGES = {
 
 function describirEspera(segundos) {
   if (!Number.isFinite(segundos) || segundos <= 0) return null
-  if (segundos < 60) return ` ${Math.ceil(segundos)} segundos`
-  if (segundos < 3600) return ` ${Math.ceil(segundos / 60)} minutos`
-  return ` ${Math.ceil(segundos / 3600)} horas`
+  if (segundos < 60) {
+    const cantidad = Math.ceil(segundos)
+    return ` ${cantidad} ${cantidad === 1 ? 'segundo' : 'segundos'}`
+  }
+  if (segundos < 3600) {
+    const cantidad = Math.ceil(segundos / 60)
+    return ` ${cantidad} ${cantidad === 1 ? 'minuto' : 'minutos'}`
+  }
+  const cantidad = Math.ceil(segundos / 3600)
+  return ` ${cantidad} ${cantidad === 1 ? 'hora' : 'horas'}`
 }
 
 export function getLoginErrorMessage(error, step) {
