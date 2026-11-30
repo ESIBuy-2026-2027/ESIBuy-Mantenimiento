@@ -5,11 +5,13 @@ import java.util.List;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 import es.uclm.esibuy.backend.pedidos.application.port.in.VentasParaRankingUseCase;
-import es.uclm.esibuy.backend.pedidos.application.port.in.VentasParaRankingUseCase.VentaParaRanking;
 import es.uclm.esibuy.backend.pedidos.application.port.out.PedidoRepositoryPort;
 import es.uclm.esibuy.backend.shared.seguridad.Permisos;
 
-/** Proporciona solo los datos mínimos de ventas que requiere el ranking público del catálogo. */
+/**
+ * Proporciona solo los datos mínimos de ventas que requiere el ranking público
+ * del catálogo.
+ */
 public class VentasParaRankingService implements VentasParaRankingUseCase {
 
     private final PedidoRepositoryPort pedidos;
