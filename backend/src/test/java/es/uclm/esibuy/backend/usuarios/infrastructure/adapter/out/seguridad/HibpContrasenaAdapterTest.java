@@ -103,7 +103,7 @@ class HibpContrasenaAdapterTest {
     @DisplayName("Ignora líneas vacías y contraseñas con frecuencia cero")
     void ignoraLineasVaciasYFrecuenciaCero() throws Exception {
         when(response.statusCode()).thenReturn(200);
-        when(response.body()).thenReturn("\\n00000000000000000000000000000000000:4\\n"
+        when(response.body()).thenReturn("\n00000000000000000000000000000000000:4\n"
                 + SUFIJO_PASSWORD + ":0\\n");
         when(httpClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenReturn(response);
 
