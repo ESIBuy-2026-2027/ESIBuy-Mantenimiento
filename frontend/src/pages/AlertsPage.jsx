@@ -29,7 +29,7 @@ import { textoSinLeer } from '../features/alerts/alertsText'
 import { useAlerts } from '../features/alerts/useAlerts'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { PATHS, getProductDetailPath } from '../routes/paths'
-import { formatDateTime, formatPrice } from '../utils/format'
+import { formatDateTime, formatPrice, resolveImageUrl } from '../utils/format'
 import {
   MORADO,
   NARANJA,
@@ -295,7 +295,7 @@ function AlertItem({ alerta, marcando, onMarcarLeida }) {
     <article className={mergeClasses(styles.card, styles[tipo.tarjeta], leida && styles.leida)}>
       <div className={mergeClasses(styles.media, leida && styles.mediaLeida)}>
         {producto.imagen ? (
-          <img className={styles.image} src={producto.imagen} alt={producto.nombre} loading="lazy" />
+          <img className={styles.image} src={resolveImageUrl(producto.imagen)} alt={producto.nombre} loading="lazy" />
         ) : (
           <span className={styles.placeholder}>
             <img className={styles.placeholderImage} src={SIN_IMAGEN} alt="Sin imagen" />

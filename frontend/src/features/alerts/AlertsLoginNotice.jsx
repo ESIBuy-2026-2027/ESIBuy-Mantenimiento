@@ -8,7 +8,7 @@ import {
 } from '@fluentui/react-icons'
 import LinkButton from '../../components/LinkButton'
 import { PATHS } from '../../routes/paths'
-import { formatPrice } from '../../utils/format'
+import { formatPrice, resolveImageUrl } from '../../utils/format'
 import { MORADO, NARANJA, ROJO, SIN_IMAGEN, VERDE, esBajadaConPrecios, porcentajeRebaja } from './alertPresentation'
 import { textoSinLeer } from './alertsText'
 import { useAlerts } from './useAlerts'
@@ -24,7 +24,7 @@ const useStyles = makeStyles({
     position: 'fixed',
     right: '24px',
     bottom: '24px',
-    zIndex: 1150,
+    zIndex: 1250,
     width: 'min(400px, calc(100vw - 24px))',
     boxSizing: 'border-box',
     overflow: 'hidden',
@@ -38,7 +38,12 @@ const useStyles = makeStyles({
     animationDuration: '450ms',
     animationTimingFunction: 'cubic-bezier(0.2, 0.9, 0.3, 1.2)',
     '@media (prefers-reduced-motion: reduce)': { animationName: 'none' },
-    [MOVIL]: { right: '12px', bottom: '12px', left: '12px', width: 'auto' },
+    [MOVIL]: {
+      right: '12px',
+      bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))',
+      left: '12px',
+      width: 'auto',
+    },
   },
   // Franja de color con el tipo de alerta, como el cartel de la tienda
   band: {
@@ -207,7 +212,7 @@ export default function AlertsLoginNotice() {
       <div className={styles.body}>
         <div className={styles.media}>
           {producto.imagen ? (
-            <img className={styles.image} src={producto.imagen} alt={producto.nombre} />
+            <img className={styles.image} src={resolveImageUrl(producto.imagen)} alt={producto.nombre} />
           ) : (
             <span className={styles.placeholder}>
               <img className={styles.placeholderImage} src={SIN_IMAGEN} alt="Sin imagen" />

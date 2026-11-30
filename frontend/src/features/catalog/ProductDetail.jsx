@@ -9,7 +9,7 @@ import {
   Heart20Filled,
   Heart20Regular,
 } from '@fluentui/react-icons'
-import { formatRating } from '../../utils/format'
+import { formatRating, resolveImageUrl } from '../../utils/format'
 import AddToCartButton from '../cart/AddToCartButton'
 import QuantityStepper from '../cart/QuantityStepper'
 import { productDetailPropType, reviewPropType, reviewStatusPropType } from '../../utils/propTypes'
@@ -427,7 +427,7 @@ export default function ProductDetail({
             <img
               ref={imageRef}
               className={styles.image}
-              src={product.imagen}
+              src={resolveImageUrl(product.imagen)}
               alt={product.nombre}
             />
           ) : (

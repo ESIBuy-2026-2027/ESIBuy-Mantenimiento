@@ -43,6 +43,7 @@ import LinkButton from './LinkButton'
 // Tres tamaños. En el medio se compactan los accesos con icono; en móvil, el logotipo queda arriba y debajo aparece
 // una barra de accesos que se desliza en horizontal.
 const MOVIL = '@media (max-width: 767px)'
+const MOVIL_ESTRECHO = '@media (max-width: 600px)'
 const MEDIO = '@media (min-width: 768px) and (max-width: 1279px)'
 
 // Oculto a la vista, pero no a los lectores de pantalla
@@ -78,10 +79,16 @@ const useStyles = makeStyles({
     [MOVIL]: {
       flexWrap: 'wrap',
       rowGap: tokens.spacingVerticalS,
-      paddingTop: tokens.spacingVerticalM,
+      paddingTop: `calc(${tokens.spacingVerticalM} + env(safe-area-inset-top, 0px))`,
       paddingBottom: tokens.spacingVerticalS,
       paddingLeft: tokens.spacingHorizontalM,
       paddingRight: tokens.spacingHorizontalM,
+    },
+    [MOVIL_ESTRECHO]: {
+      display: 'grid',
+      gridTemplateColumns: '1fr auto',
+      alignItems: 'center',
+      columnGap: tokens.spacingHorizontalS,
     },
   },
   logo: {
@@ -102,19 +109,50 @@ const useStyles = makeStyles({
     minWidth: 0,
     [MEDIO]: { gap: tokens.spacingHorizontalXS },
   },
-  // Con sesión, en el móvil la barra ocupa una fila propia bajo el logotipo y se desliza
+  // Con sesión, en el móvil la barra ocupa una fila propia bajo el logotipo y se adapta sin recortar accesos
   userActions: {
     [MOVIL]: {
       order: 1,
       flexBasis: '100%',
-      overflowX: 'auto',
-      scrollbarWidth: 'none',
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
+      gap: tokens.spacingHorizontalXS,
       paddingBottom: tokens.spacingVerticalXXS,
-      maskImage: 'linear-gradient(to right, black 85%, transparent)',
-      WebkitMaskImage: 'linear-gradient(to right, black 85%, transparent)',
     },
-    '&::-webkit-scrollbar': {
-      display: 'none',
+    [MOVIL_ESTRECHO]: {
+      gridColumn: '1 / -1',
+      gridRow: '2',
+      width: '100%',
+    },
+  },
+  // En móvil (<= 600px), el cliente coloca Mi perfil junto al logo (fila 1) y el resto de accesos en la fila 2
+  clientNav: {
+    [MOVIL_ESTRECHO]: {
+      display: 'contents',
+    },
+  },
+  clientLinks: {
+    display: 'contents',
+    [MOVIL_ESTRECHO]: {
+      gridColumn: '1 / -1',
+      gridRow: '2',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      flexWrap: 'nowrap',
+      gap: tokens.spacingHorizontalXXS,
+      width: '100%',
+      paddingBottom: tokens.spacingVerticalXXS,
+    },
+  },
+  clientProfile: {
+    display: 'contents',
+    [MOVIL_ESTRECHO]: {
+      gridColumn: '2',
+      gridRow: '1',
+      display: 'flex',
+      alignItems: 'center',
+      justifySelf: 'end',
     },
   },
   item: {
@@ -495,14 +533,16 @@ function UserActions({ rol, onSignOut, disabled }) {
       )}
       {/* Los favoritos (HU14) y las listas de deseos (PBI 534) permanecen visibles en la cabecera, por separado */}
       {esCliente && (
-        <>
+        <div className={styles.clientLinks}>
           <NavLink to={PATHS.FAVORITES} icon={<Heart20Regular />} compact={compact}>
             Favoritos
           </NavLink>
           <NavLink to={PATHS.WISHLIST} icon={<Bookmark20Regular />} compact={compact}>
             Listas de deseos
           </NavLink>
-        </>
+          <CartWidget />
+          <AlertsBell />
+        </div>
       )}
       {/* Las incidencias (HU44) son del cliente y del vendedor */}
       {rol === ROLES.VENDEDOR && (
@@ -516,9 +556,11 @@ function UserActions({ rol, onSignOut, disabled }) {
           Mi perfil
         </NavLink>
       )}
-      {esCliente && <CartWidget />}
-      {esCliente && <AlertsBell />}
-      {esCliente && <ClientMenu compact={compact} onSignOut={onSignOut} disabled={disabled} />}
+      {esCliente && (
+        <div className={styles.clientProfile}>
+          <ClientMenu compact={compact} onSignOut={onSignOut} disabled={disabled} />
+        </div>
+      )}
       {!esCliente && (
         <Button
           appearance="primary"
@@ -555,7 +597,14 @@ export default function AppHeader() {
       <Link to={user ? getHomePath(user.rol) : PATHS.HOME} className={styles.logo}>
         ESI<span className={styles.logoAccent}>Buy</span>
       </Link>
-      <nav className={mergeClasses(styles.actions, user && styles.userActions)} aria-label="Cuenta">
+      <nav
+        className={mergeClasses(
+          styles.actions,
+          user && styles.userActions,
+          user?.rol === ROLES.CLIENTE && styles.clientNav,
+        )}
+        aria-label="Cuenta"
+      >
         {!loading && (user ? <UserActions rol={user.rol} onSignOut={handleSignOut} disabled={signingOut} /> : <GuestActions />)}
       </nav>
       {/* Alertas sin leer al iniciar sesión (AB#529): notificación abajo a la derecha, fuera de la barra de accesos,
