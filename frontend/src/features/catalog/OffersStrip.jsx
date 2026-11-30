@@ -1,6 +1,6 @@
 
 import PropTypes from 'prop-types'
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useId, useRef, useState } from 'react'
 import { Button, Text, makeStyles, mergeClasses, tokens } from '@fluentui/react-components'
 import {
   ArrowLeft20Regular,
@@ -134,9 +134,23 @@ const useStyles = makeStyles({
     animationDuration: '70s',
     animationTimingFunction: 'linear',
     animationIterationCount: 'infinite',
+
+    // Pausar automáticamente al pasar el ratón.
+    ':hover': {
+      animationPlayState: 'paused',
+    },
+
+    // Pausar mientras el usuario interactúa con el carrusel mediante teclado.
+    ':focus-within': {
+      animationPlayState: 'paused',
+    },
+
     '@media (prefers-reduced-motion: reduce)': {
       animationName: 'none',
     },
+  },
+  paused: {
+    animationPlayState: 'paused',
   },
   staticRow: {
     animationName: 'none',
@@ -252,32 +266,6 @@ function useRankings() {
 // -----------------------------------------------------------------------------
 // Gestión de las tarjetas repetidas
 // -----------------------------------------------------------------------------
-
-// Las tarjetas duplicadas de ofertas no deben recibir foco de teclado.
-function useSinTabulador(lista, activa) {
-  useEffect(() => {
-    if (!activa || !lista.current) {
-      return undefined
-    }
-
-    const quitarTabulador = () => {
-      lista.current
-        ?.querySelectorAll('li[aria-hidden="true"] a, li[aria-hidden="true"] button')
-        .forEach((control) => control.setAttribute('tabindex', '-1'))
-    }
-
-    quitarTabulador()
-
-    const observador = new MutationObserver(quitarTabulador)
-
-    observador.observe(lista.current, {
-      childList: true,
-      subtree: true,
-    })
-
-    return () => observador.disconnect()
-  }, [lista, activa])
-}
 
 function calcularCopias(ofertas, tieneBucle) {
   if (!tieneBucle) {
@@ -489,10 +477,8 @@ function OfferProductList({
       className={mergeClasses(
         styles.row,
         activeTab !== 'ofertas' && styles.staticRow,
+        paused && styles.paused,
       )}
-      style={{
-        animationPlayState: paused ? 'paused' : 'running',
-      }}
     >
       {cards.map(({ product, copy, half }, index) => {
         const repeated = half > 0 || copy > 0
@@ -502,7 +488,7 @@ function OfferProductList({
             key={`${half}-${copy}-${product.id}`}
             className={styles.item}
             aria-hidden={repeated ? true : undefined}
-            onMouseDown={repeated ? (event) => event.preventDefault() : undefined}
+            inert={repeated}
           >
             <ProductCard
               product={product}
@@ -640,15 +626,9 @@ function OffersViewport({
   paused,
   listRef,
   viewportRef,
-  setPointerInside,
-  setFocusInside,
 }) {
   const styles = useStyles()
   const isOffers = activeTab === 'ofertas'
-
-  const handleFocus = (event) => {
-    setFocusInside(event.target.matches(':focus-visible'))
-  }
 
   return (
     <div
@@ -660,10 +640,6 @@ function OffersViewport({
         styles.viewport,
         !isOffers && styles.viewportStatic,
       )}
-      onPointerEnter={isOffers ? () => setPointerInside(true) : undefined}
-      onPointerLeave={isOffers ? () => setPointerInside(false) : undefined}
-      onFocus={isOffers ? handleFocus : undefined}
-      onBlur={isOffers ? () => setFocusInside(false) : undefined}
     >
       <ProductsContent
         query={query}
@@ -698,8 +674,6 @@ OffersViewport.propTypes = {
   paused: PropTypes.bool.isRequired,
   listRef: PropTypes.object.isRequired,
   viewportRef: PropTypes.object.isRequired,
-  setPointerInside: PropTypes.func.isRequired,
-  setFocusInside: PropTypes.func.isRequired,
 }
 
 // -----------------------------------------------------------------------------
@@ -732,8 +706,6 @@ export default function OffersStrip({
 
   const [activeTab, setActiveTab] = useState('ofertas')
   const [pausedByUser, setPausedByUser] = useState(false)
-  const [pointerInside, setPointerInside] = useState(false)
-  const [focusInside, setFocusInside] = useState(false)
 
   const listRef = useRef(null)
   const viewportRef = useRef(null)
@@ -752,9 +724,7 @@ export default function OffersStrip({
 
   const hasLoop = activeTab === 'ofertas' && offers.length >= MINIMO_OFERTAS
 
-  useSinTabulador(listRef, hasLoop)
-
-  const paused = pausedByUser || pointerInside || focusInside
+  const paused = pausedByUser
   const copies = calcularCopias(offers, hasLoop)
 
   const cards = obtenerTarjetas(
@@ -822,8 +792,6 @@ export default function OffersStrip({
         paused={paused}
         listRef={listRef}
         viewportRef={viewportRef}
-        setPointerInside={setPointerInside}
-        setFocusInside={setFocusInside}
       />
     </section>
   )

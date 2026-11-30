@@ -493,6 +493,23 @@ function AlertsBell() {
   // Si se abre el carrito, la campanita se cierra, y al revés.
   useDesplegableUnico('alertas', abierto, () => setOpenPath(null))
 
+  useEffect(() => {
+    if (!abierto) return undefined
+
+    const handleKeyDown = (evento) => {
+      if (evento.key === 'Escape') {
+        setOpenPath(null)
+        boton.current?.focus()
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown)
+
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [abierto])
+
   return (
     <>
       <span className={styles.bellWrapper}>
@@ -544,12 +561,6 @@ function AlertsBell() {
             open
             aria-label="Alertas"
             className={styles.alertsSurface}
-            onKeyDown={(evento) => {
-              if (evento.key === 'Escape') {
-                evento.stopPropagation()
-                cerrar(true)
-              }
-            }}
           >
             <AlertsPanel onCerrar={cerrar} />
           </dialog>
