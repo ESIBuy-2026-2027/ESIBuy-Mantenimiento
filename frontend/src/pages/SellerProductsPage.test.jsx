@@ -496,15 +496,15 @@ describe('SellerProductsPage (HU33): ver la ficha desde el listado', () => {
     await abrirListado()
     await esperarFilas(10)
 
-    expect(screen.getAllByRole('button', { name: /^ver /i })).toHaveLength(10)
+    expect(screen.getAllByRole('button', { name: /^información de /i })).toHaveLength(10)
   })
 
-  it('HU33-CP07: al pulsar Ver se abre la ficha de ese producto', async () => {
+  it('HU33-CP07: al pulsar Información se abre la ficha de ese producto', async () => {
     const user = userEvent.setup()
     await abrirListado()
     await esperarFilas(10)
 
-    await user.click(screen.getByRole('button', { name: 'Ver Teclado mecánico' }))
+    await user.click(screen.getByRole('button', { name: 'Información de Teclado mecánico' }))
 
     const dialogo = await screen.findByRole('dialog', { name: /información del producto/i })
     expect(await within(dialogo).findByLabelText('Nombre')).toHaveValue('Teclado mecánico')
@@ -517,7 +517,7 @@ describe('SellerProductsPage (HU34): editar desde la ficha', () => {
     await abrirListado()
     await esperarFilas(10)
 
-    await user.click(screen.getByRole('button', { name: 'Ver Teclado mecánico' }))
+    await user.click(screen.getByRole('button', { name: 'Información de Teclado mecánico' }))
     const dialogo = await screen.findByRole('dialog', { name: /información del producto/i })
     await within(dialogo).findByLabelText('Nombre')
     // hidden: Fluent marca a veces el propio diálogo con aria-hidden mientras termina de abrirse (como en el PR #217)
@@ -544,7 +544,7 @@ describe('SellerProductsPage (HU35): eliminar desde la ficha', () => {
     await abrirListado()
     await esperarFilas(10)
 
-    await user.click(screen.getByRole('button', { name: 'Ver Teclado mecánico' }))
+    await user.click(screen.getByRole('button', { name: 'Información de Teclado mecánico' }))
     const ficha = await screen.findByRole('dialog', { name: /información del producto/i })
     await within(ficha).findByLabelText('Nombre')
     await user.click(await within(ficha).findByRole('button', { name: 'Eliminar' }))
@@ -581,10 +581,10 @@ describe('SellerProductsPage (HU16): activar y desactivar productos', () => {
     await abrirListado()
     await esperarFilas(10)
 
-    expect(screen.getByRole('button', { name: 'Desactivar Teclado mecánico' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Activar Webcam Full HD' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Activar Teclado mecánico' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Desactivar Webcam Full HD' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Disponible — Clic para ocultar a clientes: Teclado mecánico' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'No disponible — Clic para mostrar a clientes: Webcam Full HD' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'No disponible — Clic para mostrar a clientes: Teclado mecánico' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Disponible — Clic para ocultar a clientes: Webcam Full HD' })).not.toBeInTheDocument()
   })
 
   it('HU16-CP02: al pulsar Desactivar, sin pedir confirmación, el producto pasa a no disponible y se avisa', async () => {
@@ -593,14 +593,14 @@ describe('SellerProductsPage (HU16): activar y desactivar productos', () => {
     await abrirListado()
     await esperarFilas(10)
 
-    await user.click(screen.getByRole('button', { name: 'Desactivar Teclado mecánico' }))
+    await user.click(screen.getByRole('button', { name: 'Disponible — Clic para ocultar a clientes: Teclado mecánico' }))
 
     expect(await screen.findByText('Producto desactivado.')).toBeInTheDocument()
     expect(cambios).toEqual([{ id: 'p-2', disponible: false }])
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     const fila = await filaDe('Teclado mecánico')
     await waitFor(() => expect(within(fila).getByText('No disponible')).toBeInTheDocument())
-    expect(within(fila).getByRole('button', { name: 'Activar Teclado mecánico' })).toBeInTheDocument()
+    expect(within(fila).getByRole('button', { name: 'No disponible — Clic para mostrar a clientes: Teclado mecánico' })).toBeInTheDocument()
   })
 
   it('HU16-CP03: al pulsar Activar, el producto pasa a disponible y se avisa', async () => {
@@ -609,13 +609,13 @@ describe('SellerProductsPage (HU16): activar y desactivar productos', () => {
     await abrirListado()
     await esperarFilas(10)
 
-    await user.click(screen.getByRole('button', { name: 'Activar Webcam Full HD' }))
+    await user.click(screen.getByRole('button', { name: 'No disponible — Clic para mostrar a clientes: Webcam Full HD' }))
 
     expect(await screen.findByText('Producto activado.')).toBeInTheDocument()
     expect(cambios).toEqual([{ id: 'p-6', disponible: true }])
     const fila = await filaDe('Webcam Full HD')
     await waitFor(() => expect(within(fila).getByText('Disponible')).toBeInTheDocument())
-    expect(within(fila).getByRole('button', { name: 'Desactivar Webcam Full HD' })).toBeInTheDocument()
+    expect(within(fila).getByRole('button', { name: 'Disponible — Clic para ocultar a clientes: Webcam Full HD' })).toBeInTheDocument()
   })
 
   it('HU16-CP04: si falla el cambio, avisa sin detalles internos y el producto no cambia', async () => {
@@ -628,7 +628,7 @@ describe('SellerProductsPage (HU16): activar y desactivar productos', () => {
     await abrirListado()
     await esperarFilas(10)
 
-    await user.click(screen.getByRole('button', { name: 'Desactivar Teclado mecánico' }))
+    await user.click(screen.getByRole('button', { name: 'Disponible — Clic para ocultar a clientes: Teclado mecánico' }))
 
     expect(await screen.findByText(/no se ha podido cambiar la disponibilidad del producto/i)).toBeInTheDocument()
     expect(screen.queryByText(/mongotimeout/i)).not.toBeInTheDocument()
@@ -643,7 +643,7 @@ describe('SellerProductsPage (HU16): activar y desactivar productos', () => {
     await abrirListado()
     await esperarFilas(10)
 
-    await user.click(screen.getByRole('button', { name: 'Ver Teclado mecánico' }))
+    await user.click(screen.getByRole('button', { name: 'Información de Teclado mecánico' }))
     const ficha = await screen.findByRole('dialog', { name: /información del producto/i })
     await within(ficha).findByLabelText('Nombre')
     await user.click(within(ficha).getByRole('button', { name: 'Desactivar' }))
