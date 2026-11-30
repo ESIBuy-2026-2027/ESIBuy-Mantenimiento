@@ -5268,6 +5268,58 @@ Rutas de los tests del frontend (bajo `frontend/src/`, Vitest con React Testing 
 
 ---
 
+## HU532 · Eliminar alertas
+
+### Tabla A · HU532 ↔ casos de prueba
+
+| Caso | Descripción | Tipo | Tests | Estado |
+|---|---|---|---|---|
+| HU532-CP01 | El cliente elimina una alerta suya, buscándola por id y por su cliente; si no existe o es de otro cliente, no se encuentra | Unitario (aplicación) | 2 | 🔍 Pendiente de PR (AB#532) |
+| HU532-CP02 | Solo el cliente con su propio correo elimina sus alertas; ni otro cliente, ni el vendedor, ni el administrador, ni sin sesión. Seguridad en la capa de negocio (R8) | Unitario con Spring Security (sin MongoDB) | 5 | 🔍 Pendiente de PR (AB#532) |
+| HU532-CP03 | Persistencia en `alertas`: una alerta solo se elimina con su cliente; con otro cliente o un id que no existe no se borra nada | Integración MongoDB | 1 | 🔍 Pendiente de PR (AB#532) |
+| HU532-CP04 | `DELETE /api/customer/alerts/{id}` responde 200 con un mensaje de éxito; una inexistente o ajena, 404 `ALERT_NOT_FOUND` | Controlador | 2 | 🔍 Pendiente de PR (AB#532) |
+| HU532-CP05 | Sin sesión (401) o sin ser cliente (403 `ACCESS_DENIED`) no se eliminan alertas | Controlador | 2 | 🔍 Pendiente de PR (AB#532) |
+| HU532-CP06 | El cliente de la API pide `DELETE /api/customer/alerts/{id}`; un 404 llega como error con su estado y el código `ALERT_NOT_FOUND` | Frontend · API | 2 | 🔍 Pendiente de PR (AB#532) |
+| HU532-CP07 | En «Mis alertas», cada alerta, leída o no, tiene su papelera para eliminarla | Frontend (página) | 1 | 🔍 Pendiente de PR (AB#532) |
+| HU532-CP08 | Al eliminarla desaparece al momento con «Deshacer» enfocado; pasado el plazo se elimina en el servidor con un mensaje de éxito. Si era no leída, el contador de la página y la campanita se actualizan al momento | Frontend (página) | 2 | 🔍 Pendiente de PR (AB#532) |
+| HU532-CP09 | «Deshacer» la devuelve a la lista sin eliminarla en el servidor y con el foco en su papelera; eliminar otra alerta o salir de la página envía ya la eliminación pendiente | Frontend (página) | 2 | 🔍 Pendiente de PR (AB#532) |
+| HU532-CP10 | Si eliminarla falla, vuelve a la lista y se avisa del error; si ya no existe, se avisa y se vuelve a pedir la lista | Frontend (página) | 2 | 🔍 Pendiente de PR (AB#532) |
+
+- **Número de HU:** la historia es la AB#532 de Azure Boards; como la AB#529 y la AB#531, se traza como HU532. Rama `feature/alertas-eliminar`. Por decisión del equipo, los casos se trazan contra AB#532 y no contra sus tasks.
+- **HU532-CP01 a CP10:** casos propuestos a partir de los requisitos de la HU (descripciones tomadas de los `DisplayName` de los tests). Pendientes de confirmar con el equipo y de añadir a la HU en Azure Boards. El backend se desarrolló con TDD.
+- **Modelo:** reutiliza la colección `alertas` de AB#529 sin cambios; el dominio no cambia. `GestionAlertasUseCase` (AB#531) gana `eliminar` y `AlertaRepositoryPort` gana `eliminarPorIdYCliente`, que borra por id y cliente en una sola consulta (`deleteByIdAndClienteId`).
+- **Endpoint:** `DELETE /api/customer/alerts/{id}` → 200 `{ "mensaje": "Alerta eliminada" }`; 404 `ALERT_NOT_FOUND` si no existe o es de otro cliente; 401 sin sesión y 403 `ACCESS_DENIED` con otro rol.
+- **Decisiones del equipo:** 200 con mensaje (no 204) para dar un mensaje de éxito como AB#531. Pantallas: papelera en cada alerta con «Deshacer» durante 6 s, sin diálogo de confirmación; la alerta desaparece al momento de la lista, del contador de la página y de la campanita (`ocultar`/`mostrar` en `AlertsProvider`), y el `DELETE` se envía al acabar el plazo, al eliminar otra, al marcar otra como leída o al salir de la página. No se tocan la generación de alertas ni la lógica de leídas.
+- **Tests modificados:** `servidorConEstado` de `AlertsPage.test.jsx` (usado por HU531-CP08 a CP10) responde también al `DELETE`; los casos de HU531 no cambian.
+
+### Tabla B · casos de prueba ↔ tests
+
+| Caso | Clase de test | Método | Capa | Task | Origen | Estado |
+|---|---|---|---|---|---|---|
+| HU532-CP01 | `GestionAlertasServiceTest` | `HU532-CP01: el cliente elimina una alerta suya: se borra buscándola por su id y por su cliente` | Aplicación | AB#532 | PR pendiente | 🔍 |
+| HU532-CP01 | `GestionAlertasServiceTest` | `HU532-CP01: eliminar una alerta que no existe o es de otro cliente lanza que no se encuentra` | Aplicación | AB#532 | PR pendiente | 🔍 |
+| HU532-CP02 | `SeguridadAlertasServiceTest` | `HU532-CP02: el cliente elimina una alerta propia` | Aplicación · seguridad | AB#532 | PR pendiente | 🔍 |
+| HU532-CP02 | `SeguridadAlertasServiceTest` | `HU532-CP02: un cliente no puede eliminar las alertas de otro cliente` | Aplicación · seguridad | AB#532 | PR pendiente | 🔍 |
+| HU532-CP02 | `SeguridadAlertasServiceTest` | `HU532-CP02: un vendedor no elimina alertas, aunque use el mismo correo` | Aplicación · seguridad | AB#532 | PR pendiente | 🔍 |
+| HU532-CP02 | `SeguridadAlertasServiceTest` | `HU532-CP02: un administrador no elimina alertas` | Aplicación · seguridad | AB#532 | PR pendiente | 🔍 |
+| HU532-CP02 | `SeguridadAlertasServiceTest` | `HU532-CP02: sin sesión no se eliminan alertas` | Aplicación · seguridad | AB#532 | PR pendiente | 🔍 |
+| HU532-CP03 | `AlertaMongoAdapterTest` | `HU532-CP03: una alerta solo se elimina con su cliente; con otro cliente o un id que no existe no se borra nada` | Infraestructura · persistencia | AB#532 | PR pendiente | 🔍 |
+| HU532-CP04 | `AlertasControllerTest` | `HU532-CP04: el cliente elimina una alerta suya: 200 con un mensaje de éxito` | Infraestructura · controlador | AB#532 | PR pendiente | 🔍 |
+| HU532-CP04 | `AlertasControllerTest` | `HU532-CP04: eliminar una alerta inexistente o de otro cliente devuelve 404 con el código ALERT_NOT_FOUND` | Infraestructura · controlador | AB#532 | PR pendiente | 🔍 |
+| HU532-CP05 | `AlertasControllerTest` | `HU532-CP05: sin sesión no se eliminan alertas (401)` | Infraestructura · controlador | AB#532 | PR pendiente | 🔍 |
+| HU532-CP05 | `AlertasControllerTest` | `HU532-CP05: un usuario que no es cliente no elimina alertas (403 ACCESS_DENIED)` | Infraestructura · controlador | AB#532 | PR pendiente | 🔍 |
+| HU532-CP06 | `alerts.test.js` | `HU532-CP06: pide DELETE /api/customer/alerts/{id} y devuelve el mensaje de éxito` | Frontend · API | AB#532 | PR pendiente | 🔍 |
+| HU532-CP06 | `alerts.test.js` | `HU532-CP06: un 404 llega como error con su estado y el código ALERT_NOT_FOUND` | Frontend · API | AB#532 | PR pendiente | 🔍 |
+| HU532-CP07 | `AlertsPage.test.jsx` | `HU532-CP07: cada alerta, leída o no, tiene su papelera para eliminarla` | Frontend · página | AB#532 | PR pendiente | 🔍 |
+| HU532-CP08 | `AlertsPage.test.jsx` | `HU532-CP08: al eliminarla desaparece al momento con «Deshacer» enfocado y, pasado el plazo, se elimina en el servidor con un mensaje de éxito` | Frontend · página | AB#532 | PR pendiente | 🔍 |
+| HU532-CP08 | `AlertsPage.test.jsx` | `HU532-CP08: si era no leída, el contador de la página y la campanita se actualizan al momento` | Frontend · página | AB#532 | PR pendiente | 🔍 |
+| HU532-CP09 | `AlertsPage.test.jsx` | `HU532-CP09: «Deshacer» la devuelve a la lista sin eliminarla en el servidor y con el foco en su papelera` | Frontend · página | AB#532 | PR pendiente | 🔍 |
+| HU532-CP09 | `AlertsPage.test.jsx` | `HU532-CP09: eliminar otra alerta o salir de la página envía ya la eliminación pendiente` | Frontend · página | AB#532 | PR pendiente | 🔍 |
+| HU532-CP10 | `AlertsPage.test.jsx` | `HU532-CP10: si falla, la alerta vuelve a la lista y se avisa del error` | Frontend · página | AB#532 | PR pendiente | 🔍 |
+| HU532-CP10 | `AlertsPage.test.jsx` | `HU532-CP10: si la alerta ya no existe, lo avisa y vuelve a pedir la lista` | Frontend · página | AB#532 | PR pendiente | 🔍 |
+
+---
+
 ## HU192 · Marcar incidencia como resuelta
 
 ### Tabla A · HU192 ↔ casos de prueba
