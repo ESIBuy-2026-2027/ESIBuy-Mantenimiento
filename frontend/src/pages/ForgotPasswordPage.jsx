@@ -122,6 +122,32 @@ VerificationCodeInput.propTypes = {
   value: PropTypes.string.isRequired,
   onChange: PropTypes.func.isRequired,
 }
+function formatearTiempoEspera(segundos) {
+  if (!Number.isFinite(segundos) || segundos <= 0) return ''
+
+  let cantidad
+  let unidad
+
+  if (segundos < 60) {
+    cantidad = Math.ceil(segundos)
+    unidad = 'segundo'
+  } else if (segundos < 3600) {
+    cantidad = Math.ceil(segundos / 60)
+    unidad = 'minuto'
+  } else {
+    cantidad = Math.ceil(segundos / 3600)
+    unidad = 'hora'
+  }
+
+  const sufijoPlural = cantidad === 1 ? '' : 's'
+  return ` Podrás volver a solicitarlo en ${cantidad} ${unidad}${sufijoPlural}.`
+}
+
+function obtenerMensajeErrorSolicitudCodigo(error) {
+  if (error?.status !== 429) return ERROR_ENVIO
+  return `${ERROR_LIMITE}${formatearTiempoEspera(error.retryAfter)}`
+}
+
 function validarEmail(email) {
   if (!email) return 'Introduce tu correo electrónico.'
   if (!esEmailValido(email)) return 'Introduce un correo electrónico válido.'
@@ -167,15 +193,7 @@ export default function ForgotPasswordPage() {
       setEmailEnviado(destino)
       setAviso({ intent: 'info', texto: avisoEnviado })
     } catch (error) {
-      if (error?.status === 429) {
-        const segundos = error.retryAfter
-        const espera = Number.isFinite(segundos) && segundos > 0
-          ? ` Podrás volver a solicitarlo en ${segundos < 60 ? `${Math.ceil(segundos)} ${Math.ceil(segundos) === 1 ? 'segundo' : 'segundos'}` : segundos < 3600 ? `${Math.ceil(segundos / 60)} ${Math.ceil(segundos / 60) === 1 ? 'minuto' : 'minutos'}` : `${Math.ceil(segundos / 3600)} ${Math.ceil(segundos / 3600) === 1 ? 'hora' : 'horas'}`}.`
-          : ''
-        setAviso({ intent: 'error', texto: `${ERROR_LIMITE}${espera}` })
-      } else {
-        setAviso({ intent: 'error', texto: ERROR_ENVIO })
-      }
+      setAviso({ intent: 'error', texto: obtenerMensajeErrorSolicitudCodigo(error) })
     } finally {
       setEnviando(false)
     }
