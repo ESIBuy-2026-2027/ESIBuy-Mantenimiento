@@ -4,8 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button, Text, makeStyles, mergeClasses, tokens } from '@fluentui/react-components'
 import { Bookmark20Filled, Bookmark20Regular, Heart20Filled, Heart20Regular } from '@fluentui/react-icons'
-import LinkButton from '../../components/LinkButton'
-import { getProductDetailPath, getProductReviewPath } from '../../routes/paths'
+import { getProductDetailPath } from '../../routes/paths'
 import { catalogProductPropType } from '../../utils/propTypes'
 import { formatRating, resolveImageUrl } from '../../utils/format'
 import CartControls from '../cart/CartControls'
@@ -356,15 +355,6 @@ export default function ProductCard({
         />
 
         <CartControls product={product} />
-
-        <LinkButton
-          to={getProductReviewPath(product.id)}
-          appearance="secondary"
-          size="small"
-          aria-label={`Valorar ${product.nombre}`}
-        >
-          Valorar producto
-        </LinkButton>
 
         {favoriteError && (
           <Text role="alert" size={200} className={styles.error}>

@@ -440,7 +440,9 @@ function AlertsBell() {
         className={mergeClasses(styles.item, styles.navAction, styles.bell, active && styles.navActionActive)}
         aria-current={active ? 'page' : undefined}
         aria-describedby={sinLeer > 0 ? descripcion : undefined}
-      />
+      >
+        <span>Mis alertas</span>
+      </LinkButton>
       {sinLeer > 0 && (
         <span id={descripcion} className={styles.srOnly}>
           {textoSinLeer(sinLeer)}
@@ -455,8 +457,16 @@ function ClientMenu({ compact, onSignOut, disabled }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   // «Mis alertas» ya no está en el menú: se llega por la campanita de la cabecera (AB#531)
-  const profileSectionActive = [PATHS.PROFILE, PATHS.ORDERS, PATHS.INCIDENTS].includes(pathname)
+  const profileSectionActive = [
+    PATHS.FAVORITES,
+    PATHS.WISHLIST,
+    PATHS.ORDERS,
+    PATHS.INCIDENTS,
+    PATHS.PROFILE,
+  ].includes(pathname)
   const enlaces = [
+    [PATHS.FAVORITES, <Heart20Regular />, 'Favoritos'],
+    [PATHS.WISHLIST, <Bookmark20Regular />, 'Listas de deseos'],
     [PATHS.ORDERS, <Receipt20Regular />, 'Mis pedidos'],
     [PATHS.INCIDENTS, <ChatWarning20Regular />, 'Incidencias'],
     [PATHS.PROFILE, <Person20Regular />, 'Mi perfil'],
@@ -531,15 +541,8 @@ function UserActions({ rol, onSignOut, disabled }) {
           </NavLink>
         </>
       )}
-      {/* Los favoritos (HU14) y las listas de deseos (PBI 534) permanecen visibles en la cabecera, por separado */}
       {esCliente && (
         <div className={styles.clientLinks}>
-          <NavLink to={PATHS.FAVORITES} icon={<Heart20Regular />} compact={compact}>
-            Favoritos
-          </NavLink>
-          <NavLink to={PATHS.WISHLIST} icon={<Bookmark20Regular />} compact={compact}>
-            Listas de deseos
-          </NavLink>
           <CartWidget />
           <AlertsBell />
         </div>
