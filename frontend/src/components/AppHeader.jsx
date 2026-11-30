@@ -17,7 +17,7 @@ import {
   ArrowExit20Regular,
   Bookmark20Regular,
   BoxMultiple20Regular,
-  ChartMultiple20Regular,
+  DataBarVertical20Regular,
   ChatWarning20Regular,
   Crown20Regular,
   Grid20Regular,
@@ -526,7 +526,7 @@ function UserActions({ rol, onSignOut, disabled }) {
           <NavLink to={PATHS.SELLER_ORDERS} icon={<Receipt20Regular />} compact={compact}>
             Mis pedidos
           </NavLink>
-          <NavLink to={PATHS.SELLER_STATISTICS} icon={<ChartMultiple20Regular />} compact={compact}>
+          <NavLink to={PATHS.SELLER_STATISTICS} icon={<DataBarVertical20Regular />} compact={compact}>
             Mis estadísticas
           </NavLink>
         </>
