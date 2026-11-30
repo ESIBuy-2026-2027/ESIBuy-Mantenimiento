@@ -109,6 +109,23 @@ class GestionSeguridadServiceTest {
     }
 
     @Test
+    @DisplayName("Permite activar Authenticator cuando el factor ya está confirmado")
+    void activaAuthenticatorConfirmado() {
+        when(usuarioRepository.buscarPorCorreo(EMAIL)).thenReturn(Optional.of(usuario));
+        when(factorRepository.buscarPorUsuario("u-1")).thenReturn(Optional.of(
+                FactorAutenticacion.reconstruir("f-1", "u-1", "secreto-cifrado", true, VERIFICADO_EN, null)));
+
+        ConfiguracionSeguridadResponse resultado = servicio.actualizar(
+                EMAIL, new ActualizarFactoresCommand(false, true));
+
+        assertFalse(resultado.emailOtpEnabled());
+        assertTrue(resultado.authenticatorEnabled());
+        assertTrue(resultado.authenticatorConfigured());
+        assertEquals(VERIFICADO_EN, resultado.authenticatorVerifiedAt());
+        verify(usuarioRepository).guardar(usuario);
+    }
+
+    @Test
     @DisplayName("No permite activar Authenticator si no está confirmado")
     void rechazaActivarAuthenticatorSinConfirmar() {
         when(usuarioRepository.buscarPorCorreo(EMAIL)).thenReturn(Optional.of(usuario));
