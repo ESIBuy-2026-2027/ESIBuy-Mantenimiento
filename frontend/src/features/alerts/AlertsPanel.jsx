@@ -44,9 +44,20 @@ const useStyles = makeStyles({
   },
   status: { color: tokens.colorNeutralForeground3 },
   statusAlDia: { color: VERDE, fontWeight: tokens.fontWeightSemibold },
+  headerActions: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: tokens.spacingHorizontalXS,
+    flexShrink: 0,
+  },
   markAll: {
+    minWidth: '32px',
+    width: '32px',
+    height: '32px',
+    padding: 0,
+    color: VERDE,
     '& .fui-Button__icon': { color: VERDE },
-    ':hover': { color: VERDE },
+    ':hover': { color: VERDE, backgroundColor: '#ECFDF3' },
   },
   list: {
     listStyleType: 'none',
@@ -168,7 +179,7 @@ const useStyles = makeStyles({
   footer: {
     display: 'flex',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'center',
     gap: tokens.spacingHorizontalS,
     padding: `${tokens.spacingVerticalM} ${tokens.spacingHorizontalL}`,
     borderTop: `1px solid ${tokens.colorNeutralStroke2}`,
@@ -178,7 +189,7 @@ const useStyles = makeStyles({
     display: 'inline-flex',
     alignItems: 'center',
     gap: tokens.spacingHorizontalXS,
-    marginLeft: 'auto',
+    marginInline: 'auto',
     color: NARANJA,
     fontWeight: tokens.fontWeightSemibold,
     textDecorationLine: 'none',
@@ -306,13 +317,27 @@ export default function AlertsPanel({ onCerrar }) {
             )
           )}
         </div>
-        <Button
-          appearance="subtle"
-          size="small"
-          icon={<Dismiss20Regular />}
-          aria-label="Cerrar alertas"
-          onClick={() => onCerrar(true)}
-        />
+        <div className={styles.headerActions}>
+          {sinLeer > 0 && (
+            <Button
+              appearance="subtle"
+              size="small"
+              className={styles.markAll}
+              icon={<CheckmarkCircle16Regular />}
+              disabled={ocupado !== null}
+              onClick={marcarTodas}
+              aria-label="Marcar todas las alertas como leídas"
+              title="Marcar todas como leídas"
+            />
+          )}
+          <Button
+            appearance="subtle"
+            size="small"
+            icon={<Dismiss20Regular />}
+            aria-label="Cerrar alertas"
+            onClick={() => onCerrar(true)}
+          />
+        </div>
       </div>
       {error && (
         <Text role="alert" className={styles.error}>
@@ -374,17 +399,6 @@ export default function AlertsPanel({ onCerrar }) {
         </ul>
       )}
       <div className={styles.footer}>
-        {sinLeer > 0 && (
-          <Button
-            appearance="subtle"
-            className={styles.markAll}
-            icon={<CheckmarkCircle16Regular />}
-            disabled={ocupado !== null}
-            onClick={marcarTodas}
-          >
-            Marcar todas como leídas
-          </Button>
-        )}
         <Link to={PATHS.ALERTS} className={styles.verTodas} onClick={() => onCerrar(false)}>
           Ver todas las alertas
           <ArrowRight16Regular aria-hidden="true" />

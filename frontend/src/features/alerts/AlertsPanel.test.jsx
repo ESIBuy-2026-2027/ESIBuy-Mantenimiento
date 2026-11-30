@@ -95,7 +95,7 @@ describe('AlertsPanel (campanita)', () => {
     const { panel } = await abrirDesplegable(user, [])
 
     expect(within(panel).getByText('No tienes alertas')).toBeInTheDocument()
-    expect(within(panel).queryByRole('button', { name: 'Marcar todas como leídas' })).not.toBeInTheDocument()
+    expect(within(panel).queryByRole('button', { name: 'Marcar todas las alertas como leídas' })).not.toBeInTheDocument()
     expect(within(panel).getByRole('link', { name: /Ver todas las alertas/ })).toBeInTheDocument()
   })
 
@@ -149,7 +149,7 @@ describe('AlertsPanel (campanita)', () => {
     const user = userEvent.setup()
     const { estado, panel, campanita } = await abrirDesplegable(user)
 
-    await user.click(within(panel).getByRole('button', { name: 'Marcar todas como leídas' }))
+    await user.click(within(panel).getByRole('button', { name: 'Marcar todas las alertas como leídas' }))
 
     await waitFor(() => expect(campanita).not.toHaveAccessibleDescription(/sin leer/))
     expect(estado.todas).toBe(1)
