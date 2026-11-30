@@ -46,7 +46,8 @@ describe('ProductDetailDialog (HU33): datos', () => {
     expect(within(dialogo).getByLabelText('Precio').value).toMatch(/^59,90\s€$/)
     expect(within(dialogo).getByLabelText('Stock')).toHaveValue('34')
     expect(await within(dialogo).findByDisplayValue('Tecnología')).toBe(within(dialogo).getByLabelText('Categoría'))
-    expect(within(dialogo).getByLabelText('Imagen')).toHaveValue('Sin imagen')
+    // La imagen se ve como vista previa, no como un campo de texto (fa2e94fa)
+    expect(within(dialogo).getByRole('img', { name: 'Imagen de Auriculares inalámbricos' })).toBeInTheDocument()
     expect(within(dialogo).getByLabelText('Estado')).toHaveValue('Disponible')
     expect(within(dialogo).getByLabelText('Descuento')).toHaveValue('10 %')
     expect(within(dialogo).getByLabelText('Descuento premium')).toHaveValue('15 %')
@@ -56,8 +57,9 @@ describe('ProductDetailDialog (HU33): datos', () => {
     const { dialogo } = await abrirFicha()
     await within(dialogo).findByLabelText('Nombre')
 
+    // Nombre, descripción, precio, stock, categoría, estado, descuento y descuento premium
     const campos = within(dialogo).getAllByRole('textbox')
-    expect(campos).toHaveLength(9)
+    expect(campos).toHaveLength(8)
     campos.forEach((campo) => expect(campo).toHaveAttribute('readonly'))
   })
 })
