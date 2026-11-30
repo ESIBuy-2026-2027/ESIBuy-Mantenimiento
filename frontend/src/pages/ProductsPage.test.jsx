@@ -275,8 +275,15 @@ function capturarPeticiones(items = PRODUCTOS_DE_EJEMPLO) {
 const ultima = (peticiones) => peticiones[peticiones.length - 1]
 
 // En cada tarjeta el primer texto es la categoría y el segundo, el nombre del producto.
+// Cada tarjeta lleva, en este orden, el distintivo de oferta (solo si la tiene), la categoría y el nombre
 const nombresDeLasTarjetas = () =>
-  tarjetas().map((tarjeta) => within(tarjeta).getAllByText(/./)[1].textContent)
+  tarjetas().map(
+    (tarjeta) =>
+      within(tarjeta)
+        .getAllByText(/./)
+        .map((elemento) => elemento.textContent)
+        .filter((texto) => !texto.startsWith('OFERTA'))[1],
+  )
 
 const valoracionesDeLasTarjetas = () =>
   tarjetas().map((tarjeta) => {
@@ -411,7 +418,8 @@ describe('ProductsPage (HU7): búsqueda, filtros y orden', () => {
     await waitFor(() => expect(ultima(peticiones).has('minRating')).toBe(false))
   })
 
-  it('HU7-CP06: permite ordenar por nombre y por valoración, y no por categoría', async () => {
+  // El orden por precio se añadió en c90b9998
+  it('HU7-CP06: permite ordenar por nombre, por valoración y por precio, y no por categoría', async () => {
     const user = userEvent.setup()
     const peticiones = capturarPeticiones()
     await abrirCatalogo()
@@ -421,6 +429,7 @@ describe('ProductsPage (HU7): búsqueda, filtros y orden', () => {
     expect(within(selector).getAllByRole('option').map((opcion) => opcion.textContent)).toEqual([
       'Nombre',
       'Valoración',
+      'Precio',
     ])
 
     await user.selectOptions(selector, 'Valoración')
@@ -470,24 +479,35 @@ describe('ProductsPage (HU7): búsqueda, filtros y orden', () => {
   })
 
   it('permite filtrar por un rango de precio y envía ambos límites', async () => {
-    const peticiones = capturarPeticiones()
-    await abrirCatalogo()
+    // Responde el mock del catálogo, que devuelve el precio más alto (maxPrice, como el backend): el tope de los
+    // deslizadores sale de ahí y, hasta que llega, no admiten 25 ni 100. Solo se apuntan las peticiones.
+    const peticiones = []
+    server.events.on('request:start', ({ request }) => {
+      const url = new URL(request.url)
+      if (url.pathname === '/api/products') peticiones.push(url.searchParams)
+    })
+    try {
+      await abrirCatalogo()
+      await waitFor(() => expect(screen.getByRole('slider', { name: 'Precio máximo' })).toHaveAttribute('max', '349'))
 
-    fireEvent.change(screen.getByRole('slider', { name: 'Precio mínimo' }), {
-      target: { value: '25' },
-    })
-    fireEvent.change(screen.getByRole('slider', { name: 'Precio máximo' }), {
-      target: { value: '100' },
-    })
+      fireEvent.change(screen.getByRole('slider', { name: 'Precio mínimo' }), {
+        target: { value: '25' },
+      })
+      fireEvent.change(screen.getByRole('slider', { name: 'Precio máximo' }), {
+        target: { value: '100' },
+      })
 
-    await waitFor(() => {
-      expect(
-        peticiones.some(
-          (peticion) =>
-            peticion.get('minPrice') === '25' && peticion.get('maxPrice') === '100',
-        ),
-      ).toBe(true)
-    })
+      await waitFor(() => {
+        expect(
+          peticiones.some(
+            (peticion) =>
+              peticion.get('minPrice') === '25' && peticion.get('maxPrice') === '100',
+          ),
+        ).toBe(true)
+      })
+    } finally {
+      server.events.removeAllListeners()
+    }
   })
 
   it('ajusta el máximo del deslizador al precio más alto de los productos filtrados', async () => {
@@ -866,7 +886,10 @@ describe('ProductsPage (HU14): favoritos', () => {
     await user.click(within(dialogo).getByRole('button', { name: 'Cerrar' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
-    expect(listado().getByRole('button', { name: 'Cambiar las listas de Auriculares inalámbricos' })).toBeEnabled()
+    // Al cerrarse el diálogo, Fluent tarda un momento en quitar el aria-hidden que puso al resto de la página
+    await waitFor(() =>
+      expect(listado().getByRole('button', { name: 'Cambiar las listas de Auriculares inalámbricos' })).toBeEnabled(),
+    )
   })
 
   it('HU528-CP37: guardar un producto en una lista no lo añade a favoritos, ni al revés', async () => {
@@ -880,7 +903,10 @@ describe('ProductsPage (HU14): favoritos', () => {
     await within(dialogo).findByRole('checkbox', { name: 'Mi lista de deseos (1)' })
     await user.click(within(dialogo).getByRole('button', { name: 'Cerrar' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(listado().getByRole('button', { name: 'Añadir Auriculares inalámbricos a favoritos' })).toBeEnabled()
+    // Al cerrarse el diálogo, Fluent tarda un momento en quitar el aria-hidden que puso al resto de la página
+    await waitFor(() =>
+      expect(listado().getByRole('button', { name: 'Añadir Auriculares inalámbricos a favoritos' })).toBeEnabled(),
+    )
 
     await user.click(listado().getByRole('button', { name: 'Añadir Altavoz Bluetooth a favoritos' }))
 
