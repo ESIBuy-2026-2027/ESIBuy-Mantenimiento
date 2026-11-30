@@ -92,12 +92,23 @@ const useStyles = makeStyles({
     },
   },
   logo: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: tokens.spacingHorizontalS,
     flexShrink: 0,
     color: tokens.colorNeutralForeground1,
     textDecorationLine: 'none',
     fontSize: tokens.fontSizeBase500,
     fontWeight: tokens.fontWeightBold,
     ':hover': { color: tokens.colorBrandForeground1 },
+  },
+  logoIcon: {
+    display: 'block',
+    width: '34px',
+    height: '34px',
+    flexShrink: 0,
+    objectFit: 'contain',
+    [MOVIL_ESTRECHO]: { width: '30px', height: '30px' },
   },
   logoAccent: {
     color: tokens.colorBrandForeground1,
@@ -597,8 +608,9 @@ export default function AppHeader() {
   return (
     <header className={styles.header}>
       {/* Con sesión, el logotipo lleva al inicio del rol (el mismo que tras el login); sin sesión, a la home (HU30) */}
-      <Link to={user ? getHomePath(user.rol) : PATHS.HOME} className={styles.logo}>
-        ESI<span className={styles.logoAccent}>Buy</span>
+      <Link to={user ? getHomePath(user.rol) : PATHS.HOME} className={styles.logo} aria-label="ESIBuy">
+        <img src="/images/esibuy-cart-icon.svg" alt="" aria-hidden="true" className={styles.logoIcon} />
+        <span>ESI<span className={styles.logoAccent}>Buy</span></span>
       </Link>
       <nav
         className={mergeClasses(
