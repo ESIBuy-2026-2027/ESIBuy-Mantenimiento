@@ -86,6 +86,14 @@ class PedidoMongoAdapterTest {
     }
 
     private static Pedido pedidoPagado(String numero, String clienteId, String... productos) {
+        return pedidoConEstado(numero, clienteId, EstadoPedido.PAGADO, productos);
+    }
+
+    private static Pedido pedidoEntregado(String numero, String clienteId, String... productos) {
+        return pedidoConEstado(numero, clienteId, EstadoPedido.ENTREGADO, productos);
+    }
+
+    private static Pedido pedidoConEstado(String numero, String clienteId, EstadoPedido estado, String... productos) {
         List<LineaPedido> lineas = Arrays.stream(productos)
                 .map(productoId -> new LineaPedido(
                         productoId,
@@ -101,7 +109,7 @@ class PedidoMongoAdapterTest {
                 clienteId,
                 "u-2",
                 "TecnoVera",
-                EstadoPedido.PAGADO,
+                estado,
                 lineas,
                 DIRECCION,
                 "mp-1",
@@ -111,12 +119,12 @@ class PedidoMongoAdapterTest {
     }
 
     @Test
-    @DisplayName("HU13-CP08: un pedido pagado del cliente con el producto en cualquiera de sus líneas es una compra")
-    void unPedidoPagadoConElProductoEsUnaCompra() {
-        adapter.guardar(pedidoPagado("ESB-2026-000001", "c-1", "p-1", "p-2"));
+    @DisplayName("HU13-CP08: un pedido entregado del cliente habilita valorar cualquiera de sus productos")
+    void unPedidoEntregadoConElProductoPermiteValorar() {
+        adapter.guardar(pedidoEntregado("ESB-2026-000001", "c-1", "p-1", "p-2"));
 
-        assertTrue(adapter.existePagadoConProducto("c-1", "p-1"));
-        assertTrue(adapter.existePagadoConProducto("c-1", "p-2"));
+        assertTrue(adapter.existeEntregadoConProducto("c-1", "p-1"));
+        assertTrue(adapter.existeEntregadoConProducto("c-1", "p-2"));
     }
 
     @Test
@@ -147,25 +155,28 @@ class PedidoMongoAdapterTest {
     @Test
     @DisplayName("HU13-CP08: no es compra un producto que no está en sus pedidos ni el pedido de otro cliente")
     void noEsCompraSinElProductoNiConElPedidoDeOtroCliente() {
-        adapter.guardar(pedidoPagado("ESB-2026-000001", "c-1", "p-1"));
-        adapter.guardar(pedidoPagado("ESB-2026-000002", "c-2", "p-2"));
+        adapter.guardar(pedidoEntregado("ESB-2026-000001", "c-1", "p-1"));
+        adapter.guardar(pedidoEntregado("ESB-2026-000002", "c-2", "p-2"));
 
-        assertFalse(adapter.existePagadoConProducto("c-1", "p-2"));
-        assertFalse(adapter.existePagadoConProducto("c-2", "p-1"));
-        assertFalse(adapter.existePagadoConProducto("c-3", "p-1"));
+        assertFalse(adapter.existeEntregadoConProducto("c-1", "p-2"));
+        assertFalse(adapter.existeEntregadoConProducto("c-2", "p-1"));
+        assertFalse(adapter.existeEntregadoConProducto("c-3", "p-1"));
     }
 
     @Test
-    @DisplayName("HU13-CP08: solo cuenta como compra un pedido en estado PAGADO")
-    void soloCuentaUnPedidoPagado() {
-        // Un pedido en otro estado, insertado directamente: el dominio aún solo tiene
-        // PAGADO (HU11 y HU12)
+    @DisplayName("HU13-CP08: solo habilita valorar un pedido en estado ENTREGADO")
+    void soloCuentaUnPedidoEntregado() {
+        mongoTemplate.getCollection("pedidos").insertOne(new Document("clienteId", "c-1")
+                .append("estado", "PAGADO")
+                .append("lineas", List.of(new Document("productoId", "p-8").append("cantidad", 1)
+                        .append("precioUnitario", new Decimal128(new BigDecimal("10.00"))))));
         mongoTemplate.getCollection("pedidos").insertOne(new Document("clienteId", "c-1")
                 .append("estado", "CANCELADO")
                 .append("lineas", List.of(new Document("productoId", "p-9").append("cantidad", 1)
                         .append("precioUnitario", new Decimal128(new BigDecimal("10.00"))))));
 
-        assertFalse(adapter.existePagadoConProducto("c-1", "p-9"));
+        assertFalse(adapter.existeEntregadoConProducto("c-1", "p-8"));
+        assertFalse(adapter.existeEntregadoConProducto("c-1", "p-9"));
     }
 
     private static Pedido pedidoDelCliente(String numero, String clienteId, Instant creado) {

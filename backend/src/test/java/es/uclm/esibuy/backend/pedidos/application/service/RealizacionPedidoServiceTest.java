@@ -337,7 +337,7 @@ class RealizacionPedidoServiceTest {
         }
 
         @Override
-        public boolean existePagadoConProducto(String clienteId, String productoId) {
+        public boolean existeEntregadoConProducto(String clienteId, String productoId) {
             throw new UnsupportedOperationException("Realizar un pedido no consulta compras");
         }
 

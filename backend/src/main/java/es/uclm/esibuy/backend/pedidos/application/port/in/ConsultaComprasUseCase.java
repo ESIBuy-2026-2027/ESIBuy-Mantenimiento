@@ -10,7 +10,7 @@ import es.uclm.esibuy.backend.pedidos.domain.model.Pedido;
  */
 public interface ConsultaComprasUseCase {
 
-    /** Si el cliente tiene algún pedido pagado con ese producto. */
+    /** Si el cliente tiene algún pedido entregado con ese producto. */
     boolean haComprado(String emailCliente, String productoId);
 
     /** El historial de pedidos del cliente, del más reciente al más antiguo. */

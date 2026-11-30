@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useLocation, useParams } from 'react-router-dom'
 import {
   Button,
   MessageBar,
@@ -101,6 +101,7 @@ DetailSkeleton.propTypes = {
 export default function ProductDetailPage() {
   const styles = useStyles()
   const { id } = useParams()
+  const location = useLocation()
   const fetcher = useCallback(() => getCatalogProduct(id), [id])
   const { data: product, error, failed, retry } = useApiQuery(fetcher)
   // Las valoraciones (HU13) se piden aparte: si fallan, el producto se sigue viendo
@@ -114,6 +115,11 @@ export default function ProductDetailPage() {
   const { favoritos, anadirFavorito, quitarFavorito } = useFavoriteProducts()
   const { listas, listasFallidas, recargarListas, cambiarListas, enAlgunaLista } = useWishlists()
   const [selectorAbierto, setSelectorAbierto] = useState(false)
+
+  useEffect(() => {
+    if (!product || !location.hash) return
+    document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'start' })
+  }, [location.hash, product])
 
   // Categorías favoritas del cliente (AB#528), para saber si ya lo es la del producto. Como con los favoritos, si no se
   // pueden leer se ofrece añadirla, que no es un error si ya lo era.

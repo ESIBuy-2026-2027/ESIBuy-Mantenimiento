@@ -13,7 +13,7 @@ import es.uclm.esibuy.backend.shared.seguridad.Permisos;
 
 /**
  * Consultas de las compras del cliente: si ha comprado un producto (HU13), donde cuenta como compra un pedido
- * PAGADO que lo contenga, y su historial de pedidos con el detalle de cada uno (HU11).
+ * ENTREGADO que lo contenga, y su historial de pedidos con el detalle de cada uno (HU11).
  */
 public class ConsultaComprasService implements ConsultaComprasUseCase {
 
@@ -25,13 +25,11 @@ public class ConsultaComprasService implements ConsultaComprasUseCase {
         this.clienteEnSesion = clienteEnSesion;
     }
 
-    // PENDIENTE DE DECIDIR (equipo): qué estados cuentan como compra cuando lleguen los de HU11 y HU12
-    // (p. ej. ENTREGADO sí y CANCELADO no). Por ahora todos los pedidos nacen PAGADO.
     @PreAuthorize(Permisos.SOLO_CLIENTE_PROPIO)
     @Override
     public boolean haComprado(String emailCliente, String productoId) {
         String clienteId = clienteEnSesion.idPorCorreo(emailCliente);
-        return pedidoRepository.existePagadoConProducto(clienteId, productoId);
+        return pedidoRepository.existeEntregadoConProducto(clienteId, productoId);
     }
 
     // HU11-CP01: del más reciente al más antiguo (lo ordena el repositorio)
