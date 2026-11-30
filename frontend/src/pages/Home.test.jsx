@@ -17,7 +17,7 @@ describe('Home', () => {
     renderHome()
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/bienvenido a esibuy/i)
-    expect(screen.getByText(/marketplace de la comunidad universitaria/i)).toBeInTheDocument()
+    expect(screen.getByText(/el marketplace donde encontrarás productos de calidad/i)).toBeInTheDocument()
     expect(screen.getByRole('img', { name: /ilustración de un portátil/i })).toHaveAttribute(
       'src',
       '/images/esibuy-home-illustration.png',
