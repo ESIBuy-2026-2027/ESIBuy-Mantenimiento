@@ -51,12 +51,12 @@ class GestionSeguridadServiceTest {
         servicio = new GestionSeguridadService(usuarioRepository, factorRepository);
         usuario = new Usuario("u-1", new DatosPersonales("Ana", "García", null),
                 new Email(EMAIL), "hash", Rol.ADMINISTRADOR, null, null);
-        when(usuarioRepository.buscarPorCorreo(EMAIL)).thenReturn(Optional.of(usuario));
     }
 
     @Test
     @DisplayName("Consulta los factores cuando el usuario todavía no tiene Authenticator")
     void consultaSinFactorConfigurado() {
+        when(usuarioRepository.buscarPorCorreo(EMAIL)).thenReturn(Optional.of(usuario));
         when(factorRepository.buscarPorUsuario("u-1")).thenReturn(Optional.empty());
 
         ConfiguracionSeguridadResponse resultado = servicio.consultar(EMAIL);
@@ -70,6 +70,7 @@ class GestionSeguridadServiceTest {
     @Test
     @DisplayName("No considera configurado un Authenticator cuyo alta todavía no se ha confirmado")
     void consultaFactorSinConfirmar() {
+        when(usuarioRepository.buscarPorCorreo(EMAIL)).thenReturn(Optional.of(usuario));
         when(factorRepository.buscarPorUsuario("u-1"))
                 .thenReturn(Optional.of(FactorAutenticacion.nuevo("u-1", "secreto-cifrado")));
 
@@ -82,6 +83,7 @@ class GestionSeguridadServiceTest {
     @Test
     @DisplayName("Devuelve la fecha de verificación de un Authenticator confirmado")
     void consultaFactorConfirmado() {
+        when(usuarioRepository.buscarPorCorreo(EMAIL)).thenReturn(Optional.of(usuario));
         when(factorRepository.buscarPorUsuario("u-1")).thenReturn(Optional.of(
                 FactorAutenticacion.reconstruir("f-1", "u-1", "secreto-cifrado", true, VERIFICADO_EN, null)));
 
@@ -94,6 +96,7 @@ class GestionSeguridadServiceTest {
     @Test
     @DisplayName("Actualiza las preferencias y persiste el usuario")
     void actualizaPreferencias() {
+        when(usuarioRepository.buscarPorCorreo(EMAIL)).thenReturn(Optional.of(usuario));
         when(factorRepository.buscarPorUsuario("u-1")).thenReturn(Optional.empty());
 
         ConfiguracionSeguridadResponse resultado = servicio.actualizar(
@@ -108,6 +111,7 @@ class GestionSeguridadServiceTest {
     @Test
     @DisplayName("No permite activar Authenticator si no está confirmado")
     void rechazaActivarAuthenticatorSinConfirmar() {
+        when(usuarioRepository.buscarPorCorreo(EMAIL)).thenReturn(Optional.of(usuario));
         when(factorRepository.buscarPorUsuario("u-1"))
                 .thenReturn(Optional.of(FactorAutenticacion.nuevo("u-1", "secreto-cifrado")));
 
