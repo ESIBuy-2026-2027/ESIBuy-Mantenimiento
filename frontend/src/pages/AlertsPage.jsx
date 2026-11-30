@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Button,
   MessageBar,
@@ -18,10 +18,11 @@ import {
   ArrowTrendingDown16Filled,
   BoxCheckmark16Filled,
   Checkmark16Regular,
+  Delete16Regular,
   Sparkle16Filled,
 } from '@fluentui/react-icons'
 import { Link } from 'react-router-dom'
-import { getAlerts, markAlertAsRead } from '../api/alerts'
+import { deleteAlert, getAlerts, markAlertAsRead } from '../api/alerts'
 import EmptyState from '../components/EmptyState'
 import LinkButton from '../components/LinkButton'
 import { usePageStyles } from '../components/pageStyles'
@@ -267,6 +268,13 @@ const useStyles = makeStyles({
     ':hover': { color: '#FFFFFF', backgroundColor: '#93370D' },
     ':hover:active': { color: '#FFFFFF', backgroundColor: '#7A2E0E' },
   },
+  // Papelera de cada alerta (AB#532): discreta, para no competir con «Ver producto»
+  deleteButton: {
+    borderRadius: tokens.borderRadiusCircular,
+    color: tokens.colorNeutralForeground3,
+    ':hover': { color: ROJO, backgroundColor: '#FEF3F2' },
+    ':hover:active': { color: ROJO, backgroundColor: '#FEE4E2' },
+  },
 })
 
 // Cómo se presenta cada tipo de alerta. PRODUCTO_NUEVO es de AB#530 (categorías favoritas).
@@ -277,10 +285,16 @@ const TIPOS = {
 }
 
 // Una alerta como un cartel de tienda. Si es nueva (AB#531), conserva su color, lleva la etiqueta «Nueva» y el botón
-// para marcarla como leída; si ya está leída, se queda en la lista sin color.
-function AlertItem({ alerta, marcando, onMarcarLeida }) {
+// para marcarla como leída; si ya está leída, se queda en la lista sin color. Leída o no, la papelera la elimina
+// (AB#532); si se deshace, el foco vuelve a su papelera.
+function AlertItem({ alerta, marcando, enfocarEliminar, onMarcarLeida, onEliminar }) {
   const styles = useStyles()
   const verProducto = useRef(null)
+  const eliminar = useRef(null)
+
+  useEffect(() => {
+    if (enfocarEliminar) eliminar.current?.focus()
+  }, [enfocarEliminar])
   const tipo = TIPOS[alerta.tipo] ?? TIPOS.PRODUCTO_NUEVO
   const { producto, leida } = alerta
   const esBajada = esBajadaConPrecios(alerta)
@@ -366,6 +380,16 @@ function AlertItem({ alerta, marcando, onMarcarLeida }) {
         >
           Ver producto
         </LinkButton>
+        <Button
+          ref={eliminar}
+          appearance="subtle"
+          className={styles.deleteButton}
+          icon={<Delete16Regular />}
+          disabled={marcando}
+          onClick={() => onEliminar(alerta)}
+          aria-label={`Eliminar la alerta de ${producto.nombre}`}
+          title="Eliminar alerta"
+        />
       </div>
     </article>
   )
@@ -385,31 +409,125 @@ AlertItem.propTypes = {
     }).isRequired,
   }).isRequired,
   marcando: PropTypes.bool.isRequired,
+  enfocarEliminar: PropTypes.bool.isRequired,
   onMarcarLeida: PropTypes.func.isRequired,
+  onEliminar: PropTypes.func.isRequired,
 }
 
 const ERROR_AL_MARCAR = 'No se ha podido marcar la alerta como leída. Inténtalo de nuevo.'
 const ALERTA_YA_NO_EXISTE = 'Esa alerta ya no existe. Hemos actualizado tu lista.'
+const ALERTA_ELIMINADA = 'Alerta eliminada'
+const ERROR_AL_ELIMINAR = 'No se ha podido eliminar la alerta. Inténtalo de nuevo.'
+// Lo que dura «Deshacer» tras eliminar una alerta (AB#532): pasado ese plazo se elimina de verdad
+const PLAZO_DESHACER_MS = 6000
+
+const sinElemento = (conjunto, elemento) => {
+  const resultado = new Set(conjunto)
+  resultado.delete(elemento)
+  return resultado
+}
+
+// Envía ya la eliminación que aún se podía deshacer, si la hay, sin esperar a que acabe el plazo
+const enviarYa = (pendiente) => {
+  const enCurso = pendiente.current
+  pendiente.current = null
+  if (enCurso) {
+    clearTimeout(enCurso.temporizador)
+    enCurso.enviar()
+  }
+}
 
 // «Mis alertas» del cliente (AB#529): las bajadas de precio y las vueltas a estar disponibles de sus productos
 // favoritos, de la más reciente a la más antigua, presentadas como los carteles de una tienda. No se envían por correo:
 // se ven aquí. Desde AB#531 cada alerta nueva se puede marcar como leída: sigue en la lista, pero deja de ser nueva, y
-// el contador de la cabecera se actualiza. Eliminarlas es de AB#532.
+// el contador de la cabecera se actualiza. Desde AB#532 cada alerta se puede eliminar con su papelera: desaparece al
+// momento (de la lista, del contador y de la campanita) y durante unos segundos se puede deshacer; pasado ese plazo,
+// al eliminar otra o al salir de la página, se pide al backend que la elimine.
 export default function AlertsPage() {
   const pageStyles = usePageStyles()
   const styles = useStyles()
   const fetcher = useCallback(() => getAlerts(), [])
   const { data, failed, retry } = useApiQuery(fetcher)
-  const { recargar } = useAlerts()
+  const { recargar, ocultar, mostrar } = useAlerts()
   // Las que se marcan en esta visita, sin volver a pedir la lista; `marcando` es la que espera respuesta
   const [leidas, setLeidas] = useState(() => new Set())
   const [marcando, setMarcando] = useState(null)
   const [aviso, setAviso] = useState(null)
-  const alertas = data?.alertas.map((alerta) => (leidas.has(alerta.id) ? { ...alerta, leida: true } : alerta))
+  // Las que se eliminan en esta visita (aún deshacibles o ya eliminadas); `pendiente` es la que se puede deshacer
+  const [eliminadas, setEliminadas] = useState(() => new Set())
+  const [recuperada, setRecuperada] = useState(null)
+  const pendiente = useRef(null)
+  const titulo = useRef(null)
+  const botonDeshacer = useRef(null)
+  const alertas = data?.alertas
+    .filter((alerta) => !eliminadas.has(alerta.id))
+    .map((alerta) => (leidas.has(alerta.id) ? { ...alerta, leida: true } : alerta))
   const sinLeer = alertas?.filter((alerta) => !alerta.leida).length ?? 0
+
+  // Al eliminar, la tarjeta desaparece: el foco pasa a «Deshacer»
+  useEffect(() => {
+    if (aviso?.deshacer) botonDeshacer.current?.focus()
+  }, [aviso])
+
+  // Si se sale de la página con una eliminación aún deshacible, se envía ya
+  useEffect(() => () => enviarYa(pendiente), [])
+
+  const enviarEliminacion = async (id) => {
+    try {
+      const respuesta = await deleteAlert(id)
+      // Si entretanto se ha eliminado otra, su «Deshacer» sigue a la vista
+      if (!pendiente.current && document.activeElement === botonDeshacer.current) titulo.current?.focus()
+      setAviso((actual) =>
+        actual?.deshacer === id ? { intent: 'success', texto: respuesta?.mensaje ?? ALERTA_ELIMINADA } : actual,
+      )
+      recargar()
+    } catch (error) {
+      if (error?.code === 'ALERT_NOT_FOUND') {
+        // Ya no estaba: no vuelve a la lista
+        setAviso({ intent: 'error', texto: ALERTA_YA_NO_EXISTE })
+        retry()
+        recargar()
+        return
+      }
+      setEliminadas((anteriores) => sinElemento(anteriores, id))
+      mostrar(id)
+      setAviso({ intent: 'error', texto: ERROR_AL_ELIMINAR })
+    }
+  }
+
+  // Eliminar otra alerta o marcar una como leída envía ya la eliminación que se podía deshacer
+  const eliminar = (alerta) => {
+    enviarYa(pendiente)
+    const enviar = () => enviarEliminacion(alerta.id)
+    pendiente.current = {
+      id: alerta.id,
+      enviar,
+      temporizador: setTimeout(() => {
+        pendiente.current = null
+        enviar()
+      }, PLAZO_DESHACER_MS),
+    }
+    setRecuperada(null)
+    setEliminadas((anteriores) => new Set(anteriores).add(alerta.id))
+    ocultar(alerta.id)
+    setAviso({ intent: 'success', texto: ALERTA_ELIMINADA, deshacer: alerta.id })
+  }
+
+  const deshacer = () => {
+    const enCurso = pendiente.current
+    if (!enCurso) return
+    pendiente.current = null
+    clearTimeout(enCurso.temporizador)
+    setEliminadas((anteriores) => sinElemento(anteriores, enCurso.id))
+    mostrar(enCurso.id)
+    setAviso(null)
+    setRecuperada(enCurso.id)
+  }
 
   // Devuelve si se ha marcado, para que la alerta mueva el foco
   const marcarComoLeida = async (alerta) => {
+    enviarYa(pendiente)
+    setRecuperada(null)
     setMarcando(alerta.id)
     setAviso(null)
     try {
@@ -435,18 +553,25 @@ export default function AlertsPage() {
     <main className={pageStyles.page}>
       <div className={pageStyles.heading}>
         <div className={pageStyles.titleBlock}>
-          <Title1 as="h1" className={pageStyles.title}>
+          <Title1 as="h1" ref={titulo} tabIndex={-1} className={pageStyles.title}>
             Mis alertas
           </Title1>
           <Text className={pageStyles.subtitle}>Las rebajas y las vueltas al stock de tus productos favoritos.</Text>
           {sinLeer > 0 && <Text className={styles.unreadCount}>{textoSinLeer(sinLeer)}</Text>}
         </div>
       </div>
-      {/* Región viva siempre presente: así se anuncia el resultado de marcar una alerta como leída */}
+      {/* Región viva siempre presente: así se anuncia el resultado de marcar una alerta como leída o eliminarla */}
       <div aria-live="polite">
         {aviso && (
           <MessageBar intent={aviso.intent}>
             <MessageBarBody>{aviso.texto}</MessageBarBody>
+            {aviso.deshacer && (
+              <MessageBarActions>
+                <Button ref={botonDeshacer} onClick={deshacer}>
+                  Deshacer
+                </Button>
+              </MessageBarActions>
+            )}
           </MessageBar>
         )}
       </div>
@@ -474,7 +599,13 @@ export default function AlertsPage() {
         <ul aria-label="Tus alertas" className={styles.list}>
           {alertas.map((alerta) => (
             <li key={alerta.id}>
-              <AlertItem alerta={alerta} marcando={marcando === alerta.id} onMarcarLeida={marcarComoLeida} />
+              <AlertItem
+                alerta={alerta}
+                marcando={marcando === alerta.id}
+                enfocarEliminar={recuperada === alerta.id}
+                onMarcarLeida={marcarComoLeida}
+                onEliminar={eliminar}
+              />
             </li>
           ))}
         </ul>
