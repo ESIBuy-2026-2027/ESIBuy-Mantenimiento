@@ -81,6 +81,21 @@ describe('Recuperación de contraseña (HU3): paso 1, pedir el código', () => {
     expect(await screen.findByText(AVISO_ENVIADO)).toBeInTheDocument()
   })
 
+  it('HU3: si se alcanza el límite de solicitudes, informa del tiempo de espera', async () => {
+    server.use(http.post('/api/auth/password-recovery', () => new HttpResponse(null, {
+      status: 429,
+      headers: { 'Retry-After': '3600' },
+    })))
+    const user = userEvent.setup()
+    renderApp('/forgot-password')
+
+    await pedirCodigo(user)
+
+    expect(await screen.findByText(/has solicitado demasiados códigos/i)).toBeInTheDocument()
+    expect(screen.getByText(/volver a solicitarlo en 1 horas/i)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/código recibido por correo/i)).not.toBeInTheDocument()
+  })
+
   it('HU3-CP20: si el servidor falla al pedir el código, lo avisa y se queda en el primer paso', async () => {
     server.use(http.post('/api/auth/password-recovery', () => new HttpResponse(null, { status: 500 })))
     const user = userEvent.setup()
