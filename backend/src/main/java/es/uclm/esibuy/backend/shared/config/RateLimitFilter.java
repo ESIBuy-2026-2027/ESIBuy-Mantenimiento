@@ -8,6 +8,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HexFormat;
+import java.util.Locale;
 
 import org.bson.Document;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
@@ -52,7 +53,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     public RateLimitFilter(MongoTemplate mongo, JsonMapper json) {
         this.mongo = mongo;
         this.json = json;
-        mongo.indexOps(COLECCION).ensureIndex(
+        mongo.indexOps(COLECCION).createIndex(
                 new Index().on("expiresAt", Sort.Direction.ASC).expire(Duration.ZERO));
     }
 
@@ -76,9 +77,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
             // Se mantiene la petición original para que la validación del controlador responda.
         }
 
-        String email = payload == null || payload.get("email") == null
+        JsonNode emailNode = payload == null ? null : payload.get("email");
+        String email = emailNode == null || !emailNode.isTextual()
                 ? "unknown"
-                : payload.get("email").asText("").trim().toLowerCase();
+                : emailNode.textValue().trim().toLowerCase(Locale.ROOT);
         Instant now = Instant.now();
 
         if ("/api/auth/login".equals(request.getRequestURI())) {
