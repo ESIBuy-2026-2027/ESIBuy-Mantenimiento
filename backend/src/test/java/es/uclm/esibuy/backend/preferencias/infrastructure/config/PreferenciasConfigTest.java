@@ -3,10 +3,12 @@ package es.uclm.esibuy.backend.preferencias.infrastructure.config;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 import es.uclm.esibuy.backend.MongoTestcontainersConfig;
+import es.uclm.esibuy.backend.preferencias.application.port.in.CategoriasFavoritasUseCase;
 import es.uclm.esibuy.backend.preferencias.application.port.in.GestionPreferenciasUseCase;
 import es.uclm.esibuy.backend.preferencias.application.port.out.CategoriasPort;
 import es.uclm.esibuy.backend.preferencias.application.port.out.ClienteEnSesionPort;
 import es.uclm.esibuy.backend.preferencias.application.port.out.PreferenciasRepositoryPort;
+import es.uclm.esibuy.backend.preferencias.application.service.CategoriasFavoritasService;
 import es.uclm.esibuy.backend.preferencias.application.service.GestionPreferenciasService;
 import es.uclm.esibuy.backend.preferencias.infrastructure.adapter.out.categorias.CategoriasAdapter;
 import es.uclm.esibuy.backend.preferencias.infrastructure.adapter.out.persistence.PreferenciasMongoAdapter;
@@ -34,5 +36,6 @@ class PreferenciasConfigTest {
         assertInstanceOf(PreferenciasMongoAdapter.class, contexto.getBean(PreferenciasRepositoryPort.class));
         assertInstanceOf(ClienteEnSesionAdapter.class, contexto.getBean(ClienteEnSesionPort.class));
         assertInstanceOf(CategoriasAdapter.class, contexto.getBean(CategoriasPort.class));
+        assertInstanceOf(CategoriasFavoritasService.class, contexto.getBean(CategoriasFavoritasUseCase.class));
     }
 }

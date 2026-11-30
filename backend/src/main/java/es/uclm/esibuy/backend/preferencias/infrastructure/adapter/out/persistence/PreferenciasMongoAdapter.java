@@ -1,5 +1,6 @@
 package es.uclm.esibuy.backend.preferencias.infrastructure.adapter.out.persistence;
 
+import java.util.List;
 import java.util.Optional;
 
 import es.uclm.esibuy.backend.preferencias.application.port.out.PreferenciasRepositoryPort;
@@ -35,5 +36,13 @@ public class PreferenciasMongoAdapter implements PreferenciasRepositoryPort {
     @Override
     public void eliminarPorCliente(String clienteId) {
         repository.deleteByClienteId(clienteId);
+    }
+
+    @Override
+    public List<String> clientesConCategoria(String categoriaId) {
+        return repository.findByCategorias(categoriaId).stream()
+                .map(PreferenciasDocument::getClienteId)
+                .distinct()
+                .toList();
     }
 }

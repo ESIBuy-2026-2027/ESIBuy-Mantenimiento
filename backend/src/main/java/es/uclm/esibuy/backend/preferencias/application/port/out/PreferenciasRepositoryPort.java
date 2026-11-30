@@ -1,5 +1,6 @@
 package es.uclm.esibuy.backend.preferencias.application.port.out;
 
+import java.util.List;
 import java.util.Optional;
 
 import es.uclm.esibuy.backend.preferencias.domain.model.Preferencias;
@@ -13,4 +14,7 @@ public interface PreferenciasRepositoryPort {
     Preferencias guardar(Preferencias preferencias);
 
     void eliminarPorCliente(String clienteId);
+
+    // Ids de los clientes que tienen la categoría entre sus favoritas, sin repetir (AB#530)
+    List<String> clientesConCategoria(String categoriaId);
 }
