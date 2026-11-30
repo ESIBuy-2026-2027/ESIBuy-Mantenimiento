@@ -3,6 +3,7 @@ package es.uclm.esibuy.backend.shared.config;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -11,6 +12,9 @@ import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import tools.jackson.databind.json.JsonMapper;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
@@ -109,8 +113,16 @@ public class SecurityConfig {
 
         @Bean
         SecurityFilterChain securityFilterChain(HttpSecurity http,
+                        ObjectProvider<MongoTemplate> mongoTemplateProvider,
+                        ObjectProvider<JsonMapper> objectMapperProvider,
                         @Value("${esibuy.cookies.secure:true}") boolean cookieSecure,
                         @Value("${esibuy.cookies.same-site:Strict}") String cookieSameSite) {
+                http.addFilterBefore(new DuracionAbsolutaSesionFilter(), AuthorizationFilter.class);
+                MongoTemplate mongoTemplate = mongoTemplateProvider.getIfAvailable();
+                JsonMapper objectMapper = objectMapperProvider.getIfAvailable();
+                if (mongoTemplate != null && objectMapper != null) {
+                        http.addFilterBefore(new RateLimitFilter(mongoTemplate, objectMapper), AuthorizationFilter.class);
+                }
                 http
                                 .cors(Customizer.withDefaults())
                                 .authorizeHttpRequests(auth -> auth

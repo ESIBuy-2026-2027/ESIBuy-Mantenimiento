@@ -57,6 +57,7 @@ public class UsuarioDocument {
     private String estado;
     private int failedLoginAttempts;
     private Instant lockedUntil;
+    private int consecutiveLockouts;
     @CreatedDate // «Convenciones comunes» del documento de BBDD; lo rellena Spring (MongoConfig)
     private Instant createdAt;
     @LastModifiedDate
@@ -122,6 +123,14 @@ public class UsuarioDocument {
 
     public Instant getLockedUntil() {
         return lockedUntil;
+    }
+
+    public int getConsecutiveLockouts() {
+        return consecutiveLockouts;
+    }
+
+    public void setConsecutiveLockouts(int consecutiveLockouts) {
+        this.consecutiveLockouts = consecutiveLockouts;
     }
 
     public void setLockedUntil(Instant lockedUntil) {

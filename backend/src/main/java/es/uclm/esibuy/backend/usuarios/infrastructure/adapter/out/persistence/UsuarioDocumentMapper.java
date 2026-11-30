@@ -46,6 +46,7 @@ public class UsuarioDocumentMapper {
         documento.setEstado(usuario.getEstado());
         documento.setFailedLoginAttempts(usuario.getIntentosFallidos());
         documento.setLockedUntil(usuario.getBloqueadoHasta());
+        documento.setConsecutiveLockouts(usuario.getBloqueosConsecutivos());
         documento.setEmailOtpEnabled(usuario.isEmailOtpEnabled());
         documento.setAuthenticatorEnabled(usuario.isAuthenticatorEnabled());
 
@@ -99,7 +100,8 @@ public class UsuarioDocumentMapper {
                 Boolean.TRUE.equals(documento.getAuthenticatorEnabled()));
 
         usuario.restaurarEstado(documento.getEstado() == null ? ESTADO_ACTIVO : documento.getEstado());
-        usuario.restaurarBloqueoPorIntentos(documento.getFailedLoginAttempts(), documento.getLockedUntil());
+        usuario.restaurarBloqueoPorIntentos(documento.getFailedLoginAttempts(), documento.getLockedUntil(),
+                documento.getConsecutiveLockouts());
         usuario.restaurarFechaAlta(documento.getCreatedAt());
         return usuario;
     }

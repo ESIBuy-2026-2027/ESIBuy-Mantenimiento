@@ -12,7 +12,8 @@ import es.uclm.esibuy.backend.usuarios.domain.exception.UsuarioInvalidoException
 public class Usuario {
 
     private static final int MAX_INTENTOS = 5;
-    private static final Duration DURACION_BLOQUEO = Duration.ofMinutes(15);
+    private static final Duration DURACION_BLOQUEO_BASE = Duration.ofMinutes(15);
+    private static final Duration DURACION_BLOQUEO_MAXIMA = Duration.ofHours(24);
     private static final int MAYORIA_EDAD = 18;
     private static final String ESTADO_ACTIVO = "ACTIVO";
 
@@ -27,6 +28,7 @@ public class Usuario {
     private String estado;
     private int intentosFallidos; // intentos de login fallidos seguidos
     private Instant bloqueadoHasta; // bloqueo temporal por intentos; null = sin bloqueo
+    private int bloqueosConsecutivos; // nivel de progresión; se conserva entre bloqueos y se reinicia al autenticar
     private boolean emailOtpEnabled = false; // true = el usuario puede usar OTP por email; false = no puede
     private boolean authenticatorEnabled = false; // true = el usuario puede usar OTP por app de autenticación; false =
                                                   // no puede
@@ -215,11 +217,20 @@ public class Usuario {
         // (fallos de la demo del Sprint 1: antes cada fallo tras el bloqueo volvía a
         // bloquear 15 minutos).
         if (bloqueadoHasta != null && !ahora.isBefore(bloqueadoHasta)) {
-            reiniciarIntentos();
+            // El bloqueo anterior ha expirado: comienza una nueva serie de intentos,
+            // pero se conserva el nivel para aplicar una duración creciente.
+            intentosFallidos = 0;
+            bloqueadoHasta = null;
         }
         intentosFallidos++;
         if (intentosFallidos >= MAX_INTENTOS) {
-            bloqueadoHasta = ahora.plus(DURACION_BLOQUEO);
+            bloqueosConsecutivos++;
+            long multiplicador = 1L << Math.min(bloqueosConsecutivos - 1, 10);
+            Duration duracion = DURACION_BLOQUEO_BASE.multipliedBy(multiplicador);
+            if (duracion.compareTo(DURACION_BLOQUEO_MAXIMA) > 0) {
+                duracion = DURACION_BLOQUEO_MAXIMA;
+            }
+            bloqueadoHasta = ahora.plus(duracion);
         }
     }
 
@@ -228,6 +239,7 @@ public class Usuario {
     public void reiniciarIntentos() {
         intentosFallidos = 0;
         bloqueadoHasta = null;
+        bloqueosConsecutivos = 0;
     }
 
     // Cambio de contraseña (HU3). Recibe el hash ya calculado: hashear y validar la
@@ -262,8 +274,18 @@ public class Usuario {
     // Usamos esta operación para obligar a que se restauren a la vez los dos
     // parámetros, además de ser más descriptivos pese a ser dos setters
     public void restaurarBloqueoPorIntentos(int intentosFallidos, Instant bloqueadoHasta) {
-        this.intentosFallidos = intentosFallidos;
+        restaurarBloqueoPorIntentos(intentosFallidos, bloqueadoHasta, 0);
+    }
+
+    public void restaurarBloqueoPorIntentos(
+            int intentosFallidos, Instant bloqueadoHasta, int bloqueosConsecutivos) {
+        this.intentosFallidos = Math.max(0, intentosFallidos);
         this.bloqueadoHasta = bloqueadoHasta;
+        this.bloqueosConsecutivos = Math.max(0, bloqueosConsecutivos);
+    }
+
+    public int getBloqueosConsecutivos() {
+        return bloqueosConsecutivos;
     }
 
     public void restaurarFechaAlta(Instant fechaAlta) {
