@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw'
 import { getUsuarioEnSesion } from './authHandlers'
+import { haEntregadoProducto } from './deliveredProducts'
 
 // Valoraciones de los productos (HU13), con el contrato del backend (T371, PR #179). Son la fuente de la media y el
 // número de valoraciones del catálogo (productsHandlers), como hará el backend: así el catálogo, el detalle y la lista
@@ -52,10 +53,6 @@ export const valoracionesDe = (productoId) => [
   ...(valoracionesNuevas.get(productoId) ?? []),
 ]
 
-// Productos que cada cliente ha comprado: los de sus pedidos de ejemplo que no están cancelados (ordersHandlers).
-// Carlos (cliente@esibuy.test) puede valorar los auriculares (p-1), el teclado (p-2) y el smartwatch (p-24).
-const COMPRAS_DE_EJEMPLO = new Map([['u-3', new Set(['p-1', 'p-2', 'p-24'])]])
-
 const MAXIMO_COMENTARIO = 500
 const esValida = ({ puntuacion, comentario = '' }) =>
   Number.isInteger(puntuacion) &&
@@ -81,7 +78,7 @@ export const reviewsHandlers = [
     const clave = `${usuario.id}:${params.id}`
     const miValoracionId = valoradoPor.get(clave) ?? null
     return HttpResponse.json({
-      haComprado: COMPRAS_DE_EJEMPLO.get(usuario.id)?.has(params.id) ?? false,
+      haComprado: haEntregadoProducto(usuario.id, params.id),
       haValorado: Boolean(miValoracionId),
       miValoracionId,
     })
@@ -103,7 +100,7 @@ export const reviewsHandlers = [
 
     const datos = await request.json()
     if (!esValida(datos)) return HttpResponse.json({ code: 'VALIDATION_ERROR' }, { status: 400 })
-    if (!COMPRAS_DE_EJEMPLO.get(usuario.id)?.has(params.id)) {
+    if (!haEntregadoProducto(usuario.id, params.id)) {
       return HttpResponse.json({ code: 'PRODUCT_NOT_PURCHASED' }, { status: 403 })
     }
     const clave = `${usuario.id}:${params.id}`

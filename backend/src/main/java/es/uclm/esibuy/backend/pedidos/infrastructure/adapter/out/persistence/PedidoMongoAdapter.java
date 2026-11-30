@@ -25,8 +25,8 @@ public class PedidoMongoAdapter implements PedidoRepositoryPort {
     }
 
     @Override
-    public boolean existePagadoConProducto(String clienteId, String productoId) {
-        return repository.existsByClienteIdAndEstadoAndLineasProductoId(clienteId, EstadoPedido.PAGADO.name(),
+    public boolean existeEntregadoConProducto(String clienteId, String productoId) {
+        return repository.existsByClienteIdAndEstadoAndLineasProductoId(clienteId, EstadoPedido.ENTREGADO.name(),
                 productoId);
     }
 

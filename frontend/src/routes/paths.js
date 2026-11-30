@@ -38,6 +38,9 @@ export const PATHS = {
 
 export const getProductDetailPath = (productId) => `/products/${encodeURIComponent(productId)}`
 
+export const getProductReviewPath = (productId) =>
+  `${getProductDetailPath(productId)}#valoraciones-producto`
+
 export const getOrderDetailPath = (orderId) => `/orders/${encodeURIComponent(orderId)}`
 
 export const getSellerProductEditPath = (productId) =>

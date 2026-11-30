@@ -543,11 +543,11 @@ public class ManejadorGlobalErrores {
         return new RespuestaError("La valoración es inválida", CODIGO_VALIDACION);
     }
 
-    // Solo se valora lo comprado: un pedido PAGADO con el producto
+    // Solo se valoran productos de pedidos entregados.
     @ExceptionHandler(ProductoNoCompradoException.class)
     @ResponseStatus(HttpStatus.FORBIDDEN)
     public RespuestaError productoNoComprado() {
-        return new RespuestaError("Solo puedes valorar productos que has comprado", "PRODUCT_NOT_PURCHASED");
+        return new RespuestaError("Solo puedes valorar productos de pedidos entregados", "PRODUCT_NOT_PURCHASED");
     }
 
     // Una valoración por cliente y producto, también si llegan dos a la vez (índice

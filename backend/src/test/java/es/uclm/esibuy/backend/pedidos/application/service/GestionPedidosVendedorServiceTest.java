@@ -114,7 +114,7 @@ class GestionPedidosVendedorServiceTest {
         }
 
         @Override
-        public boolean existePagadoConProducto(String clienteId, String productoId) {
+        public boolean existeEntregadoConProducto(String clienteId, String productoId) {
             throw new UnsupportedOperationException();
         }
 

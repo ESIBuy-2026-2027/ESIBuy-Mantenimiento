@@ -339,7 +339,7 @@ function renderReviewAccess({
 
   return (
     <Text className={styles.muted}>
-      Solo puedes valorar productos que has comprado.
+      Solo puedes valorar productos de pedidos entregados.
     </Text>
   )
 }

@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw'
 import { direccionesDe } from './addressesHandlers'
 import { getUsuarioEnSesion } from './authHandlers'
 import { grupoDelCarrito, rechazarSiNoEsCliente, retirarGrupoDelCarrito } from './cartHandlers'
+import { registrarProductosEntregados, resetDeliveredProductsMock } from './deliveredProducts'
 import { metodosDePagoDe } from './paymentMethodsHandlers'
 
 const DIRECCION_DE_CARLOS = {
@@ -103,6 +104,7 @@ let pedidos = pedidosIniciales()
 export function resetOrdersMock() {
   pedidosCreados = 0
   pedidos = pedidosIniciales()
+  resetDeliveredProductsMock()
 }
 
 // Lo que el backend devuelve de un pedido: sin el cliente, que es el de la sesión, ni el seguimiento del envío
@@ -164,6 +166,9 @@ export const ordersHandlers = [
       )
     }
     pedido.estado = siguiente
+    if (siguiente === 'ENTREGADO') {
+      registrarProductosEntregados(pedido.clienteId, pedido.lineas.map(({ productoId }) => productoId))
+    }
     return HttpResponse.json(aRespuesta(pedido))
   }),
 
@@ -296,6 +301,7 @@ export const ordersHandlers = [
     pedido.estado = 'ENTREGADO'
     pedido.fechaEntrega = ahora
     pedido.historial = [...pedido.historial, { estado: 'ENTREGADO', fecha: ahora }]
+    registrarProductosEntregados(pedido.clienteId, pedido.lineas.map(({ productoId }) => productoId))
     return HttpResponse.json(aSeguimiento(pedido))
   }),
 ]

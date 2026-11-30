@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button, Text, makeStyles, mergeClasses, tokens } from '@fluentui/react-components'
 import { Bookmark20Filled, Bookmark20Regular, Heart20Filled, Heart20Regular } from '@fluentui/react-icons'
-import { getProductDetailPath } from '../../routes/paths'
+import LinkButton from '../../components/LinkButton'
+import { getProductDetailPath, getProductReviewPath } from '../../routes/paths'
 import { catalogProductPropType } from '../../utils/propTypes'
 import { formatRating } from '../../utils/format'
 import CartControls from '../cart/CartControls'
@@ -184,7 +185,8 @@ const useStyles = makeStyles({
 
 // Tarjeta de producto del catálogo. Permite acceder al detalle, añadir al carrito
 // y gestionar favoritos. Las tarjetas de ofertas utilizan un estilo diferenciado. Con `onSaveToList` tiene otro
-// botón para guardarlo en sus listas de deseos (PBI 534), relleno si está en alguna (`inList`).
+// botón para guardarlo en sus listas de deseos (PBI 534), relleno si está en alguna (`inList`); también permite ir
+// directamente a la sección de valoraciones.
 export default function ProductCard({
   product,
   categoryName,
@@ -354,6 +356,15 @@ export default function ProductCard({
         />
 
         <CartControls product={product} />
+
+        <LinkButton
+          to={getProductReviewPath(product.id)}
+          appearance="secondary"
+          size="small"
+          aria-label={`Valorar ${product.nombre}`}
+        >
+          Valorar producto
+        </LinkButton>
 
         {favoriteError && (
           <Text role="alert" size={200} className={styles.error}>
