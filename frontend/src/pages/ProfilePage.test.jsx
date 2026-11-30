@@ -185,11 +185,11 @@ describe('ProfilePage (HU47): eliminar mi cuenta', () => {
     await abrirPerfil('vendedor@esibuy.test')
 
     await usuario.click(screen.getByRole('button', { name: /^eliminar mi cuenta$/i }))
-    const primeraConfirmacion = await screen.findByRole('alertdialog', { name: /confirmar eliminación de cuenta/i })
-    await usuario.click(await within(primeraConfirmacion).findByRole('button', { name: /^continuar$/i }))
-    const dialogo = await screen.findByRole('alertdialog', { name: /eliminar mi cuenta/i })
+    const primeraConfirmacion = await screen.findByRole('alertdialog', { name: /confirmar eliminación de cuenta/i, hidden: true })
+    await usuario.click(await within(primeraConfirmacion).findByRole('button', { name: /^continuar$/i, hidden: true }))
+    const dialogo = await screen.findByRole('alertdialog', { name: /eliminar mi cuenta/i, hidden: true })
     await usuario.type(within(dialogo).getByLabelText(/^contraseña actual/i), 'Contraseña-de-prueba-1!')
-    await usuario.click(within(dialogo).getByRole('button', { name: /^eliminar mi cuenta$/i }))
+    await usuario.click(within(dialogo).getByRole('button', { name: /^eliminar mi cuenta$/i, hidden: true }))
 
     await waitFor(() => expect(screen.getByTestId('ruta-actual')).toHaveTextContent(/^\/login$/))
     expect(await screen.findByText('Tu cuenta se ha eliminado.')).toBeInTheDocument()
@@ -219,11 +219,11 @@ describe('ProfilePage (HU25): eliminar mi cuenta de cliente', () => {
     await abrirPerfil('cliente@esibuy.test')
 
     await usuario.click(screen.getByRole('button', { name: /^eliminar mi cuenta$/i }))
-    const dialogo = await screen.findByRole('alertdialog', { name: /confirmar eliminación de cuenta/i })
+    const dialogo = await screen.findByRole('alertdialog', { name: /confirmar eliminación de cuenta/i, hidden: true })
     expect(dialogo).toHaveTextContent(/esta acción es irreversible/i)
-    await usuario.click(within(dialogo).getByRole('button', { name: /cancelar/i }))
+    await usuario.click(within(dialogo).getByRole('button', { name: /cancelar/i, hidden: true }))
 
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('alertdialog', { hidden: true })).not.toBeInTheDocument())
     expect(screen.getByTestId('ruta-actual')).toHaveTextContent(/^\/profile$/)
   })
 
@@ -232,10 +232,10 @@ describe('ProfilePage (HU25): eliminar mi cuenta de cliente', () => {
     await abrirPerfil('cliente@esibuy.test')
 
     await usuario.click(screen.getByRole('button', { name: /^eliminar mi cuenta$/i }))
-    const primeraConfirmacion = await screen.findByRole('alertdialog', { name: /confirmar eliminación de cuenta/i })
-    await usuario.click(await within(primeraConfirmacion).findByRole('button', { name: /^continuar$/i }))
+    const primeraConfirmacion = await screen.findByRole('alertdialog', { name: /confirmar eliminación de cuenta/i, hidden: true })
+    await usuario.click(await within(primeraConfirmacion).findByRole('button', { name: /^continuar$/i, hidden: true }))
 
-    const dialogo = await screen.findByRole('alertdialog', { name: /eliminar mi cuenta/i })
+    const dialogo = await screen.findByRole('alertdialog', { name: /eliminar mi cuenta/i, hidden: true })
     expect(within(dialogo).getByLabelText(/^contraseña actual/i)).toBeInTheDocument()
     expect(screen.getByTestId('ruta-actual')).toHaveTextContent(/^\/profile$/)
   })
@@ -244,13 +244,15 @@ describe('ProfilePage (HU25): eliminar mi cuenta de cliente', () => {
 // Contraseña de las cuentas de ejemplo de los mocks: la que el mock da por buena al confirmar la eliminación
 const CLAVE_DE_LOS_MOCKS = 'Mock-Clave-1!'
 
+// hidden: true en lo que está dentro de las confirmaciones: Fluent las marca con aria-hidden un poco después de
+// abrirlas y, con la máquina cargada, la búsqueda por rol fallaba al azar (como en AdminCategoriesPage.test.jsx)
 async function confirmarEliminacion(usuario, contrasena) {
   await usuario.click(screen.getByRole('button', { name: /^eliminar mi cuenta$/i }))
-  const primeraConfirmacion = await screen.findByRole('alertdialog', { name: /confirmar eliminación de cuenta/i })
-  await usuario.click(await within(primeraConfirmacion).findByRole('button', { name: /^continuar$/i }))
-  const dialogo = await screen.findByRole('alertdialog', { name: /eliminar mi cuenta/i })
+  const primeraConfirmacion = await screen.findByRole('alertdialog', { name: /confirmar eliminación de cuenta/i, hidden: true })
+  await usuario.click(await within(primeraConfirmacion).findByRole('button', { name: /^continuar$/i, hidden: true }))
+  const dialogo = await screen.findByRole('alertdialog', { name: /eliminar mi cuenta/i, hidden: true })
   await usuario.type(within(dialogo).getByLabelText(/^contraseña actual/i), contrasena)
-  await usuario.click(within(dialogo).getByRole('button', { name: /^eliminar mi cuenta$/i }))
+  await usuario.click(within(dialogo).getByRole('button', { name: /^eliminar mi cuenta$/i, hidden: true }))
   return dialogo
 }
 

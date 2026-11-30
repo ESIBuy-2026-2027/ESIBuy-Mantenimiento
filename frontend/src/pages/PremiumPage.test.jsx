@@ -12,6 +12,8 @@ async function abrirPremium(email) {
   await screen.findByRole('heading', { level: 1, name: /esibuy premium/i })
 }
 
+// hidden: true en lo que está dentro de las confirmaciones: Fluent las marca con aria-hidden un poco después de
+// abrirlas y, con la máquina cargada, la búsqueda por rol fallaba al azar (como en AdminCategoriesPage.test.jsx)
 describe('PremiumPage (HU45): ventajas de ESIBuy Premium', () => {
   it('HU45-CP29: muestra las tres ventajas de ESIBuy Premium, cada una con su texto, y ningún precio', async () => {
     await abrirPremium('nuevo@esibuy.test')
@@ -76,10 +78,10 @@ describe('PremiumPage (HU45): ventajas de ESIBuy Premium', () => {
     await abrirPremium('cliente@esibuy.test')
 
     await usuario.click(await screen.findByRole('button', { name: /cancelar mi suscripción/i }))
-    expect(await screen.findByRole('alertdialog', { name: /¿estás seguro\?/i })).toBeInTheDocument()
+    expect(await screen.findByRole('alertdialog', { name: /¿estás seguro\?/i, hidden: true })).toBeInTheDocument()
 
-    await usuario.click(screen.getByRole('button', { name: /no, mantener premium/i }))
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    await usuario.click(screen.getByRole('button', { name: /no, mantener premium/i, hidden: true }))
+    expect(screen.queryByRole('alertdialog', { hidden: true })).not.toBeInTheDocument()
     expect(screen.getByText('MIEMBRO ESIBUY PREMIUM')).toBeInTheDocument()
   })
 
@@ -88,13 +90,13 @@ describe('PremiumPage (HU45): ventajas de ESIBuy Premium', () => {
     await abrirPremium('cliente@esibuy.test')
 
     await usuario.click(await screen.findByRole('button', { name: /cancelar mi suscripción/i }))
-    await usuario.click(await screen.findByRole('button', { name: /^continuar$/i }))
+    await usuario.click(await screen.findByRole('button', { name: /^continuar$/i, hidden: true }))
 
-    const segundaConfirmacion = await screen.findByRole('alertdialog', { name: /ventajas que perderás/i })
+    const segundaConfirmacion = await screen.findByRole('alertdialog', { name: /ventajas que perderás/i, hidden: true })
     expect(segundaConfirmacion).toHaveTextContent(/descuentos exclusivos/i)
     expect(segundaConfirmacion).toHaveTextContent(/envíos sin coste/i)
     expect(segundaConfirmacion).toHaveTextContent(/prioridad en los envíos/i)
-    expect(within(segundaConfirmacion).getByRole('button', { name: /sí, cancelar premium/i })).toBeEnabled()
+    expect(within(segundaConfirmacion).getByRole('button', { name: /sí, cancelar premium/i, hidden: true })).toBeEnabled()
   })
 
   it('CLI-02: confirmar la baja cambia la pantalla a cliente Estándar', async () => {
@@ -102,12 +104,12 @@ describe('PremiumPage (HU45): ventajas de ESIBuy Premium', () => {
     await abrirPremium('cliente@esibuy.test')
 
     await usuario.click(await screen.findByRole('button', { name: /cancelar mi suscripción/i }))
-    await usuario.click(await screen.findByRole('button', { name: /^continuar$/i }))
-    await usuario.click(await screen.findByRole('button', { name: /sí, cancelar premium/i }))
+    await usuario.click(await screen.findByRole('button', { name: /^continuar$/i, hidden: true }))
+    await usuario.click(await screen.findByRole('button', { name: /sí, cancelar premium/i, hidden: true }))
 
     expect(await screen.findByRole('link', { name: /hazte premium/i })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /cancelar mi suscripción/i })).not.toBeInTheDocument()
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog', { hidden: true })).not.toBeInTheDocument()
   })
 
   it('CLI-02: si falla la cancelación, informa del error y permite reintentar', async () => {
@@ -120,12 +122,12 @@ describe('PremiumPage (HU45): ventajas de ESIBuy Premium', () => {
     await abrirPremium('cliente@esibuy.test')
 
     await usuario.click(await screen.findByRole('button', { name: /cancelar mi suscripción/i }))
-    await usuario.click(await screen.findByRole('button', { name: /^continuar$/i }))
-    await usuario.click(await screen.findByRole('button', { name: /sí, cancelar premium/i }))
+    await usuario.click(await screen.findByRole('button', { name: /^continuar$/i, hidden: true }))
+    await usuario.click(await screen.findByRole('button', { name: /sí, cancelar premium/i, hidden: true }))
 
     expect(await screen.findByText(/no se ha podido cancelar premium/i)).toBeInTheDocument()
-    expect(screen.getByRole('alertdialog', { name: /ventajas que perderás/i })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /sí, cancelar premium/i })).toBeEnabled()
+    expect(screen.getByRole('alertdialog', { name: /ventajas que perderás/i, hidden: true })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /sí, cancelar premium/i, hidden: true })).toBeEnabled()
   })
 
   it('CLI-02: mantener Premium en la segunda confirmación cierra el diálogo sin cambiar el estado', async () => {
@@ -133,10 +135,10 @@ describe('PremiumPage (HU45): ventajas de ESIBuy Premium', () => {
     await abrirPremium('cliente@esibuy.test')
 
     await usuario.click(await screen.findByRole('button', { name: /cancelar mi suscripción/i }))
-    await usuario.click(await screen.findByRole('button', { name: /^continuar$/i }))
-    await usuario.click(await screen.findByRole('button', { name: /mantener premium/i }))
+    await usuario.click(await screen.findByRole('button', { name: /^continuar$/i, hidden: true }))
+    await usuario.click(await screen.findByRole('button', { name: /mantener premium/i, hidden: true }))
 
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog', { hidden: true })).not.toBeInTheDocument()
     expect(screen.getByText('MIEMBRO ESIBUY PREMIUM')).toBeInTheDocument()
   })
 })
