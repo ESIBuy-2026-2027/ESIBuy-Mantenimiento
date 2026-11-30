@@ -29,6 +29,12 @@ public interface AlertaRepositoryPort {
     Alerta guardar(Alerta alerta);
 
     /**
+     * Marca como leídas, en una sola operación, todas las alertas sin leer del cliente (AB#530) y devuelve cuántas ha
+     * cambiado.
+     */
+    long marcarTodasComoLeidas(String clienteId);
+
+    /**
      * Elimina una alerta del cliente (AB#532), buscándola por id y cliente a la vez. Devuelve si se ha eliminado: falso
      * si no existe o es de otro cliente.
      */

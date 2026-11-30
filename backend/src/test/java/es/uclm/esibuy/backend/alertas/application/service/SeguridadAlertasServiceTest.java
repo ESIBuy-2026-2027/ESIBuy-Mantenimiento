@@ -263,6 +263,47 @@ class SeguridadAlertasServiceTest {
         assertThrows(AuthenticationCredentialsNotFoundException.class, () -> gestion.marcarComoLeida(CLIENTE, "a-1"));
     }
 
+    // Marcar todas como leídas (AB#530). PENDIENTE DE CONFIRMAR CON EL EQUIPO: caso HU530-CP25, propuesto.
+    @Test
+    @WithMockUser(username = CLIENTE, roles = "CLIENTE")
+    @DisplayName("HU530-CP25: el cliente marca todas sus alertas como leídas con su propio correo")
+    void elClienteMarcaTodasLasSuyas() {
+        when(clienteEnSesion.idPorCorreo(CLIENTE)).thenReturn("c-1");
+
+        assertDoesNotThrow(() -> gestion.marcarTodasComoLeidas(CLIENTE));
+    }
+
+    @Test
+    @WithMockUser(username = CLIENTE, roles = "CLIENTE")
+    @DisplayName("HU530-CP25: un cliente no puede marcar como leídas todas las alertas de otro cliente")
+    void unClienteNoMarcaTodasLasDeOtro() {
+        assertThrows(AccessDeniedException.class, () -> gestion.marcarTodasComoLeidas("otro@esibuy.test"));
+        verifyNoInteractions(clienteEnSesion, alertaRepository);
+    }
+
+    @Test
+    @WithMockUser(username = CLIENTE, roles = "VENDEDOR")
+    @DisplayName("HU530-CP25: un vendedor no marca todas las alertas como leídas, aunque use el mismo correo")
+    void unVendedorNoMarcaTodas() {
+        assertThrows(AccessDeniedException.class, () -> gestion.marcarTodasComoLeidas(CLIENTE));
+        verifyNoInteractions(clienteEnSesion, alertaRepository);
+    }
+
+    @Test
+    @WithMockUser(username = CLIENTE, roles = "ADMINISTRADOR")
+    @DisplayName("HU530-CP25: un administrador no marca todas las alertas como leídas")
+    void unAdministradorNoMarcaTodas() {
+        assertThrows(AccessDeniedException.class, () -> gestion.marcarTodasComoLeidas(CLIENTE));
+        verifyNoInteractions(clienteEnSesion, alertaRepository);
+    }
+
+    @Test
+    @DisplayName("HU530-CP25: sin sesión no se marcan todas las alertas como leídas")
+    void sinSesionNoSeMarcanTodas() {
+        assertThrows(AuthenticationCredentialsNotFoundException.class, () -> gestion.marcarTodasComoLeidas(CLIENTE));
+        verifyNoInteractions(clienteEnSesion, alertaRepository);
+    }
+
     // Eliminar (AB#532). PENDIENTE DE CONFIRMAR CON EL EQUIPO: caso HU532-CP02, propuesto.
     @Test
     @WithMockUser(username = CLIENTE, roles = "CLIENTE")

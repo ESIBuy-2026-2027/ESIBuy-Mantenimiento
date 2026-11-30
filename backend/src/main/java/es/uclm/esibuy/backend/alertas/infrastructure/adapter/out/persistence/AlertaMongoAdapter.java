@@ -54,6 +54,11 @@ public class AlertaMongoAdapter implements AlertaRepositoryPort {
     }
 
     @Override
+    public long marcarTodasComoLeidas(String clienteId) {
+        return repository.marcarLeidasPorCliente(clienteId);
+    }
+
+    @Override
     public boolean eliminarPorIdYCliente(String alertaId, String clienteId) {
         return repository.deleteByIdAndClienteId(alertaId, clienteId) > 0;
     }

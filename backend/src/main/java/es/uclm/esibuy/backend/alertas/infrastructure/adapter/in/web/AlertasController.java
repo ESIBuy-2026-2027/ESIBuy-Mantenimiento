@@ -13,7 +13,8 @@ import es.uclm.esibuy.backend.alertas.application.port.in.GestionAlertasUseCase;
 
 /**
  * Adaptador de entrada web de las alertas del cliente: {@code GET /api/customer/alerts} devuelve las alertas de su
- * cuenta (AB#529), {@code PATCH /api/customer/alerts/{id}/read} marca una como leída (AB#531) y
+ * cuenta (AB#529), {@code PATCH /api/customer/alerts/{id}/read} marca una como leída (AB#531),
+ * {@code PATCH /api/customer/alerts/read} marca todas como leídas (AB#530) y
  * {@code DELETE /api/customer/alerts/{id}} la elimina (AB#532). Recibe la petición y delega en los puertos de entrada; el cliente sale siempre de la sesión. /api/customer/** solo lo usa un CLIENTE
  * (SecurityConfig): sin sesión 401 y con otro rol 403 ACCESS_DENIED. Una alerta ajena o inexistente, 404
  * ALERT_NOT_FOUND.
@@ -33,6 +34,11 @@ public class AlertasController {
     @GetMapping
     public AlertasResponse consultar(Authentication autenticado) {
         return AlertasResponse.de(consultaAlertas.consultar(autenticado.getName()));
+    }
+
+    @PatchMapping("/read")
+    public AlertasLeidasResponse marcarTodasComoLeidas(Authentication autenticado) {
+        return AlertasLeidasResponse.de(gestionAlertas.marcarTodasComoLeidas(autenticado.getName()));
     }
 
     @PatchMapping("/{id}/read")

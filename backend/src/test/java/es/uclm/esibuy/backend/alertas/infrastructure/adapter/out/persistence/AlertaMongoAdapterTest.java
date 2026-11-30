@@ -140,6 +140,24 @@ class AlertaMongoAdapterTest {
         assertEquals("p-2", quedan.get(0).getProductoId());
     }
 
+    // Marcar todas como leídas (AB#530). PENDIENTE DE CONFIRMAR CON EL EQUIPO: caso HU530-CP26, propuesto.
+    @Test
+    @DisplayName("HU530-CP26: marcar todas como leídas cambia solo las no leídas de ese cliente, en una operación, y dice cuántas")
+    void marcaTodasLasNoLeidasDeUnCliente() {
+        adapter.guardarTodas(List.of(
+                Alerta.disponibilidad("c-1", "p-1", "Teclado", "", HOY),
+                Alerta.disponibilidad("c-1", "p-2", "Ratón", "", AYER),
+                Alerta.disponibilidad("c-1", "p-3", "Monitor", "", AYER).marcarComoLeida(),
+                Alerta.disponibilidad("c-2", "p-1", "Teclado", "", HOY)));
+
+        assertEquals(2, adapter.marcarTodasComoLeidas("c-1"));
+
+        assertTrue(adapter.buscarPorCliente("c-1").stream().allMatch(Alerta::isLeida));
+        assertFalse(adapter.buscarPorCliente("c-2").get(0).isLeida());
+        assertEquals(0, adapter.marcarTodasComoLeidas("c-1"));
+        assertEquals(4, mongoTemplate.getCollection("alertas").countDocuments());
+    }
+
     // Producto nuevo (AB#530). PENDIENTE DE CONFIRMAR CON EL EQUIPO: caso HU530-CP07, propuesto.
     @Test
     @DisplayName("HU530-CP07: se encuentran los clientes que ya tienen la alerta de ese tipo y ese producto, leída o no, sin repetir")

@@ -15,6 +15,14 @@ public interface GestionAlertasUseCase {
     Alerta marcarComoLeida(String emailCliente, String alertaId);
 
     /**
+     * Marca como leídas todas las alertas sin leer del cliente (AB#530, desde la campanita o «Mis alertas»). Si no
+     * tenía ninguna sin leer no es un error: no cambia nada.
+     *
+     * @return cuántas alertas se han marcado
+     */
+    long marcarTodasComoLeidas(String emailCliente);
+
+    /**
      * Elimina una alerta del cliente: desaparece de su lista, leída o no. Si no existe o es de otro cliente, lanza
      * AlertaNoEncontradaException.
      */

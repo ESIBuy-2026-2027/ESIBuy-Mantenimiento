@@ -32,6 +32,13 @@ public class GestionAlertasService implements GestionAlertasUseCase {
         return alertaRepository.guardar(alerta.marcarComoLeida());
     }
 
+    // Solo las suyas: el repositorio las busca por el cliente de la sesión
+    @PreAuthorize(Permisos.SOLO_CLIENTE_PROPIO)
+    @Override
+    public long marcarTodasComoLeidas(String emailCliente) {
+        return alertaRepository.marcarTodasComoLeidas(clienteEnSesion.idPorCorreo(emailCliente));
+    }
+
     // Igual que al marcarla: se borra por id y cliente a la vez, así que una alerta ajena no se encuentra
     @PreAuthorize(Permisos.SOLO_CLIENTE_PROPIO)
     @Override

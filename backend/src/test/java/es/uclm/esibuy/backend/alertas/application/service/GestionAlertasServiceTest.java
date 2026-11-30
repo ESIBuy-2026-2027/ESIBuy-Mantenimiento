@@ -1,6 +1,7 @@
 package es.uclm.esibuy.backend.alertas.application.service;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -98,5 +99,25 @@ class GestionAlertasServiceTest {
         when(alertaRepository.eliminarPorIdYCliente("a-9", "c-1")).thenReturn(false);
 
         assertThrows(AlertaNoEncontradaException.class, () -> servicio.eliminar(CLIENTE, "a-9"));
+    }
+
+    // Marcar todas como leídas desde la campanita o «Mis alertas» (AB#530). PENDIENTE DE CONFIRMAR CON EL EQUIPO: caso
+    // HU530-CP24, propuesto.
+    @Test
+    @DisplayName("HU530-CP24: el cliente marca todas sus alertas como leídas y sabe cuántas había sin leer")
+    void elClienteMarcaTodasSusAlertasComoLeidas() {
+        when(clienteEnSesion.idPorCorreo(CLIENTE)).thenReturn("c-1");
+        when(alertaRepository.marcarTodasComoLeidas("c-1")).thenReturn(3L);
+
+        assertEquals(3L, servicio.marcarTodasComoLeidas(CLIENTE));
+    }
+
+    @Test
+    @DisplayName("HU530-CP24: si no tenía ninguna sin leer no es un error: no cambia nada")
+    void sinAlertasSinLeerNoEsUnError() {
+        when(clienteEnSesion.idPorCorreo(CLIENTE)).thenReturn("c-1");
+        when(alertaRepository.marcarTodasComoLeidas("c-1")).thenReturn(0L);
+
+        assertEquals(0L, servicio.marcarTodasComoLeidas(CLIENTE));
     }
 }
