@@ -72,7 +72,7 @@ Marketplace (tienda online) desarrollado como Práctica Integrada de la asignatu
 
 ### Criterios de aceptación
 
-- **HU1**: el visitante elige registrarse como cliente o vendedor; se validan obligatorios, formato de email y teléfono, longitud del DNI y mayoría de edad del cliente; email único (y nombre comercial único en el vendedor); contraseña conforme a la política (8 a 64 caracteres con mayúscula, minúscula, número y símbolo; ni común ni con datos personales), repetida igual y guardada con hash; aceptación obligatoria de la política de privacidad (RGPD). Toda cuenta queda **pendiente** hasta que un admin la active (HU24).
+- **HU1**: el visitante elige registrarse como cliente o vendedor; se validan obligatorios, formato de email y teléfono y mayoría de edad del cliente; email único (y nombre comercial único en el vendedor); contraseña conforme a la política (8 a 64 caracteres con mayúscula, minúscula, número y símbolo; ni común ni con datos personales), repetida igual y guardada con hash; aceptación obligatoria de la política de privacidad (RGPD). Toda cuenta queda **pendiente** hasta que un admin la active (HU24).
 - **HU2**: login multipaso (credenciales → código por email → TOTP); acceso denegado si falla cualquiera de los tres factores; permisos por rol (RBAC); bloqueo tras varios intentos fallidos.
 - **HU15**: solo un Vendedor activo ve la opción en el menú; `/vendedor/productos` sin rol → 403; sin sesión → 401 y redirección a login.
 - **HU18**: solo el Administrador ve la opción en el menú; sin sesión → redirección a login.
