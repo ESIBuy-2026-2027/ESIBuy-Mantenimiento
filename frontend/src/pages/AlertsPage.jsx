@@ -140,6 +140,7 @@ const useStyles = makeStyles({
     border: '1px solid #F4D1B3',
     ':hover': { color: '#7A2E0E', backgroundColor: '#FFF1E3', border: '1px solid #EFAE79' },
     ':hover:active': { color: '#7A2E0E', backgroundColor: '#FCE4CC' },
+    '@media (max-width: 600px)': { gridColumn: '1 / -1' },
   },
   unreadCount: {
     color: NARANJA,
@@ -250,30 +251,36 @@ const useStyles = makeStyles({
     fontWeight: tokens.fontWeightSemibold,
   },
   date: {
+    justifySelf: 'end',
     color: tokens.colorNeutralForeground3,
-    '@media (max-width: 600px)': { flexBasis: '100%' },
+    '@media (max-width: 600px)': { gridColumn: '1 / -1', justifySelf: 'start' },
   },
-  // En el móvil la fecha va en su línea y los botones, sin partir su texto, bajan de línea si no caben (AB#532)
+  // Columna de acciones (AB#532): todos los botones con el mismo ancho, alto y borde, y su contenido centrado. En el
+  // móvil, dos columnas iguales: «Marcar como leída» ocupa la fila entera y debajo van «Ver producto» y «Eliminar»
   aside: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'flex-end',
-    gap: tokens.spacingVerticalS,
-    '& .fui-Button': { whiteSpace: 'nowrap' },
+    display: 'grid',
+    gridTemplateColumns: '184px',
+    rowGap: tokens.spacingVerticalS,
+    '& .fui-Button': {
+      width: '100%',
+      minHeight: '34px',
+      justifyContent: 'center',
+      whiteSpace: 'nowrap',
+    },
     '@media (max-width: 600px)': {
       gridColumn: '1 / -1',
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      alignItems: 'center',
-      justifyContent: 'flex-end',
+      gridTemplateColumns: '1fr 1fr',
+      columnGap: tokens.spacingHorizontalS,
     },
   },
   cta: {
     color: '#FFFFFF',
     backgroundColor: '#B54708',
     borderRadius: tokens.borderRadiusCircular,
-    ':hover': { color: '#FFFFFF', backgroundColor: '#93370D' },
-    ':hover:active': { color: '#FFFFFF', backgroundColor: '#7A2E0E' },
+    // Borde del mismo color: mide lo mismo que los botones con borde de al lado
+    border: '1px solid #B54708',
+    ':hover': { color: '#FFFFFF', backgroundColor: '#93370D', border: '1px solid #93370D' },
+    ':hover:active': { color: '#FFFFFF', backgroundColor: '#7A2E0E', border: '1px solid #7A2E0E' },
   },
   // «Eliminar» de cada alerta (AB#532): píldora roja que se rellena al pasar por encima, con la papelera inclinándose
   deleteButton: {
