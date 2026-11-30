@@ -589,22 +589,24 @@ describe('ProductsPage (HU7): búsqueda, filtros y orden', () => {
   })
 
   it('limpia conjuntamente búsqueda, valoración, stock y ofertas', async () => {
-    const user = userEvent.setup()
     await abrirCatalogo()
 
-    await user.type(screen.getByRole('searchbox', { name: /buscar por nombre/i }), 'teclado')
-    await user.selectOptions(
-      screen.getByRole('combobox', { name: /valoración mínima/i }),
-      '4 estrellas o más',
-    )
-    await user.click(screen.getByRole('checkbox', { name: 'Solo en stock' }))
-    await user.click(screen.getByRole('checkbox', { name: 'Solo ofertas' }))
-
+    // Este escenario solo comprueba el estado conjunto de los filtros y su reinicio.
+    // fireEvent evita simular cada pulsación de teclado/click de forma secuencial,
+    // lo que hacía que este test integrado excediera el timeout en la suite completa.
+    fireEvent.change(screen.getByRole('searchbox', { name: /buscar por nombre/i }), {
+      target: { value: 'teclado' },
+    })
+    fireEvent.change(screen.getByRole('combobox', { name: /valoración mínima/i }), {
+      target: { value: '4' },
+    })
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Solo en stock' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Solo ofertas' }))
     fireEvent.change(screen.getByRole('slider', { name: 'Precio mínimo' }), {
       target: { value: '25' },
     })
 
-    await user.click(screen.getByRole('button', { name: /limpiar filtros/i }))
+    fireEvent.click(screen.getByRole('button', { name: /limpiar filtros/i }))
 
     expect(screen.getByRole('searchbox', { name: /buscar por nombre/i })).toHaveValue('')
     expect(screen.getByRole('combobox', { name: /valoración mínima/i })).toHaveValue('')
