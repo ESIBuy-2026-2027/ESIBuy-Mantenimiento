@@ -468,3 +468,94 @@ describe('AlertsPage · productos nuevos', () => {
     )
   })
 })
+
+// Aviso flotante al marcar como leída y «Marcar todas como leídas» (AB#530): el mismo aviso premium que al eliminar,
+// abajo a la derecha, que se va solo (la cuenta se para con el ratón encima). PENDIENTE DE CONFIRMAR CON EL EQUIPO:
+// casos HU530-CP29 a CP31, propuestos.
+const PLAZO_AVISO_MS = 4000
+const aviso = (nombre) => screen.queryByRole('group', { name: nombre })
+
+function servidorConMarcarTodas() {
+  const estado = servidorConEstado()
+  estado.todas = 0
+  server.use(
+    http.patch(`${URL_ALERTAS}/read`, () => {
+      estado.todas += 1
+      const marcadas = estado.alertas.filter((alerta) => !alerta.leida).length
+      estado.alertas.forEach((alerta) => {
+        alerta.leida = true
+      })
+      return HttpResponse.json({ mensaje: 'Alertas marcadas como leídas', marcadas })
+    }),
+  )
+  return estado
+}
+
+describe('AlertsPage · aviso de leída y marcar todas', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('HU530-CP29: al marcarla como leída sale un aviso flotante con la foto del producto y su nombre, que se va solo', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    const { lista } = await abrirMisAlertasConEstado()
+
+    await user.click(within(lista).getByRole('button', { name: /Marcar como leída/ }))
+
+    const flotante = await screen.findByRole('group', { name: 'Alerta marcada como leída' })
+    expect(within(flotante).getByText('Auriculares inalámbricos')).toBeInTheDocument()
+    expect(within(flotante).getByRole('presentation')).toHaveAttribute('src', 'https://tienda.test/auriculares.png')
+    expect(within(flotante).getByTestId('tiempo-aviso-alerta')).toBeInTheDocument()
+
+    await pasar(PLAZO_AVISO_MS + 100)
+    await waitFor(() => expect(aviso('Alerta marcada como leída')).not.toBeInTheDocument())
+  })
+
+  it('HU530-CP29: si no se puede marcar, el aviso flotante es de error y con el ratón encima no se va', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    const { lista } = await abrirMisAlertasConEstado()
+    server.use(http.patch(`${URL_ALERTAS}/:id/read`, () => new HttpResponse(null, { status: 500 })))
+
+    await user.click(within(lista).getByRole('button', { name: /Marcar como leída/ }))
+
+    const texto = 'No se ha podido marcar la alerta como leída. Inténtalo de nuevo.'
+    const flotante = await screen.findByRole('group', { name: texto })
+    await user.hover(flotante)
+    await pasar(PLAZO_AVISO_MS + 100)
+    expect(aviso(texto)).toBeInTheDocument()
+    expect(within(screen.getByRole('main')).queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('HU530-CP30: «Marcar todas como leídas» las marca todas de una vez, quita el contador y lo confirma con el aviso flotante', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    const estado = servidorConMarcarTodas()
+    await abrirSesionPorApi('cliente@esibuy.test')
+    renderApp('/alerts')
+    const lista = await screen.findByRole('list', { name: 'Tus alertas' })
+
+    await user.click(screen.getByRole('button', { name: 'Marcar todas como leídas' }))
+
+    expect(await screen.findByRole('group', { name: 'Alertas marcadas como leídas' })).toBeInTheDocument()
+    expect(estado.todas).toBe(1)
+    expect(within(lista).queryByText('Nueva')).not.toBeInTheDocument()
+    expect(within(screen.getByRole('main')).queryByText(/sin leer/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Marcar todas como leídas' })).not.toBeInTheDocument()
+  })
+
+  it('HU530-CP31: al llegar desde la campanita con una alerta elegida, esa alerta se resalta y recibe el foco', async () => {
+    servidorConEstado()
+    await abrirSesionPorApi('cliente@esibuy.test')
+    renderApp({ pathname: '/alerts', state: { destacada: 'a-1' } })
+
+    const lista = await screen.findByRole('list', { name: 'Tus alertas' })
+    const [, elegida] = within(lista).getAllByRole('listitem')
+    const enlace = within(elegida).getByRole('link', { name: 'Ratón ergonómico' })
+    await waitFor(() => expect(enlace).toHaveFocus())
+    expect(within(elegida).getByRole('article')).toHaveAttribute('data-destacada', 'true')
+    expect(within(lista).getAllByRole('listitem')[0].querySelector('[data-destacada]')).toBeNull()
+  })
+})

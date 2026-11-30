@@ -93,6 +93,21 @@ export const alertsHandlers = [
     })
   }),
 
+  // Marcar todas como leídas (AB#530): solo las del cliente en sesión
+  http.patch('/api/customer/alerts/read', () => {
+    const usuario = getUsuarioEnSesion()
+    if (!usuario) return new HttpResponse(null, { status: 401 })
+    if (usuario.rol !== 'CLIENTE') return HttpResponse.json({ code: 'ACCESS_DENIED' }, { status: 403 })
+
+    const suyas = alertas.get(usuario.id) ?? []
+    const marcadas = suyas.filter((alerta) => !alerta.leida).length
+    alertas.set(
+      usuario.id,
+      suyas.map((alerta) => ({ ...alerta, leida: true })),
+    )
+    return HttpResponse.json({ mensaje: 'Alertas marcadas como leídas', marcadas })
+  }),
+
   // Marcar como leída (AB#531): una alerta de otro cliente se responde igual que una que no existe
   http.patch('/api/customer/alerts/:id/read', ({ params }) => {
     const usuario = getUsuarioEnSesion()

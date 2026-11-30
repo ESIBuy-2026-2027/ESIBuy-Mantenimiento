@@ -19,6 +19,13 @@ export function markAlertAsRead(id) {
   return request(`/api/customer/alerts/${encodeURIComponent(id)}/read`, { method: 'PATCH' })
 }
 
+// Marca como leídas todas las alertas sin leer del cliente en sesión (AB#530, desde la campanita o «Mis alertas»).
+// Responde { mensaje, marcadas } con cuántas ha marcado (0 si no había ninguna). 401 sin sesión y 403
+// (`code: ACCESS_DENIED`) con otro rol.
+export function markAllAlertsAsRead() {
+  return request('/api/customer/alerts/read', { method: 'PATCH' })
+}
+
 // Elimina una alerta del cliente en sesión (AB#532): desaparece de su lista, leída o no. Responde { mensaje }. 404
 // (`code: ALERT_NOT_FOUND`) si no existe o es de otro cliente, 401 sin sesión y 403 (`code: ACCESS_DENIED`) con otro rol.
 export function deleteAlert(id) {
