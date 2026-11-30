@@ -111,9 +111,13 @@ export default function FavoriteCategoriesList() {
           {lista.map((category) => (
             <li key={category.id}>
               <Card className={styles.item}>
-                <Text weight="semibold" className={styles.name}>
+                <LinkButton
+                  to={`${PATHS.PRODUCTS}?category=${encodeURIComponent(category.id)}`}
+                  appearance="subtle"
+                  className={styles.name}
+                >
                   {category.nombre}
-                </Text>
+                </LinkButton>
                 <Button
                   appearance="subtle"
                   icon={<Delete20Regular />}
