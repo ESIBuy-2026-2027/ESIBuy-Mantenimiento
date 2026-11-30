@@ -1,3 +1,4 @@
+
 import { useCallback, useState } from 'react'
 import PropTypes from 'prop-types'
 import {
@@ -250,21 +251,14 @@ const useStyles = makeStyles({
     alignItems: 'center',
     gap: tokens.spacingHorizontalS,
   },
-  distributionTrack: {
+  distributionProgress: {
+    appearance: 'none',
+    width: '100%',
     height: '10px',
+    border: 0,
     borderRadius: tokens.borderRadiusCircular,
-    backgroundColor: '#F3F3F3',
     overflow: 'hidden',
-  },
-  distributionFill: {
-    height: '100%',
-    borderRadius: tokens.borderRadiusCircular,
-    backgroundColor: ACCENT_AMBER,
-    transitionProperty: 'width',
-    transitionDuration: tokens.durationSlow,
-    '@media (prefers-reduced-motion: reduce)': {
-      transitionDuration: '0.01ms',
-    },
+    accentColor: ACCENT_AMBER,
   },
   rankingGrid: {
     display: 'grid',
@@ -433,10 +427,19 @@ function resolveAverageRating(stats) {
     stats?.valoraciones?.media,
     stats?.ratingMedio,
   ]
+
   for (const val of candidates) {
     if (typeof val === 'number' && !Number.isNaN(val)) return val
   }
+
   return null
+}
+
+function getDateAnchor(itemCount, index) {
+  if (itemCount === 1) return 'middle'
+  if (index === 0) return 'start'
+  if (index === itemCount - 1) return 'end'
+  return 'middle'
 }
 
 function StatsBlock({ title, icon, muted = false, aside, children }) {
@@ -481,42 +484,55 @@ function SalesTrendChart({ items }) {
   const margenInferior = 38
   const anchoGrafico = ancho - margenIzquierdo - margenDerecho
   const altoGrafico = alto - margenSuperior - margenInferior
+
   const coords = valores.map((valor, indice) => ({
     x: items.length < 2
       ? margenIzquierdo + anchoGrafico / 2
       : margenIzquierdo + (indice * anchoGrafico) / (items.length - 1),
     y: margenSuperior + altoGrafico - (valor / maximo) * altoGrafico,
   }))
-  const linea = coords.map(({ x, y }, indice) => `${indice === 0 ? 'M' : 'L'} ${x} ${y}`).join(' ')
+
+  const linea = coords
+    .map(({ x, y }, indice) => `${indice === 0 ? 'M' : 'L'} ${x} ${y}`)
+    .join(' ')
+
   const area = coords.length > 0
     ? `${linea} L ${coords.at(-1).x} ${margenSuperior + altoGrafico} L ${coords[0].x} ${margenSuperior + altoGrafico} Z`
     : ''
+
   const puntosConDatos = items.length > 0
+
   const fecha = (valor) => new Date(`${valor}T00:00:00`).toLocaleDateString('es-ES', {
     day: 'numeric',
     month: 'short',
   })
+
   const indicesFecha = items.map((_, indice) => indice)
 
+  const resumenAccesible = items
+    .map((item) => `${fecha(item.fecha)}: ${item.unidades} unidades`)
+    .join('; ')
+
   return (
-    <div className={styles.chartCard} role="region" aria-label="Evolución de ventas">
+    <section className={styles.chartCard} aria-label="Evolución de ventas">
       <div className={styles.chartHeader}>
         <div className={styles.chartTitleRow}>
           <DataBarVertical24Regular style={{ color: ACCENT_ORANGE }} />
           <Text weight="semibold">Evolución de ventas</Text>
         </div>
       </div>
+
       {puntosConDatos ? (
         <>
           <svg
             className={styles.trendSvg}
             viewBox={`0 0 ${ancho} ${alto}`}
-            role="img"
-            aria-label="Gráfico de unidades vendidas por día"
+            aria-hidden="true"
           >
             {[0, 1, 2, 3, 4].map((indice) => {
               const y = margenSuperior + (altoGrafico * indice) / 4
               const etiqueta = Math.round(maximo * (1 - indice / 4))
+
               return (
                 <g key={indice}>
                   <line
@@ -526,13 +542,20 @@ function SalesTrendChart({ items }) {
                     y1={y}
                     y2={y}
                   />
-                  <text className={styles.chartLabel} x={margenIzquierdo - 10} y={y + 4} textAnchor="end">
+                  <text
+                    className={styles.chartLabel}
+                    x={margenIzquierdo - 10}
+                    y={y + 4}
+                    textAnchor="end"
+                  >
                     {etiqueta}
                   </text>
                 </g>
               )
             })}
+
             <path className={styles.chartArea} d={area} />
+
             {coords.length === 1 && valores[0] > 0 && (
               <line
                 className={styles.chartSinglePointLine}
@@ -542,7 +565,9 @@ function SalesTrendChart({ items }) {
                 y2={margenSuperior + altoGrafico}
               />
             )}
+
             <path className={styles.chartLine} d={linea} />
+
             {coords.length === 1 && valores[0] > 0 && (
               <text
                 className={styles.chartValueLabel}
@@ -553,23 +578,35 @@ function SalesTrendChart({ items }) {
                 {valores[0]}
               </text>
             )}
+
             {coords.map(({ x, y }, indice) => (
-              <circle key={items[indice].fecha} cx={x} cy={y} r="4" fill="white" stroke={ACCENT_ORANGE} strokeWidth="2" />
+              <circle
+                key={items[indice].fecha}
+                cx={x}
+                cy={y}
+                r="4"
+                fill="white"
+                stroke={ACCENT_ORANGE}
+                strokeWidth="2"
+              />
             ))}
+
             {indicesFecha.map((indice) => (
               <text
                 key={items[indice].fecha}
                 className={styles.chartLabel}
                 x={coords[indice].x}
                 y={alto - 8}
-                textAnchor={items.length === 1
-                  ? 'middle'
-                  : indice === 0 ? 'start' : indice === items.length - 1 ? 'end' : 'middle'}
+                textAnchor={getDateAnchor(items.length, indice)}
               >
                 {fecha(items[indice].fecha)}
               </text>
             ))}
           </svg>
+
+          <Text size={200}>
+            Datos de ventas: {resumenAccesible}
+          </Text>
         </>
       ) : (
         <EmptyState
@@ -579,7 +616,7 @@ function SalesTrendChart({ items }) {
           description="Cuando registres ventas, aparecerán aquí."
         />
       )}
-    </div>
+    </section>
   )
 }
 
@@ -592,11 +629,12 @@ function RatingDistributionCard({ items, total }) {
   const distribution = Array.isArray(items) ? items : []
 
   return (
-    <div className={styles.chartCard} role="region" aria-label="Distribución de valoraciones">
+    <section className={styles.chartCard} aria-label="Distribución de valoraciones">
       <div className={styles.chartTitleRow}>
         <Star24Filled style={{ color: ACCENT_ORANGE }} />
         <Text weight="semibold">Distribución de valoraciones</Text>
       </div>
+
       {total > 0 ? (
         <>
           <div className={styles.distributionList}>
@@ -604,19 +642,18 @@ function RatingDistributionCard({ items, total }) {
               const puntuacion = distribution.find((item) => item.puntuacion === estrellas)
               const cantidad = puntuacion?.numero ?? 0
               const porcentaje = puntuacion?.porcentaje ?? 0
+
               return (
                 <div key={estrellas} className={styles.distributionRow}>
                   <Text size={200}>{estrellas} ★</Text>
-                  <div
-                    className={styles.distributionTrack}
-                    role="progressbar"
+
+                  <progress
+                    className={styles.distributionProgress}
+                    max={100}
+                    value={porcentaje}
                     aria-label={`${estrellas} estrellas`}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={porcentaje}
-                  >
-                    <div className={styles.distributionFill} style={{ width: `${porcentaje}%` }} />
-                  </div>
+                  />
+
                   <Text size={200} className={styles.rankingMetric}>
                     {cantidad} ({Math.round(porcentaje)}%)
                   </Text>
@@ -624,6 +661,7 @@ function RatingDistributionCard({ items, total }) {
               )
             })}
           </div>
+
           <Text size={200}>{total} valoraciones en total</Text>
         </>
       ) : (
@@ -634,7 +672,7 @@ function RatingDistributionCard({ items, total }) {
           description="Las valoraciones aparecerán aquí cuando tus productos reciban opiniones."
         />
       )}
-    </div>
+    </section>
   )
 }
 
@@ -643,13 +681,27 @@ RatingDistributionCard.propTypes = {
   total: PropTypes.number.isRequired,
 }
 
-function RankingBlock({ title, icon, muted = false, items, tipo, favorable, emptyTitle, emptyDescription }) {
+function RankingBlock({
+  title,
+  icon,
+  muted = false,
+  items,
+  tipo,
+  favorable,
+  emptyTitle,
+  emptyDescription,
+}) {
   const styles = useStyles()
   const [mostrarTodos, setMostrarTodos] = useState(false)
   const visible = mostrarTodos ? items : items.slice(0, 3)
+
   const rankClasses = favorable
     ? [styles.rankGold, styles.rankSilver, styles.rankBronze]
-    : [styles.rankNeedsWorkFirst, styles.rankNeedsWorkSecond, styles.rankNeedsWorkThird]
+    : [
+      styles.rankNeedsWorkFirst,
+      styles.rankNeedsWorkSecond,
+      styles.rankNeedsWorkThird,
+    ]
 
   return (
     <StatsBlock
@@ -663,22 +715,35 @@ function RankingBlock({ title, icon, muted = false, items, tipo, favorable, empt
             <span>#</span>
             <span />
             <span>Producto</span>
-            <span className={styles.rankingHeadingRight}>{tipo === 'ventas' ? 'Unidades' : 'Valoración'}</span>
+            <span className={styles.rankingHeadingRight}>
+              {tipo === 'ventas' ? 'Unidades' : 'Valoración'}
+            </span>
           </div>
+
           <ol className={styles.rankingRows}>
             {visible.map((item, indice) => (
               <li key={item.id} className={styles.rankingRow}>
-                <span className={`${styles.rankNumber} ${rankClasses[indice] ?? ''}`}>{indice + 1}</span>
+                <span className={`${styles.rankNumber} ${rankClasses[indice] ?? ''}`}>
+                  {indice + 1}
+                </span>
+
                 {item.imagen ? (
-                  <img className={styles.productThumb} src={item.imagen} alt="" loading="lazy" />
+                  <img
+                    className={styles.productThumb}
+                    src={item.imagen}
+                    alt=""
+                    loading="lazy"
+                  />
                 ) : (
                   <span className={styles.productFallback} aria-hidden="true">
                     <ShoppingBag24Regular />
                   </span>
                 )}
+
                 <div className={styles.rankingName} title={item.nombre}>
                   <Text weight="semibold">{item.nombre}</Text>
                 </div>
+
                 <Text size={200} className={styles.rankingMetric}>
                   {tipo === 'ventas'
                     ? item.unidades
@@ -687,6 +752,7 @@ function RankingBlock({ title, icon, muted = false, items, tipo, favorable, empt
               </li>
             ))}
           </ol>
+
           {items.length > 3 && (
             <Button
               appearance="subtle"
@@ -722,10 +788,23 @@ RankingBlock.propTypes = {
 
 function SummaryBlock({ ventas, media, totalValoraciones }) {
   const styles = useStyles()
+
   const indicadores = [
-    { etiqueta: 'Pedidos', valor: ventas.pedidos, icono: <ShoppingBag24Regular /> },
-    { etiqueta: 'Unidades vendidas', valor: ventas.unidadesVendidas, icono: <Box24Regular /> },
-    { etiqueta: 'Ingresos', valor: formatPrice(ventas.ingresos), icono: <ArrowTrending24Regular /> },
+    {
+      etiqueta: 'Pedidos',
+      valor: ventas.pedidos,
+      icono: <ShoppingBag24Regular />,
+    },
+    {
+      etiqueta: 'Unidades vendidas',
+      valor: ventas.unidadesVendidas,
+      icono: <Box24Regular />,
+    },
+    {
+      etiqueta: 'Ingresos',
+      valor: formatPrice(ventas.ingresos),
+      icono: <ArrowTrending24Regular />,
+    },
     {
       etiqueta: 'Valoración media',
       valor: media === null ? SIN_VALORACIONES : `${formatRating(media)} de 5`,
@@ -735,18 +814,25 @@ function SummaryBlock({ ventas, media, totalValoraciones }) {
   ]
 
   return (
-    <div className={styles.kpiGrid} role="region" aria-label="Indicadores clave">
+    <section className={styles.kpiGrid} aria-label="Indicadores clave">
       {indicadores.map(({ etiqueta, valor, icono, detalle }) => (
         <div key={etiqueta} className={styles.kpiCard}>
-          <span className={styles.kpiIcon} aria-hidden="true">{icono}</span>
+          <span className={styles.kpiIcon} aria-hidden="true">
+            {icono}
+          </span>
+
           <dl className={styles.kpiMeta}>
             <dt className={styles.summaryLabel}>{etiqueta}</dt>
             <dd className={styles.kpiValue}>{valor}</dd>
-            {detalle && <dd><Text size={200}>{detalle}</Text></dd>}
+            {detalle && (
+              <dd>
+                <Text size={200}>{detalle}</Text>
+              </dd>
+            )}
           </dl>
         </div>
       ))}
-    </div>
+    </section>
   )
 }
 
@@ -763,16 +849,25 @@ function RankingTable({ label, rows, showEditStock = false }) {
             {showEditStock && <TableHeaderCell>Acciones</TableHeaderCell>}
           </TableRow>
         </TableHeader>
+
         <TableBody>
           {rows.map((producto) => (
             <TableRow key={producto.productoId} className={tableStyles.row}>
               <TableCell className={tableStyles.name}>
                 <Text weight="semibold">{producto.nombre}</Text>
               </TableCell>
-              <TableCell>{producto.stock === 0 ? 'Sin stock' : `${producto.stock} unidades`}</TableCell>
+
+              <TableCell>
+                {producto.stock === 0 ? 'Sin stock' : `${producto.stock} unidades`}
+              </TableCell>
+
               {showEditStock && (
                 <TableCell>
-                  <LinkButton to={getSellerProductEditPath(producto.productoId)} appearance="subtle" size="small">
+                  <LinkButton
+                    to={getSellerProductEditPath(producto.productoId)}
+                    appearance="subtle"
+                    size="small"
+                  >
                     Modificar stock
                   </LinkButton>
                 </TableCell>
@@ -797,12 +892,14 @@ RankingTable.propTypes = {
 
 function StockBlock({ stock }) {
   const styles = useStyles()
+
   const indicadores = [
     ['Productos', stock.productos],
     ['Sin stock', stock.sinStock],
     ['Stock bajo', stock.stockBajo],
     ['No disponibles', stock.noDisponibles],
   ]
+
   const alertas = [
     {
       titulo: 'Productos con stock bajo',
@@ -829,14 +926,25 @@ function StockBlock({ stock }) {
           </dl>
         ))}
       </div>
-      <Text size={200}>Se considera stock bajo tener entre 1 y 5 unidades.</Text>
+
+      <Text size={200}>
+        Se considera stock bajo tener entre 1 y 5 unidades.
+      </Text>
+
       <div className={styles.stockAlerts}>
         {alertas.map((alerta) => (
-          <section key={alerta.titulo} className={styles.stockAlert} aria-label={alerta.titulo}>
+          <section
+            key={alerta.titulo}
+            className={styles.stockAlert}
+            aria-label={alerta.titulo}
+          >
             <div className={styles.stockAlertHeading}>
-              <Subtitle1 as="h4" className={styles.heading}>{alerta.titulo}</Subtitle1>
+              <Subtitle1 as="h4" className={styles.heading}>
+                {alerta.titulo}
+              </Subtitle1>
               <Badge>{alerta.productos.length}</Badge>
             </div>
+
             {alerta.productos.length > 0 ? (
               <RankingTable
                 label={alerta.nombreTabla}
@@ -878,60 +986,83 @@ export default function SellerStatistics() {
   const pageStyles = usePageStyles()
   const styles = useStyles()
   const titleId = useId('estadisticas')
+
   const fetcher = useCallback(() => getSellerStatistics(), [])
   const { data: estadisticas, failed, retry } = useApiQuery(fetcher)
-  const estadisticasActuales = estadisticas?.periodo === 'TODO_EL_PERIODO' ? estadisticas : null
+
+  const estadisticasActuales = estadisticas?.periodo === 'TODO_EL_PERIODO'
+    ? estadisticas
+    : null
 
   const masVendidos = normalizeList(
     estadisticasActuales?.ventas?.masVendidos,
   )
+
   const menosVendidos = normalizeList(
     estadisticasActuales?.ventas?.menosVendidos,
   )
-  const mejorValorados = normalizeList(estadisticasActuales?.valoraciones?.mejorValorados)
-  const peorValorados = normalizeList(estadisticasActuales?.valoraciones?.peorValorados)
-  const mediaGeneral = estadisticasActuales ? resolveAverageRating(estadisticasActuales) : null
+
+  const mejorValorados = normalizeList(
+    estadisticasActuales?.valoraciones?.mejorValorados,
+  )
+
+  const peorValorados = normalizeList(
+    estadisticasActuales?.valoraciones?.peorValorados,
+  )
+
+  const mediaGeneral = estadisticasActuales
+    ? resolveAverageRating(estadisticasActuales)
+    : null
 
   return (
     <main className={styles.page}>
       <div className={pageStyles.titleBlock}>
-        <Title1 as="h1" id={titleId} className={pageStyles.title}>Mis estadísticas</Title1>
-        <Text className={pageStyles.subtitle}>Analiza el rendimiento de tus productos, ventas y valoraciones.</Text>
+        <Title1 as="h1" id={titleId} className={pageStyles.title}>
+          Mis estadísticas
+        </Title1>
+
+        <Text className={pageStyles.subtitle}>
+          Analiza el rendimiento de tus productos, ventas y valoraciones.
+        </Text>
       </div>
 
       <section aria-labelledby={titleId} className={styles.dashboard}>
-
         {failed && (
           <MessageBar intent="error">
-            <MessageBarBody>No se han podido cargar tus estadísticas. Inténtalo de nuevo.</MessageBarBody>
+            <MessageBarBody>
+              No se han podido cargar tus estadísticas. Inténtalo de nuevo.
+            </MessageBarBody>
+
             <MessageBarActions>
               <Button onClick={retry}>Reintentar</Button>
             </MessageBarActions>
           </MessageBar>
         )}
 
-        {!estadisticasActuales && !failed && <Spinner label="Cargando tus estadísticas…" />}
+        {!estadisticasActuales && !failed && (
+          <Spinner label="Cargando tus estadísticas…" />
+        )}
 
         {estadisticasActuales && (
           <>
-            <section role="region" aria-label="Panel de rendimiento">
-              <SummaryBlock
-                ventas={estadisticasActuales.ventas}
-                media={mediaGeneral}
-                totalValoraciones={estadisticasActuales.valoraciones.total}
-              />
-            </section>
+            <SummaryBlock
+              ventas={estadisticasActuales.ventas}
+              media={mediaGeneral}
+              totalValoraciones={estadisticasActuales.valoraciones.total}
+            />
+
             <div className={styles.chartGrid}>
               <SalesTrendChart
                 items={estadisticasActuales.ventas.evolucion}
               />
+
               <RatingDistributionCard
                 items={estadisticasActuales.valoraciones.distribucion}
                 total={estadisticasActuales.valoraciones.total}
               />
             </div>
 
-            <div className={styles.rankingGrid} role="region" aria-label="Ventas">
+            <section className={styles.rankingGrid} aria-label="Ventas">
               <RankingBlock
                 title="Top 10 más vendidos"
                 icon={<ArrowTrending24Regular />}
@@ -941,6 +1072,7 @@ export default function SellerStatistics() {
                 emptyTitle="Sin datos de ventas"
                 emptyDescription="Aún no hay productos vendidos."
               />
+
               <RankingBlock
                 title="Top 10 menos vendidos"
                 icon={<ArrowTrendingDown24Regular />}
@@ -951,9 +1083,9 @@ export default function SellerStatistics() {
                 emptyTitle="Sin datos de ventas"
                 emptyDescription="Aún no hay productos en tu inventario."
               />
-            </div>
+            </section>
 
-            <div className={styles.rankingGrid} role="region" aria-label="Valoraciones">
+            <section className={styles.rankingGrid} aria-label="Valoraciones">
               <RankingBlock
                 title="Top 10 mejor valorados"
                 icon={<Star24Filled />}
@@ -963,6 +1095,7 @@ export default function SellerStatistics() {
                 emptyTitle="Sin valoraciones"
                 emptyDescription="Aún no hay productos valorados."
               />
+
               <RankingBlock
                 title="Top 10 peor valorados"
                 icon={<ThumbDislike24Regular />}
@@ -973,7 +1106,8 @@ export default function SellerStatistics() {
                 emptyTitle="Sin valoraciones"
                 emptyDescription="Aún no hay productos valorados."
               />
-            </div>
+            </section>
+
             <StockBlock stock={estadisticasActuales.stock} />
           </>
         )}

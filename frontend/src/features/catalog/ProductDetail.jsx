@@ -229,7 +229,7 @@ const useStyles = makeStyles({
     borderRadius: tokens.borderRadiusXLarge,
     boxShadow: tokens.shadow4,
   },
-  // Las valoraciones ocupan todo el ancho: a la izquierda la nota y el formulario, a la derecha las opiniones
+  // Las valoraciones ocupan el ancho completo: a la izquierda la nota y el formulario, a la derecha las opiniones
   reviews: {
     display: 'grid',
     gridTemplateColumns: 'minmax(0, 1fr)',

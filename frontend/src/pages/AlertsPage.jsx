@@ -637,7 +637,7 @@ function AlertItem({ alerta, marcando, destacada, focoEliminar, onMarcarLeida, o
           {!leida && (
             <span className={styles.newBadge}>
               <span className={styles.newDot} aria-hidden="true" />
-              Nueva
+              <span>Nueva</span>
             </span>
           )}
           <span className={mergeClasses(styles.chip, styles[tipo.chip])}>
@@ -793,7 +793,7 @@ function AvisoAlerta({ aviso, onCerrar }) {
   const producto = aviso.alerta?.producto
 
   return (
-    <div role="group" aria-label={aviso.texto} className={styles.toast} {...handlers}>
+    <article aria-label={aviso.texto} className={styles.toast} {...handlers}>
       <div className={styles.toastBody}>
         <span className={styles.toastMedia}>
           {producto ? (
@@ -833,7 +833,7 @@ function AvisoAlerta({ aviso, onCerrar }) {
         className={error ? styles.toastTimerError : styles.toastTimerOk}
         testId="tiempo-aviso-alerta"
       />
-    </div>
+    </article>
   )
 }
 
@@ -860,7 +860,7 @@ function AvisoEliminada({ aviso, onDeshacer, onExpirar, onCerrar }) {
   const eliminada = fase === 'eliminada'
 
   return (
-    <div role="group" aria-label="Alerta eliminada" className={styles.toast} {...handlers}>
+    <article aria-label="Alerta eliminada" className={styles.toast} {...handlers}>
       <div className={styles.toastBody}>
         <span className={styles.toastMedia}>
           <img
@@ -893,7 +893,7 @@ function AvisoEliminada({ aviso, onDeshacer, onExpirar, onCerrar }) {
           className={styles.toastTimerOk}
         />
       )}
-    </div>
+    </article>
   )
 }
 
@@ -967,11 +967,14 @@ export default function AlertsPage() {
   const [marcando, setMarcando] = useState(null)
   const [marcandoTodas, setMarcandoTodas] = useState(false)
   // Aviso flotante de marcar como leída(s) o de error (AB#530); `id` lo vuelve a montar con su plazo entero
-  const [aviso, setAvisoActual] = useState(null)
+  const [aviso, setAviso] = useState(null)
   const siguienteAviso = useRef(0)
-  const setAviso = (nuevo) => {
+  const mostrarAviso = (nuevo) => {
     siguienteAviso.current += 1
-    setAvisoActual(nuevo && { ...nuevo, id: siguienteAviso.current })
+    setAviso({
+      ...nuevo,
+      id: siguienteAviso.current,
+    })
   }
   // Las que se eliminan en esta visita (aún deshacibles o ya eliminadas); `pendiente` es la que se puede deshacer y
   // `eliminando`, la que enseña el aviso flotante

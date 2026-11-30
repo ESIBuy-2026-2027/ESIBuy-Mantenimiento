@@ -1,3 +1,4 @@
+
 import PropTypes from 'prop-types'
 import { Button, Field, Input, Text, makeStyles, tokens } from '@fluentui/react-components'
 import { CheckmarkCircle16Filled, Eye20Regular, EyeOff20Regular } from '@fluentui/react-icons'
@@ -17,7 +18,12 @@ const useStyles = makeStyles({
     marginBottom: 0,
     marginLeft: 0,
   },
-  requisitosVerticales: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalM, marginTop: tokens.spacingVerticalS },
+  requisitosVerticales: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: tokens.spacingVerticalM,
+    marginTop: tokens.spacingVerticalS,
+  },
   requisito: {
     display: 'flex',
     alignItems: 'center',
@@ -34,6 +40,17 @@ const useStyles = makeStyles({
     flexShrink: 0,
     borderRadius: tokens.borderRadiusCircular,
     backgroundColor: tokens.colorNeutralStroke1,
+  },
+  srOnly: {
+    position: 'absolute',
+    width: '1px',
+    height: '1px',
+    padding: 0,
+    margin: '-1px',
+    overflow: 'hidden',
+    clip: 'rect(0, 0, 0, 0)',
+    whiteSpace: 'nowrap',
+    border: 0,
   },
 })
 
@@ -60,6 +77,7 @@ export function PasswordField({
 }) {
   const [visible, setVisible] = useState(false)
   const accion = visible ? 'Ocultar' : 'Mostrar'
+
   // bloquearPegado ya incluye no copiar ni cortar
   const sinPortapapeles = {
     ...(bloquearPegado || bloquearCopia ? SIN_COPIA : {}),
@@ -96,17 +114,33 @@ export function PasswordRequirements({ password, vertical = false }) {
   const styles = useStyles()
 
   return (
-    <ul aria-label="Requisitos de la contraseña" className={vertical ? styles.requisitosVerticales : styles.requisitos}>
-      {REQUISITOS_PASSWORD.map(({ texto, cumple }) => (
-        <li key={texto} className={styles.requisito}>
-          {cumple(password) ? (
-            <CheckmarkCircle16Filled aria-label="Cumplido" className={styles.cumplido} />
-          ) : (
-            <span role="img" aria-label="Pendiente" className={styles.pendiente} />
-          )}
-          <Text size={200}>{texto}</Text>
-        </li>
-      ))}
+    <ul
+      aria-label="Requisitos de la contraseña"
+      className={vertical ? styles.requisitosVerticales : styles.requisitos}
+    >
+      {REQUISITOS_PASSWORD.map(({ texto, cumple }) => {
+        const satisfecho = cumple(password)
+
+        return (
+          <li key={texto} className={styles.requisito}>
+            {satisfecho ? (
+              <CheckmarkCircle16Filled
+                aria-label="Cumplido"
+                className={styles.cumplido}
+              />
+            ) : (
+              <>
+                <span
+                  aria-hidden="true"
+                  className={styles.pendiente}
+                />
+                <span className={styles.srOnly}>Pendiente</span>
+              </>
+            )}
+            <Text size={200}>{texto}</Text>
+          </li>
+        )
+      })}
     </ul>
   )
 }
@@ -117,12 +151,12 @@ PasswordField.propTypes = {
   onChange: PropTypes.func.isRequired,
   error: PropTypes.string,
   maxLength: PropTypes.number,
-  // El login lo usa sin asterisco y con el autocompletado de la contraseña guardada (fallos de la demo del Sprint 1)
+  // El login lo usa sin asterisco y con el autocompletado de la contraseña guardada.
   autoComplete: PropTypes.string,
   required: PropTypes.bool,
-  // El registro lo activa para obligar a escribir el password a mano, también en el campo de repetirlo
+  // El registro lo activa para obligar a escribir el password a mano.
   bloquearPegado: PropTypes.bool,
-  // El login lo activa (R9): la contraseña no se puede copiar ni cortar, pero sí pegar, por los gestores de contraseñas
+  // El login lo activa: no se puede copiar ni cortar, pero sí pegar.
   bloquearCopia: PropTypes.bool,
 }
 

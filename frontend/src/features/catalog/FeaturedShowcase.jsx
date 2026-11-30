@@ -1,3 +1,4 @@
+
 import PropTypes from 'prop-types'
 import { Link, useNavigate } from 'react-router-dom'
 import { Subtitle1, Text, makeStyles, mergeClasses, tokens } from '@fluentui/react-components'
@@ -36,11 +37,22 @@ const useStyles = makeStyles({
     gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
     gap: tokens.spacingHorizontalXL,
     width: '100%',
+    minWidth: 0,
+    border: 0,
+    margin: 0,
+    padding: 0,
     borderBottom: `1px solid ${tokens.colorNeutralStroke2}`,
   },
-  rankingHeading: {
-    margin: 0,
-    minWidth: 0,
+  visuallyHidden: {
+    position: 'absolute',
+    width: '1px',
+    height: '1px',
+    padding: 0,
+    margin: '-1px',
+    overflow: 'hidden',
+    clip: 'rect(0, 0, 0, 0)',
+    whiteSpace: 'nowrap',
+    border: 0,
   },
   rankingButton: {
     position: 'relative',
@@ -96,7 +108,6 @@ const useStyles = makeStyles({
   stage: {
     position: 'relative',
   },
-  // Sin marco: la banda se difumina por los lados sobre el fondo de la página.
   band: {
     height: '260px',
     '@media (min-width: 600px)': {
@@ -106,8 +117,6 @@ const useStyles = makeStyles({
       height: '380px',
     },
   },
-  // La misma lista de productos, para el teclado y los lectores de pantalla: la banda se mueve y solo se puede
-  // pulsar con el ratón. Está siempre en la página, pero solo se ve cuando se navega por ella con el teclado.
   list: {
     position: 'absolute',
     left: 0,
@@ -167,8 +176,6 @@ const useStyles = makeStyles({
     gap: tokens.spacingHorizontalXXS,
     color: tokens.colorPaletteMarigoldForeground2,
   },
-  // Lo que se dibuja sobre cada tarjeta de la animación. En `em`: la banda fija el tamaño de letra según el
-  // tamaño de la tarjeta.
   captionRank: {
     position: 'absolute',
     top: '0.7em',
@@ -220,13 +227,91 @@ const useStyles = makeStyles({
   },
 })
 
+function RankingSwitcher({ ranking, onRankingChange, styles }) {
+  const isValorados = ranking === 'valorados'
+
+  return (
+    <fieldset className={styles.rankingSwitcher}>
+      <legend className={styles.visuallyHidden}>
+        Selecciona un ranking de productos
+      </legend>
+
+      <button
+        type="button"
+        className={mergeClasses(
+          styles.rankingButton,
+          isValorados && styles.rankingButtonSelected,
+        )}
+        aria-pressed={isValorados}
+        onClick={() => onRankingChange('valorados')}
+      >
+        <Trophy20Filled
+          className={mergeClasses(styles.rankingIcon, styles.trophy)}
+          aria-hidden="true"
+        />
+        <Subtitle1 as="span" className={styles.rankingLabel}>
+          Top 10 mejor valorados
+        </Subtitle1>
+      </button>
+
+      <button
+        type="button"
+        className={mergeClasses(
+          styles.rankingButton,
+          !isValorados && styles.rankingButtonSelected,
+        )}
+        aria-pressed={!isValorados}
+        onClick={() => onRankingChange('ventas')}
+      >
+        <ArrowTrending20Regular
+          className={styles.rankingIcon}
+          aria-hidden="true"
+        />
+        <Subtitle1 as="span" className={styles.rankingLabel}>
+          Top 10 más vendidos
+        </Subtitle1>
+      </button>
+    </fieldset>
+  )
+}
+
+RankingSwitcher.propTypes = {
+  ranking: PropTypes.oneOf(['valorados', 'ventas']).isRequired,
+  onRankingChange: PropTypes.func.isRequired,
+  styles: PropTypes.object.isRequired,
+}
+
+function RankingSubtitle({ isValorados, styles }) {
+  const mensaje = isValorados
+    ? 'La selección de ESIBuy, con las mejores opiniones de los clientes.'
+    : 'Los productos disponibles que más unidades han vendido.'
+
+  return <Text className={styles.subtitle}>{mensaje}</Text>
+}
+
+RankingSubtitle.propTypes = {
+  isValorados: PropTypes.bool.isRequired,
+  styles: PropTypes.object.isRequired,
+}
+
 function CardCaption({ rank, product, ranking, styles }) {
+  const isValorados = ranking === 'valorados'
+
   return (
     <>
-      <span className={mergeClasses(styles.captionRank, rank === 1 && styles.captionFirst)}>{rank}</span>
+      <span
+        className={mergeClasses(
+          styles.captionRank,
+          rank === 1 && styles.captionFirst,
+        )}
+      >
+        {rank}
+      </span>
+
       <div className={styles.captionInfo}>
         <div className={styles.captionName}>{product.nombre}</div>
-        {ranking === 'valorados' ? (
+
+        {isValorados ? (
           <div className={styles.captionRating}>
             <Star16Filled className={styles.star} fontSize="1em" />
             {formatRating(product.valoracion)}
@@ -242,115 +327,211 @@ function CardCaption({ rank, product, ranking, styles }) {
   )
 }
 
-export default function FeaturedShowcase({ products, ranking, failed, onRankingChange }) {
-  const styles = useStyles()
-  const navigate = useNavigate()
-  const cards = products
-    .map((product, index) => ({ product, rank: index + 1 }))
-    .filter(({ product }) => product.imagen)
-    .map(({ product, rank }) => ({
-      src: product.imagen,
-      alt: product.nombre,
-      caption: <CardCaption rank={rank} product={product} ranking={ranking} styles={styles} />,
-      product,
-    }))
-  const isValorados = ranking === 'valorados'
-
-  return (
-    <section className={styles.section} aria-label="Rankings destacados de productos">
-      <div className={styles.header}>
-        <div className={styles.rankingSwitcher} role="group" aria-label="Selecciona un ranking de productos">
-          <h2 className={styles.rankingHeading}>
-            <button
-              type="button"
-              className={mergeClasses(styles.rankingButton, isValorados && styles.rankingButtonSelected)}
-              aria-pressed={isValorados}
-              onClick={() => onRankingChange('valorados')}
-            >
-              <Trophy20Filled className={mergeClasses(styles.rankingIcon, styles.trophy)} />
-              <Subtitle1 as="span" className={styles.rankingLabel}>Top 10 mejor valorados</Subtitle1>
-            </button>
-          </h2>
-          <h2 className={styles.rankingHeading}>
-            <button
-              type="button"
-              className={mergeClasses(styles.rankingButton, !isValorados && styles.rankingButtonSelected)}
-              aria-pressed={!isValorados}
-              onClick={() => onRankingChange('ventas')}
-            >
-              <ArrowTrending20Regular className={styles.rankingIcon} />
-              <Subtitle1 as="span" className={styles.rankingLabel}>Top 10 más vendidos</Subtitle1>
-            </button>
-          </h2>
-        </div>
-        <Text className={styles.subtitle}>
-          {isValorados
-            ? 'La selección de ESIBuy, con las mejores opiniones de los clientes.'
-            : 'Los productos disponibles que más unidades han vendido.'}
-        </Text>
-      </div>
-
-      <div className={styles.stage}>
-        {failed ? (
-          <Text role="alert" className={styles.emptyState}>
-            No se ha podido cargar este ranking. Inténtalo de nuevo más tarde.
-          </Text>
-        ) : products.length === 0 ? (
-          <Text className={styles.emptyState}>
-            {isValorados ? 'Aún no hay productos valorados.' : 'Aún no hay productos vendidos.'}
-          </Text>
-        ) : cards.length > 0 ? (
-          <section aria-label={isValorados ? 'Los mejor valorados en movimiento' : 'Los más vendidos en movimiento'}>
-            <TiltedGridHero
-              className={styles.band}
-              images={cards}
-              onSelect={(card) => navigate(getProductDetailPath(card.product.id))}
-              tileHeight={56}
-              aspectRatio={4 / 3}
-              gap={5}
-              axis={50}
-              curve={68}
-              speed={4}
-            />
-          </section>
-        ) : null}
-
-        <ul
-          className={styles.list}
-          aria-label={isValorados ? 'Top 10 mejor valorados' : 'Top 10 más vendidos'}
-        >
-          {products.map((product, index) => (
-            <li key={product.id}>
-              <Link to={getProductDetailPath(product.id)} className={styles.button}>
-                <span className={styles.rank}>{index + 1}</span>
-                <Text weight="semibold" size={300}>
-                  {product.nombre}
-                </Text>
-                {isValorados ? (
-                  <span className={styles.rating}>
-                    <Star16Filled />
-                    <Text weight="semibold" size={200}>{formatRating(product.valoracion)}</Text>
-                  </span>
-                ) : (
-                  <span className={mergeClasses(styles.rating, styles.captionSales)}>
-                    <ArrowTrending20Regular />
-                    <Text weight="semibold" size={200}>{product.unidades} vendidas</Text>
-                  </span>
-                )}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  )
-}
-
 CardCaption.propTypes = {
   rank: PropTypes.number.isRequired,
   product: featuredProductPropType.isRequired,
   ranking: PropTypes.oneOf(['valorados', 'ventas']).isRequired,
   styles: PropTypes.object.isRequired,
+}
+
+function createShowcaseCards(products, ranking, styles) {
+  return products
+    .map((product, index) => ({ product, rank: index + 1 }))
+    .filter(({ product }) => product.imagen)
+    .map(({ product, rank }) => ({
+      src: product.imagen,
+      alt: product.nombre,
+      caption: (
+        <CardCaption
+          rank={rank}
+          product={product}
+          ranking={ranking}
+          styles={styles}
+        />
+      ),
+      product,
+    }))
+}
+
+function RankingVisual({
+  failed,
+  products,
+  cards,
+  isValorados,
+  styles,
+  onSelect,
+}) {
+  if (failed) {
+    return (
+      <Text role="alert" className={styles.emptyState}>
+        No se ha podido cargar este ranking. Inténtalo de nuevo más tarde.
+      </Text>
+    )
+  }
+
+  if (products.length === 0) {
+    const mensaje = isValorados
+      ? 'Aún no hay productos valorados.'
+      : 'Aún no hay productos vendidos.'
+
+    return (
+      <Text className={styles.emptyState}>
+        {mensaje}
+      </Text>
+    )
+  }
+
+  if (cards.length === 0) {
+    return null
+  }
+
+  const label = isValorados
+    ? 'Los mejor valorados en movimiento'
+    : 'Los más vendidos en movimiento'
+
+  return (
+    <section aria-label={label}>
+      <TiltedGridHero
+        className={styles.band}
+        images={cards}
+        onSelect={onSelect}
+        tileHeight={56}
+        aspectRatio={4 / 3}
+        gap={5}
+        axis={50}
+        curve={68}
+        speed={4}
+      />
+    </section>
+  )
+}
+
+RankingVisual.propTypes = {
+  failed: PropTypes.bool.isRequired,
+  products: PropTypes.arrayOf(featuredProductPropType).isRequired,
+  cards: PropTypes.arrayOf(PropTypes.object).isRequired,
+  isValorados: PropTypes.bool.isRequired,
+  styles: PropTypes.object.isRequired,
+  onSelect: PropTypes.func.isRequired,
+}
+
+function RankingMetric({ product, isValorados, styles }) {
+  if (isValorados) {
+    return (
+      <span className={styles.rating}>
+        <Star16Filled aria-hidden="true" />
+        <Text weight="semibold" size={200}>
+          {formatRating(product.valoracion)}
+        </Text>
+      </span>
+    )
+  }
+
+  return (
+    <span className={mergeClasses(styles.rating, styles.captionSales)}>
+      <ArrowTrending20Regular aria-hidden="true" />
+      <Text weight="semibold" size={200}>
+        {product.unidades} vendidas
+      </Text>
+    </span>
+  )
+}
+
+RankingMetric.propTypes = {
+  product: featuredProductPropType.isRequired,
+  isValorados: PropTypes.bool.isRequired,
+  styles: PropTypes.object.isRequired,
+}
+
+function RankingList({ products, isValorados, styles }) {
+  const label = isValorados
+    ? 'Top 10 mejor valorados'
+    : 'Top 10 más vendidos'
+
+  return (
+    <ul className={styles.list} aria-label={label}>
+      {products.map((product, index) => (
+        <li key={product.id}>
+          <Link
+            to={getProductDetailPath(product.id)}
+            className={styles.button}
+          >
+            <span className={styles.rank}>{index + 1}</span>
+
+            <Text weight="semibold" size={300}>
+              {product.nombre}
+            </Text>
+
+            <RankingMetric
+              product={product}
+              isValorados={isValorados}
+              styles={styles}
+            />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+RankingList.propTypes = {
+  products: PropTypes.arrayOf(featuredProductPropType).isRequired,
+  isValorados: PropTypes.bool.isRequired,
+  styles: PropTypes.object.isRequired,
+}
+
+export default function FeaturedShowcase({
+  products,
+  ranking,
+  failed,
+  onRankingChange,
+}) {
+  const styles = useStyles()
+  const navigate = useNavigate()
+  const isValorados = ranking === 'valorados'
+
+  const cards = createShowcaseCards(products, ranking, styles)
+
+  const handleSelect = (card) => {
+    navigate(getProductDetailPath(card.product.id))
+  }
+
+  return (
+    <section
+      className={styles.section}
+      aria-label="Rankings destacados de productos"
+    >
+      <div className={styles.header}>
+        <RankingSwitcher
+          ranking={ranking}
+          onRankingChange={onRankingChange}
+          styles={styles}
+        />
+
+        <RankingSubtitle
+          isValorados={isValorados}
+          styles={styles}
+        />
+      </div>
+
+      <div className={styles.stage}>
+        <RankingVisual
+          failed={failed}
+          products={products}
+          cards={cards}
+          isValorados={isValorados}
+          styles={styles}
+          onSelect={handleSelect}
+        />
+
+        <RankingList
+          products={products}
+          isValorados={isValorados}
+          styles={styles}
+        />
+      </div>
+    </section>
+  )
 }
 
 FeaturedShowcase.propTypes = {

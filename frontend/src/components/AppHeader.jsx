@@ -1,3 +1,4 @@
+
 import PropTypes from 'prop-types'
 import { useEffect, useId, useRef, useState } from 'react'
 import {
@@ -177,10 +178,18 @@ const useStyles = makeStyles({
     [MEDIO]: visuallyHidden,
   },
   compactItem: {
-    [MEDIO]: { minWidth: 'auto', paddingLeft: tokens.spacingHorizontalS, paddingRight: tokens.spacingHorizontalS },
+    [MEDIO]: {
+      minWidth: 'auto',
+      paddingLeft: tokens.spacingHorizontalS,
+      paddingRight: tokens.spacingHorizontalS,
+    },
   },
   compactSignOut: {
-    [MEDIO]: { minWidth: 'auto', paddingLeft: tokens.spacingHorizontalS, paddingRight: tokens.spacingHorizontalS },
+    [MEDIO]: {
+      minWidth: 'auto',
+      paddingLeft: tokens.spacingHorizontalS,
+      paddingRight: tokens.spacingHorizontalS,
+    },
   },
   navAction: {
     minHeight: '40px',
@@ -253,18 +262,20 @@ const useStyles = makeStyles({
   },
   // Campanita de las alertas (AB#531): solo icono, con el número de alertas sin leer encima
   bell: {
-    // El botón de Fluent recorta lo que sale de él: sin esto, el número se corta
     overflow: 'visible',
     minWidth: 'auto',
     paddingLeft: tokens.spacingHorizontalS,
     paddingRight: tokens.spacingHorizontalS,
   },
   bellWrapper: { display: 'inline-flex' },
-  // Desplegable de la campanita (AB#530): el mismo panel que el del carrito (CartWidget), en el mismo sitio
+  // Desplegable de la campanita (AB#530)
   alertsSurface: {
     position: 'fixed',
     top: '72px',
     right: tokens.spacingHorizontalL,
+    margin: 0,
+    padding: 0,
+    maxWidth: 'none',
     [MOVIL]: {
       top: 'calc(64px + env(safe-area-inset-top, 0px))',
       left: tokens.spacingHorizontalS,
@@ -303,8 +314,7 @@ const useStyles = makeStyles({
     right: '-10px',
     boxShadow: `0 0 0 1.5px ${tokens.colorNeutralBackground1}`,
   },
-  // Al iniciar sesión con alertas sin leer, la campanita suena: se balancea dos veces y el número late. Con «reducir
-  // movimiento» no se mueve: solo se colorea.
+  // Al iniciar sesión con alertas sin leer, la campanita suena.
   bellRinging: {
     color: '#B54708',
     transformOrigin: '50% 15%',
@@ -387,19 +397,24 @@ const useStyles = makeStyles({
   },
 })
 
-// Un acceso de la cabecera: icono y texto. Con `compact`, en el tamaño medio solo se ve el icono y el texto pasa a
-// ser su tooltip; el nombre accesible no cambia.
+// Un acceso de la cabecera: icono y texto.
 function NavLink({ to, icon, compact = false, children }) {
   const styles = useStyles()
   const { pathname } = useLocation()
   const active = pathname === to
+
   return (
     <LinkButton
       to={to}
       appearance="subtle"
       icon={icon}
       title={compact ? children : undefined}
-      className={mergeClasses(styles.item, styles.navAction, active && styles.navActionActive, compact && styles.compactItem)}
+      className={mergeClasses(
+        styles.item,
+        styles.navAction,
+        active && styles.navActionActive,
+        compact && styles.compactItem,
+      )}
       aria-current={active ? 'page' : undefined}
     >
       <span className={compact ? styles.compactLabel : undefined}>{children}</span>
@@ -434,13 +449,18 @@ function PremiumAwarePersonIcon() {
   useEffect(() => {
     const actualizarPerfil = () => retry()
     window.addEventListener(PREMIUM_STATUS_CHANGED, actualizarPerfil)
+
     return () => window.removeEventListener(PREMIUM_STATUS_CHANGED, actualizarPerfil)
   }, [retry])
 
   return (
     <span className={styles.premiumPersonIcon}>
       {profile?.tipoCliente === 'PREMIUM' ? (
-        <Crown20Regular className={styles.premiumCrown} aria-hidden="true" data-testid="premium-crown" />
+        <Crown20Regular
+          className={styles.premiumCrown}
+          aria-hidden="true"
+          data-testid="premium-crown"
+        />
       ) : (
         <Person20Regular aria-hidden="true" data-testid="standard-person-icon" />
       )}
@@ -448,10 +468,7 @@ function PremiumAwarePersonIcon() {
   )
 }
 
-// Campanita de las alertas (AB#531). Con alertas sin leer lleva su número (9+ a partir de diez); el número no cambia el
-// nombre accesible: lo anuncia la descripción. Sustituye al punto que AB#529 ponía en el botón de la cuenta. Al iniciar
-// sesión con alertas sin leer suena, mientras sale la notificación de AlertsLoginNotice. Desde AB#530 no lleva directa
-// a «Mis alertas»: abre un desplegable con las últimas (AlertsPanel), desde el que se llega a la página completa.
+// Campanita de las alertas (AB#531).
 function AlertsBell() {
   const styles = useStyles()
   const { pathname } = useLocation()
@@ -459,9 +476,7 @@ function AlertsBell() {
   const sonando = useAvisoTrasIniciarSesion()
   const descripcion = useId()
   const idPanel = useId()
-  // Como el del carrito: abierto en la página en la que se abrió (al cambiar de página se cierra), en el mismo sitio y
-  // con la misma estética. Es propio y no el Popover de Fluent: con él en la cabecera, aunque estuviera cerrado, dejaba
-  // de abrirse el diálogo de listas de deseos de las ofertas repetidas del catálogo
+
   const [openPath, setOpenPath] = useState(null)
   const abierto = openPath === pathname
   const boton = useRef(null)
@@ -469,9 +484,13 @@ function AlertsBell() {
 
   const cerrar = (devolverFoco) => {
     setOpenPath(null)
-    if (devolverFoco) boton.current?.focus()
+
+    if (devolverFoco) {
+      boton.current?.focus()
+    }
   }
-  // Si se abre el carrito, la campanita se cierra, y al revés
+
+  // Si se abre el carrito, la campanita se cierra, y al revés.
   useDesplegableUnico('alertas', abierto, () => setOpenPath(null))
 
   return (
@@ -486,14 +505,20 @@ function AlertsBell() {
           aria-controls={abierto ? idPanel : undefined}
           icon={
             <span className={styles.bellIcon} data-sonando={sonando ? 'true' : undefined}>
-              <Alert20Regular aria-hidden="true" className={sonando ? styles.bellRinging : undefined} />
+              <Alert20Regular
+                aria-hidden="true"
+                className={sonando ? styles.bellRinging : undefined}
+              />
               {sinLeer > 0 && (
                 <CounterBadge
                   count={sinLeer}
                   overflowCount={9}
                   size="small"
                   color="danger"
-                  className={mergeClasses(styles.bellBadge, sonando && styles.bellBadgePulse)}
+                  className={mergeClasses(
+                    styles.bellBadge,
+                    sonando && styles.bellBadgePulse,
+                  )}
                   aria-hidden="true"
                   data-testid="contador-alertas"
                 />
@@ -502,15 +527,21 @@ function AlertsBell() {
           }
           aria-label="Mis alertas"
           title="Mis alertas"
-          className={mergeClasses(styles.item, styles.navAction, styles.bell, (active || abierto) && styles.navActionActive)}
+          className={mergeClasses(
+            styles.item,
+            styles.navAction,
+            styles.bell,
+            (active || abierto) && styles.navActionActive,
+          )}
           aria-describedby={sinLeer > 0 ? descripcion : undefined}
         >
           <span>Mis alertas</span>
         </Button>
+
         {abierto && (
-          <div
+          <dialog
             id={idPanel}
-            role="dialog"
+            open
             aria-label="Alertas"
             className={styles.alertsSurface}
             onKeyDown={(evento) => {
@@ -521,9 +552,10 @@ function AlertsBell() {
             }}
           >
             <AlertsPanel onCerrar={cerrar} />
-          </div>
+          </dialog>
         )}
       </span>
+
       {sinLeer > 0 && (
         <span id={descripcion} className={styles.srOnly}>
           {textoSinLeer(sinLeer)}
@@ -537,7 +569,8 @@ function ClientMenu({ compact, onSignOut, disabled }) {
   const styles = useStyles()
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  // «Mis alertas» ya no está en el menú: se llega por la campanita de la cabecera (AB#531)
+
+  // «Mis alertas» ya no está en el menú: se llega por la campanita de la cabecera (AB#531).
   const profileSectionActive = [
     PATHS.FAVORITES,
     PATHS.WISHLIST,
@@ -545,47 +578,59 @@ function ClientMenu({ compact, onSignOut, disabled }) {
     PATHS.INCIDENTS,
     PATHS.PROFILE,
   ].includes(pathname)
+
+  // Se almacenan referencias a los componentes, no elementos JSX dentro del array.
   const enlaces = [
-    [PATHS.FAVORITES, <Heart20Regular />, 'Favoritos'],
-    [PATHS.WISHLIST, <Bookmark20Regular />, 'Listas de deseos'],
-    [PATHS.ORDERS, <Receipt20Regular />, 'Mis pedidos'],
-    [PATHS.INCIDENTS, <ChatWarning20Regular />, 'Incidencias'],
-    [PATHS.PROFILE, <Person20Regular />, 'Mi perfil'],
+    { to: PATHS.FAVORITES, Icon: Heart20Regular, label: 'Favoritos' },
+    { to: PATHS.WISHLIST, Icon: Bookmark20Regular, label: 'Listas de deseos' },
+    { to: PATHS.ORDERS, Icon: Receipt20Regular, label: 'Mis pedidos' },
+    { to: PATHS.INCIDENTS, Icon: ChatWarning20Regular, label: 'Incidencias' },
+    { to: PATHS.PROFILE, Icon: Person20Regular, label: 'Mi perfil' },
   ]
 
   return (
-    <>
-      <Menu positioning="below-end">
-        <MenuTrigger>
-          <Button
-            appearance="subtle"
-            icon={<PremiumAwarePersonIcon />}
-            title={compact ? 'Mi perfil' : undefined}
-            className={mergeClasses(styles.item, styles.profileTrigger, profileSectionActive && styles.profileTriggerActive, compact && styles.compactItem)}
-            aria-current={profileSectionActive ? 'page' : undefined}
-          >
-            <span className={compact ? styles.compactLabel : undefined}>Mi perfil</span>
-          </Button>
-        </MenuTrigger>
-        <MenuPopover className={styles.accountMenu}>
-          <MenuList className={styles.accountMenuList}>
-            {enlaces.map(([to, icon, label]) => (
-              <MenuItem
-                key={to}
-                className={styles.accountMenuItem}
-                icon={icon}
-                onClick={() => navigate(to)}
-              >
-                {label}
-              </MenuItem>
-            ))}
-            <MenuItem className={mergeClasses(styles.accountMenuItem, styles.signOutMenuItem)} icon={<ArrowExit20Regular />} disabled={disabled} onClick={onSignOut}>
-              Cerrar sesión
+    <Menu positioning="below-end">
+      <MenuTrigger>
+        <Button
+          appearance="subtle"
+          icon={<PremiumAwarePersonIcon />}
+          title={compact ? 'Mi perfil' : undefined}
+          className={mergeClasses(
+            styles.item,
+            styles.profileTrigger,
+            profileSectionActive && styles.profileTriggerActive,
+            compact && styles.compactItem,
+          )}
+          aria-current={profileSectionActive ? 'page' : undefined}
+        >
+          <span className={compact ? styles.compactLabel : undefined}>Mi perfil</span>
+        </Button>
+      </MenuTrigger>
+
+      <MenuPopover className={styles.accountMenu}>
+        <MenuList className={styles.accountMenuList}>
+          {enlaces.map(({ to, Icon, label }) => (
+            <MenuItem
+              key={to}
+              className={styles.accountMenuItem}
+              icon={<Icon />}
+              onClick={() => navigate(to)}
+            >
+              {label}
             </MenuItem>
-          </MenuList>
-        </MenuPopover>
-      </Menu>
-    </>
+          ))}
+
+          <MenuItem
+            className={mergeClasses(styles.accountMenuItem, styles.signOutMenuItem)}
+            icon={<ArrowExit20Regular />}
+            disabled={disabled}
+            onClick={onSignOut}
+          >
+            Cerrar sesión
+          </MenuItem>
+        </MenuList>
+      </MenuPopover>
+    </Menu>
   )
 }
 
@@ -598,7 +643,8 @@ ClientMenu.propTypes = {
 function UserActions({ rol, onSignOut, disabled }) {
   const styles = useStyles()
   const esCliente = rol === ROLES.CLIENTE
-  // En tamaño medio todos los roles compactan los enlaces; en móvil se mantienen sus etiquetas en la barra deslizable.
+
+  // En tamaño medio todos los roles compactan los enlaces.
   const compact = true
 
   return (
@@ -608,43 +654,56 @@ function UserActions({ rol, onSignOut, disabled }) {
           Panel de control
         </NavLink>
       )}
-      {/* Fallos de la demo del Sprint 1: el vendedor no tenía acceso a sus productos desde el menú */}
+
       {rol === ROLES.VENDEDOR && (
         <>
           <NavLink to={PATHS.SELLER_PRODUCTS} icon={<BoxMultiple20Regular />} compact={compact}>
             Mis productos
           </NavLink>
+
           <NavLink to={PATHS.SELLER_ORDERS} icon={<Receipt20Regular />} compact={compact}>
             Mis pedidos
           </NavLink>
-          <NavLink to={PATHS.SELLER_STATISTICS} icon={<DataBarVertical20Regular />} compact={compact}>
+
+          <NavLink
+            to={PATHS.SELLER_STATISTICS}
+            icon={<DataBarVertical20Regular />}
+            compact={compact}
+          >
             Mis estadísticas
           </NavLink>
         </>
       )}
+
       {esCliente && (
         <div className={styles.clientLinks}>
           <CartWidget />
           <AlertsBell />
         </div>
       )}
-      {/* Las incidencias (HU44) son del cliente y del vendedor */}
+
       {rol === ROLES.VENDEDOR && (
         <NavLink to={PATHS.INCIDENTS} icon={<ChatWarning20Regular />} compact={compact}>
           Incidencias
         </NavLink>
       )}
-      {/* El perfil propio (HU4) es del cliente y del vendedor */}
+
       {rol === ROLES.VENDEDOR && (
         <NavLink to={PATHS.PROFILE} icon={<Person20Regular />} compact={compact}>
           Mi perfil
         </NavLink>
       )}
+
       {esCliente && (
         <div className={styles.clientProfile}>
-          <ClientMenu compact={compact} onSignOut={onSignOut} disabled={disabled} />
+          <ClientMenu
+            compact={compact}
+            onSignOut={onSignOut}
+            disabled={disabled}
+          />
         </div>
       )}
+
       {!esCliente && (
         <Button
           appearance="primary"
@@ -659,6 +718,12 @@ function UserActions({ rol, onSignOut, disabled }) {
       )}
     </>
   )
+}
+
+UserActions.propTypes = {
+  rol: PropTypes.string.isRequired,
+  onSignOut: PropTypes.func.isRequired,
+  disabled: PropTypes.bool.isRequired,
 }
 
 export default function AppHeader() {
@@ -677,11 +742,23 @@ export default function AppHeader() {
 
   return (
     <header className={styles.header}>
-      {/* Con sesión, el logotipo lleva al inicio del rol (el mismo que tras el login); sin sesión, a la home (HU30) */}
-      <Link to={user ? getHomePath(user.rol) : PATHS.HOME} className={styles.logo} aria-label="ESIBuy">
-        <img src="/images/esibuy-cart-icon.svg" alt="" aria-hidden="true" className={styles.logoIcon} />
-        <span>ESI<span className={styles.logoAccent}>Buy</span></span>
+      {/* Con sesión, el logotipo lleva al inicio del rol; sin sesión, a la home (HU30). */}
+      <Link
+        to={user ? getHomePath(user.rol) : PATHS.HOME}
+        className={styles.logo}
+        aria-label="ESIBuy"
+      >
+        <img
+          src="/images/esibuy-cart-icon.svg"
+          alt=""
+          aria-hidden="true"
+          className={styles.logoIcon}
+        />
+        <span>
+          ESI<span className={styles.logoAccent}>Buy</span>
+        </span>
       </Link>
+
       <nav
         className={mergeClasses(
           styles.actions,
@@ -690,10 +767,20 @@ export default function AppHeader() {
         )}
         aria-label="Cuenta"
       >
-        {!loading && (user ? <UserActions rol={user.rol} onSignOut={handleSignOut} disabled={signingOut} /> : <GuestActions />)}
+        {!loading && (
+          user
+            ? (
+              <UserActions
+                rol={user.rol}
+                onSignOut={handleSignOut}
+                disabled={signingOut}
+              />
+            )
+            : <GuestActions />
+        )}
       </nav>
-      {/* Alertas sin leer al iniciar sesión (AB#529): notificación abajo a la derecha, fuera de la barra de accesos,
-          que en el móvil se desliza y la recortaría (AB#531) */}
+
+      {/* Alertas sin leer al iniciar sesión (AB#529). */}
       {user?.rol === ROLES.CLIENTE && <AlertsLoginNotice />}
     </header>
   )

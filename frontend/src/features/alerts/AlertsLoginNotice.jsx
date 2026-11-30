@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from 'react'
 import { Text, makeStyles, mergeClasses, tokens } from '@fluentui/react-components'
 import {
@@ -21,6 +22,7 @@ const DURACION_MS = 8000
 const useStyles = makeStyles({
   // Fija abajo a la derecha, por encima de la página y por debajo del carrito; en el móvil ocupa el ancho
   notification: {
+    display: 'block',
     position: 'fixed',
     right: '24px',
     bottom: '24px',
@@ -44,6 +46,18 @@ const useStyles = makeStyles({
       left: '12px',
       width: 'auto',
     },
+  },
+  // Oculto visualmente, pero accesible para lectores de pantalla
+  srOnly: {
+    position: 'absolute',
+    width: '1px',
+    height: '1px',
+    margin: '-1px',
+    padding: 0,
+    overflow: 'hidden',
+    clip: 'rect(0 0 0 0)',
+    whiteSpace: 'nowrap',
+    border: 0,
   },
   // Franja de color con el tipo de alerta, como el cartel de la tienda
   band: {
@@ -194,22 +208,25 @@ export default function AlertsLoginNotice() {
   const esBajada = esBajadaConPrecios(alerta)
   const mas = sinLeer - 1
 
+  // Texto independiente para evitar la expresión ternaria anidada en el JSX
+  const resumenAlertas =
+    mas > 0 ? `+${mas} ${mas === 1 ? 'alerta más' : 'alertas más'} sin leer` : textoSinLeer(sinLeer)
+
   return (
     <div
-      role="status"
-      aria-label="Notificación de alertas"
       className={styles.notification}
-      onMouseEnter={() => setEncima(true)}
-      onMouseLeave={() => setEncima(false)}
-      onFocus={() => setEnfocado(true)}
-      onBlur={(evento) => {
-        if (!evento.currentTarget.contains(evento.relatedTarget)) setEnfocado(false)
-      }}
+      onPointerEnter={() => setEncima(true)}
+      onPointerLeave={() => setEncima(false)}
     >
+      <output className={styles.srOnly} aria-label="Notificación de alertas">
+        {`Notificación de alertas: ${tipo.etiqueta} ${producto.nombre}. ${motivo(alerta)}`}
+      </output>
+
       <div className={mergeClasses(styles.band, styles[`band${tipo.color}`])}>
         <span aria-hidden="true">{tipo.icono}</span>
         <span>{tipo.etiqueta}</span>
       </div>
+
       <div className={styles.body}>
         <div className={styles.media}>
           {producto.imagen ? (
@@ -219,15 +236,20 @@ export default function AlertsLoginNotice() {
               <img className={styles.placeholderImage} src={SIN_IMAGEN} alt="Sin imagen" />
             </span>
           )}
+
           {esBajada && (
             <span className={styles.discount} aria-hidden="true">
               {`-${porcentajeRebaja(producto.precioAnterior, producto.precioNuevo)}%`}
             </span>
           )}
         </div>
+
         <div className={styles.text}>
           <Text className={styles.name}>{producto.nombre}</Text>
-          <Text className={mergeClasses(styles.reason, styles[`reason${tipo.color}`])}>{motivo(alerta)}</Text>
+          <Text className={mergeClasses(styles.reason, styles[`reason${tipo.color}`])}>
+            {motivo(alerta)}
+          </Text>
+
           {esBajada && (
             <span className={styles.prices}>
               <span className={styles.newPrice}>{formatPrice(producto.precioNuevo)}</span>
@@ -236,19 +258,32 @@ export default function AlertsLoginNotice() {
               </Text>
             </span>
           )}
+
           {alerta.tipo === 'PRODUCTO_NUEVO' && producto.precioActual != null && (
             <span className={styles.newPrice}>{formatPrice(producto.precioActual)}</span>
           )}
         </div>
       </div>
+
       <div className={styles.footer}>
         <Text size={200} className={styles.more}>
-          {mas > 0 ? `+${mas} ${mas === 1 ? 'alerta más' : 'alertas más'} sin leer` : textoSinLeer(sinLeer)}
+          {resumenAlertas}
         </Text>
-        <LinkButton to={PATHS.ALERTS} className={styles.cta} icon={<ArrowRight16Regular />} iconPosition="after">
+
+        <LinkButton
+          to={PATHS.ALERTS}
+          className={styles.cta}
+          icon={<ArrowRight16Regular />}
+          iconPosition="after"
+          onFocus={() => setEnfocado(true)}
+          onBlur={(evento) => {
+            if (!evento.currentTarget.contains(evento.relatedTarget)) setEnfocado(false)
+          }}
+        >
           Ver alertas
         </LinkButton>
       </div>
+
       <div
         className={mergeClasses(styles.timer, styles[`band${tipo.color}`], pausado && styles.timerPaused)}
         aria-hidden="true"

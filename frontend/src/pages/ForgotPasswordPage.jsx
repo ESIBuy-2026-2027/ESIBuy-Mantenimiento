@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { makeStyles } from '@fluentui/react-components'
 import {
+  makeStyles,
   Button,
   Card,
   Field,
@@ -22,6 +22,7 @@ import { esEmailValido, validarPasswords } from '../features/account/accountRule
 import { erroresDelServidor } from '../features/account/registroErrors'
 import { useAuthPageStyles, useFormStyles } from '../features/auth/authFormStyles'
 import { PATHS } from '../routes/paths'
+import PropTypes from 'prop-types'
 
 const CODE_LENGTH = 6
 const CODE_PATTERN = new RegExp(`^\\d{${CODE_LENGTH}}$`)
@@ -116,6 +117,10 @@ function VerificationCodeInput({ value, onChange }) {
   )
 }
 
+VerificationCodeInput.propTypes = {
+  value: PropTypes.string.isRequired,
+  onChange: PropTypes.func.isRequired,
+}
 function validarEmail(email) {
   if (!email) return 'Introduce tu correo electrónico.'
   if (!esEmailValido(email)) return 'Introduce un correo electrónico válido.'

@@ -1,3 +1,4 @@
+
 import PropTypes from 'prop-types'
 import { useId, useState } from 'react'
 import {
@@ -131,8 +132,6 @@ const useStyles = makeStyles({
     animationIterationCount: 'infinite',
     '@media (prefers-reduced-motion: reduce)': SIN_MOVIMIENTO,
   },
-  // Titular con un brillo que recorre el degradado. Los colores son los de primer plano de la marca, que cumplen el
-  // contraste sobre el fondo claro; con colores forzados se usa el color del sistema.
   headline: {
     margin: 0,
     fontSize: tokens.fontSizeHero800,
@@ -256,8 +255,6 @@ const useStyles = makeStyles({
       gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
     },
   },
-  // La entrada escalonada va en el elemento de la lista y la elevación al pasar por encima, en la tarjeta: así la
-  // animación de entrada no anula la transformación del hover.
   benefitItem: {
     display: 'flex',
     animationName: entrada,
@@ -289,6 +286,16 @@ const useStyles = makeStyles({
       ':hover': { transform: 'none' },
     },
   },
+  premiumBenefit: {
+    backgroundImage: 'linear-gradient(145deg, #FFF7ED 0%, #FFEDD5 100%)',
+    border: '1px solid #FDBA74',
+    boxShadow: '0 4px 12px rgba(194, 65, 12, 0.12)',
+    ':hover': {
+      transform: 'translateY(-6px)',
+      boxShadow: '0 8px 20px rgba(194, 65, 12, 0.2)',
+      borderColor: '#F97316',
+    },
+  },
   benefitIcon: {
     display: 'flex',
     alignItems: 'center',
@@ -299,16 +306,6 @@ const useStyles = makeStyles({
     color: tokens.colorNeutralForegroundOnBrand,
     backgroundImage: `linear-gradient(135deg, ${tokens.colorBrandBackground} 0%, ${tokens.colorPaletteBerryForeground1} 100%)`,
     boxShadow: tokens.shadow8,
-  },
-  premiumBenefit: {
-    backgroundImage: 'linear-gradient(145deg, #FFF7ED 0%, #FFEDD5 100%)',
-    border: '1px solid #FDBA74',
-    boxShadow: '0 4px 12px rgba(194, 65, 12, 0.12)',
-    ':hover': {
-      transform: 'translateY(-6px)',
-      boxShadow: '0 8px 20px rgba(194, 65, 12, 0.2)',
-      borderColor: '#F97316',
-    },
   },
   premiumBenefitIcon: {
     backgroundImage: 'linear-gradient(135deg, #F97316 0%, #C2410C 100%)',
@@ -333,7 +330,9 @@ function PremiumStatus({ query, esPremium, styles }) {
           <CheckmarkStarburst20Filled aria-hidden="true" />
           MIEMBRO ESIBUY PREMIUM
         </div>
-        <Text className={styles.premiumStatusCopy}>Tu cuenta tiene acceso a todas las ventajas Premium.</Text>
+        <Text className={styles.premiumStatusCopy}>
+          Tu cuenta tiene acceso a todas las ventajas Premium.
+        </Text>
       </div>
     )
   }
@@ -341,7 +340,9 @@ function PremiumStatus({ query, esPremium, styles }) {
   if (query.failed) {
     return (
       <MessageBar intent="error">
-        <MessageBarBody>No se ha podido comprobar tu tipo de cliente. Inténtalo de nuevo.</MessageBarBody>
+        <MessageBarBody>
+          No se ha podido comprobar tu tipo de cliente. Inténtalo de nuevo.
+        </MessageBarBody>
         <MessageBarActions>
           <Button onClick={query.retry}>Reintentar</Button>
         </MessageBarActions>
@@ -349,7 +350,9 @@ function PremiumStatus({ query, esPremium, styles }) {
     )
   }
 
-  if (!query.data) return <Spinner size="small" label="Comprobando tu tipo de cliente…" />
+  if (!query.data) {
+    return <Spinner size="small" label="Comprobando tu tipo de cliente…" />
+  }
 
   return (
     <LinkButton
@@ -374,6 +377,324 @@ PremiumStatus.propTypes = {
   styles: PropTypes.objectOf(PropTypes.string).isRequired,
 }
 
+// Cabecera de la página Premium
+function PremiumHeading({ embedded, esEstandar, esPremium, styles }) {
+  return (
+    <div className={styles.brandRow}>
+      <span
+        className={mergeClasses(
+          styles.heroIcon,
+          embedded && esPremium && styles.brandIcon
+        )}
+        aria-hidden="true"
+      >
+        <Diamond48Regular />
+      </span>
+
+      {embedded ? (
+        <h2 className={mergeClasses(styles.headline, esPremium && styles.premiumHeadline)}>
+          {esEstandar ? 'Da el salto a ESIBuy Premium' : 'ESIBuy Premium'}
+        </h2>
+      ) : (
+        <h1 className={styles.headline}>ESIBuy Premium</h1>
+      )}
+    </div>
+  )
+}
+
+PremiumHeading.propTypes = {
+  embedded: PropTypes.bool.isRequired,
+  esEstandar: PropTypes.bool.isRequired,
+  esPremium: PropTypes.bool.isRequired,
+  styles: PropTypes.objectOf(PropTypes.string).isRequired,
+}
+
+// Contenido principal del hero
+function PremiumHeroMain({
+  embedded,
+  esEstandar,
+  esPremium,
+  styles,
+  profile,
+  errorCancelacion,
+  aviso,
+}) {
+  const texto = embedded && esEstandar
+    ? 'Disfruta de descuentos exclusivos, envíos sin coste y prioridad para recibir tus pedidos antes.'
+    : 'Compra con más ventajas: descuentos exclusivos, envíos sin coste y pedidos que llegan antes.'
+
+  return (
+    <div className={styles.heroMain}>
+      <PremiumHeading
+        embedded={embedded}
+        esEstandar={esEstandar}
+        esPremium={esPremium}
+        styles={styles}
+      />
+
+      <Text size={400} className={styles.lead}>
+        {texto}
+      </Text>
+
+      <div aria-live="polite">
+        {errorCancelacion && (
+          <MessageBar intent="error">
+            <MessageBarBody>
+              No se ha podido cancelar Premium. Inténtalo de nuevo.
+            </MessageBarBody>
+          </MessageBar>
+        )}
+
+        {aviso && (
+          <MessageBar intent={aviso.intent}>
+            <MessageBarBody>{aviso.texto}</MessageBarBody>
+          </MessageBar>
+        )}
+      </div>
+
+      <PremiumStatus
+        query={profile}
+        esPremium={esPremium}
+        styles={styles}
+      />
+    </div>
+  )
+}
+
+PremiumHeroMain.propTypes = {
+  embedded: PropTypes.bool.isRequired,
+  esEstandar: PropTypes.bool.isRequired,
+  esPremium: PropTypes.bool.isRequired,
+  styles: PropTypes.objectOf(PropTypes.string).isRequired,
+  profile: PropTypes.object.isRequired,
+  errorCancelacion: PropTypes.bool.isRequired,
+  aviso: PropTypes.shape({
+    intent: PropTypes.string,
+    texto: PropTypes.string,
+  }),
+}
+
+// Tarjetas con las ventajas Premium
+function PremiumBenefits({ embedded, esEstandar, esPremium, styles, benefitsTitleId }) {
+  return (
+    <section
+      aria-label="Ventajas de ESIBuy Premium"
+      className={mergeClasses(
+        styles.benefitsSection,
+        embedded && styles.embeddedBenefits
+      )}
+    >
+      {!embedded && (
+        <h2 id={benefitsTitleId} className={styles.sectionTitle}>
+          Ventajas de ESIBuy Premium
+        </h2>
+      )}
+
+      {embedded && esEstandar && (
+        <p className={styles.benefitsIntro}>
+          Al hacerte Premium, obtendrás las siguientes ventajas:
+        </p>
+      )}
+
+      <ul
+        aria-labelledby={embedded ? undefined : benefitsTitleId}
+        aria-label={embedded ? 'Ventajas de ESIBuy Premium' : undefined}
+        className={mergeClasses(
+          styles.benefits,
+          embedded && styles.embeddedBenefitsList
+        )}
+      >
+        {PREMIUM_BENEFITS.map(({ id, titulo, texto, Icono }, index) => (
+          <li
+            key={id}
+            className={styles.benefitItem}
+            style={{ animationDelay: `${(index + 1) * RETRASO_ENTRADA_MS}ms` }}
+          >
+            <article
+              className={mergeClasses(
+                styles.benefit,
+                embedded && esPremium && styles.premiumBenefit
+              )}
+            >
+              <span
+                className={mergeClasses(
+                  styles.benefitIcon,
+                  embedded && esPremium && styles.premiumBenefitIcon
+                )}
+                aria-hidden="true"
+              >
+                <Icono />
+              </span>
+
+              <h3 className={styles.benefitTitle}>{titulo}</h3>
+              <p className={styles.benefitText}>{texto}</p>
+            </article>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+PremiumBenefits.propTypes = {
+  embedded: PropTypes.bool.isRequired,
+  esEstandar: PropTypes.bool.isRequired,
+  esPremium: PropTypes.bool.isRequired,
+  styles: PropTypes.objectOf(PropTypes.string).isRequired,
+  benefitsTitleId: PropTypes.string.isRequired,
+}
+
+// Primera fase de confirmación de cancelación
+function InitialCancellationStep({ styles, onCancel, onContinue }) {
+  return (
+    <>
+      <DialogTitle>¿Estás seguro?</DialogTitle>
+
+      <DialogContent>
+        ¿Quieres continuar con la cancelación de tu suscripción ESIBuy Premium?
+      </DialogContent>
+
+      <DialogActions>
+        <Button
+          appearance="secondary"
+          className={styles.confirmationButton}
+          onClick={onCancel}
+        >
+          No, mantener Premium
+        </Button>
+
+        <Button
+          appearance="primary"
+          className={styles.confirmationButton}
+          onClick={onContinue}
+        >
+          Continuar
+        </Button>
+      </DialogActions>
+    </>
+  )
+}
+
+InitialCancellationStep.propTypes = {
+  styles: PropTypes.objectOf(PropTypes.string).isRequired,
+  onCancel: PropTypes.func.isRequired,
+  onContinue: PropTypes.func.isRequired,
+}
+
+// Segunda fase de confirmación de cancelación
+function FinalCancellationStep({
+  styles,
+  cancelandoPremium,
+  onCancel,
+  onConfirm,
+}) {
+  return (
+    <>
+      <DialogTitle>Ventajas que perderás</DialogTitle>
+
+      <DialogContent>
+        <Text>
+          Al cancelar Premium, tu cuenta pasará a ser Estándar y dejarás de disfrutar de:
+        </Text>
+
+        <ul className={styles.lossList}>
+          <li>Descuentos exclusivos para clientes Premium.</li>
+          <li>Envíos sin coste.</li>
+          <li>Prioridad en los envíos.</li>
+        </ul>
+
+        <Text>
+          ¿Confirmas que quieres cancelar tu suscripción?
+        </Text>
+      </DialogContent>
+
+      <DialogActions>
+        <Button
+          appearance="secondary"
+          className={styles.confirmationButton}
+          disabled={cancelandoPremium}
+          onClick={onCancel}
+        >
+          Mantener Premium
+        </Button>
+
+        <Button
+          appearance="primary"
+          className={styles.confirmationButton}
+          disabled={cancelandoPremium}
+          onClick={onConfirm}
+        >
+          {cancelandoPremium ? 'Cancelando…' : 'Sí, cancelar Premium'}
+        </Button>
+      </DialogActions>
+    </>
+  )
+}
+
+FinalCancellationStep.propTypes = {
+  styles: PropTypes.objectOf(PropTypes.string).isRequired,
+  cancelandoPremium: PropTypes.bool.isRequired,
+  onCancel: PropTypes.func.isRequired,
+  onConfirm: PropTypes.func.isRequired,
+}
+
+// Diálogo de cancelación de Premium
+function PremiumCancellationDialog({
+  faseCancelacion,
+  setFaseCancelacion,
+  cancelandoPremium,
+  confirmarCancelacionPremium,
+  setErrorCancelacion,
+  styles,
+}) {
+  const cerrar = () => {
+    if (!cancelandoPremium) {
+      setFaseCancelacion(null)
+    }
+  }
+
+  const continuar = () => {
+    setErrorCancelacion(false)
+    setFaseCancelacion('final')
+  }
+
+  return (
+    <Dialog
+      open={faseCancelacion !== null}
+      modalType="alert"
+      onOpenChange={(_event, data) => !data.open && cerrar()}
+    >
+      <DialogSurface>
+        <DialogBody>
+          {faseCancelacion === 'inicial' ? (
+            <InitialCancellationStep
+              styles={styles}
+              onCancel={cerrar}
+              onContinue={continuar}
+            />
+          ) : (
+            <FinalCancellationStep
+              styles={styles}
+              cancelandoPremium={cancelandoPremium}
+              onCancel={cerrar}
+              onConfirm={confirmarCancelacionPremium}
+            />
+          )}
+        </DialogBody>
+      </DialogSurface>
+    </Dialog>
+  )
+}
+
+PremiumCancellationDialog.propTypes = {
+  faseCancelacion: PropTypes.string,
+  setFaseCancelacion: PropTypes.func.isRequired,
+  cancelandoPremium: PropTypes.bool.isRequired,
+  confirmarCancelacionPremium: PropTypes.func.isRequired,
+  setErrorCancelacion: PropTypes.func.isRequired,
+  styles: PropTypes.objectOf(PropTypes.string).isRequired,
+}
+
 // Vista de ventajas de ESIBuy Premium (HU45), solo para clientes. El cliente Estándar puede hacerse Premium desde aquí
 // (por la pasarela de pago simulada); el Premium ve que ya lo es. Sin precio: la suscripción no tiene un importe
 // definido. Las animaciones se desactivan si el usuario prefiere reducir el movimiento.
@@ -383,9 +704,11 @@ export default function PremiumPage({ embedded = false }) {
   const benefitsTitleId = useId()
   const location = useLocation()
   const profile = useApiQuery(getProfile)
+
   const [faseCancelacion, setFaseCancelacion] = useState(null)
   const [cancelandoPremium, setCancelandoPremium] = useState(false)
   const [errorCancelacion, setErrorCancelacion] = useState(false)
+
   const aviso = TEXTO_AVISO_PREMIUM[location.state?.aviso] ?? null
   const esPremium = profile.data?.tipoCliente === 'PREMIUM'
   const esEstandar = profile.data?.tipoCliente === 'ESTANDAR'
@@ -393,6 +716,7 @@ export default function PremiumPage({ embedded = false }) {
   const confirmarCancelacionPremium = async () => {
     setCancelandoPremium(true)
     setErrorCancelacion(false)
+
     try {
       await cancelPremium()
       notifyPremiumStatusChanged()
@@ -409,40 +733,28 @@ export default function PremiumPage({ embedded = false }) {
 
   return (
     <Root className={embedded ? styles.embeddedPage : pageStyles.page}>
-      <section className={mergeClasses(styles.hero, embedded && esEstandar && styles.standardPromo, embedded && esPremium && styles.premiumMember)}>
-        <div className={styles.heroMain}>
-          <div className={styles.brandRow}>
-            <span className={mergeClasses(styles.heroIcon, embedded && esPremium && styles.brandIcon)} aria-hidden="true">
-              <Diamond48Regular />
-            </span>
-            {embedded ? (
-              <h2 className={mergeClasses(styles.headline, esPremium && styles.premiumHeadline)}>{esEstandar ? 'Da el salto a ESIBuy Premium' : 'ESIBuy Premium'}</h2>
-            ) : (
-              <h1 className={styles.headline}>ESIBuy Premium</h1>
-            )}
-          </div>
-          <Text size={400} className={styles.lead}>
-            {embedded && esEstandar
-              ? 'Disfruta de descuentos exclusivos, envíos sin coste y prioridad para recibir tus pedidos antes.'
-              : 'Compra con más ventajas: descuentos exclusivos, envíos sin coste y pedidos que llegan antes.'}
-          </Text>
-          <div aria-live="polite">
-            {errorCancelacion && (
-              <MessageBar intent="error">
-                <MessageBarBody>No se ha podido cancelar Premium. Inténtalo de nuevo.</MessageBarBody>
-              </MessageBar>
-            )}
-            {aviso && (
-              <MessageBar intent={aviso.intent}>
-                <MessageBarBody>{aviso.texto}</MessageBarBody>
-              </MessageBar>
-            )}
-          </div>
-          <PremiumStatus query={profile} esPremium={esPremium} styles={styles} />
-        </div>
+      <section
+        className={mergeClasses(
+          styles.hero,
+          embedded && esEstandar && styles.standardPromo,
+          embedded && esPremium && styles.premiumMember
+        )}
+      >
+        <PremiumHeroMain
+          embedded={embedded}
+          esEstandar={esEstandar}
+          esPremium={esPremium}
+          styles={styles}
+          profile={profile}
+          errorCancelacion={errorCancelacion}
+          aviso={aviso}
+        />
 
         {esPremium && (
-          <section aria-label="Cancelar suscripción" className={styles.cancellationSection}>
+          <section
+            aria-label="Cancelar suscripción"
+            className={styles.cancellationSection}
+          >
             <Button
               appearance="secondary"
               className={styles.cancellationAction}
@@ -453,96 +765,23 @@ export default function PremiumPage({ embedded = false }) {
           </section>
         )}
 
-        <section aria-label="Ventajas de ESIBuy Premium" className={mergeClasses(styles.benefitsSection, embedded && styles.embeddedBenefits)}>
-          {!embedded && <h2 id={benefitsTitleId} className={styles.sectionTitle}>Ventajas de ESIBuy Premium</h2>}
-          {embedded && esEstandar && (
-            <p className={styles.benefitsIntro}>Al hacerte Premium, obtendrás las siguientes ventajas:</p>
-          )}
-          <ul aria-labelledby={embedded ? undefined : benefitsTitleId} aria-label={embedded ? "Ventajas de ESIBuy Premium" : undefined} className={mergeClasses(styles.benefits, embedded && styles.embeddedBenefitsList)}>
-            {PREMIUM_BENEFITS.map(({ id, titulo, texto, Icono }, index) => (
-              <li key={id} className={styles.benefitItem} style={{ animationDelay: `${(index + 1) * RETRASO_ENTRADA_MS}ms` }}>
-                <article className={mergeClasses(styles.benefit, embedded && esPremium && styles.premiumBenefit)}>
-                  <span className={mergeClasses(styles.benefitIcon, embedded && esPremium && styles.premiumBenefitIcon)} aria-hidden="true"><Icono /></span>
-                  <h3 className={styles.benefitTitle}>{titulo}</h3>
-                  <p className={styles.benefitText}>{texto}</p>
-                </article>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <PremiumBenefits
+          embedded={embedded}
+          esEstandar={esEstandar}
+          esPremium={esPremium}
+          styles={styles}
+          benefitsTitleId={benefitsTitleId}
+        />
       </section>
 
-      <Dialog
-        open={faseCancelacion !== null}
-        modalType="alert"
-        onOpenChange={(_event, data) => !data.open && !cancelandoPremium && setFaseCancelacion(null)}
-      >
-        <DialogSurface>
-          <DialogBody>
-            {faseCancelacion === 'inicial' ? (
-              <>
-                <DialogTitle>¿Estás seguro?</DialogTitle>
-                <DialogContent>
-                  ¿Quieres continuar con la cancelación de tu suscripción ESIBuy Premium?
-                </DialogContent>
-                <DialogActions>
-                  <Button
-                    appearance="secondary"
-                    className={styles.confirmationButton}
-                    onClick={() => setFaseCancelacion(null)}
-                  >
-                    No, mantener Premium
-                  </Button>
-                  <Button
-                    appearance="primary"
-                    className={styles.confirmationButton}
-                    onClick={() => {
-                      setErrorCancelacion(false)
-                      setFaseCancelacion('final')
-                    }}
-                  >
-                    Continuar
-                  </Button>
-                </DialogActions>
-              </>
-            ) : (
-              <>
-                <DialogTitle>Ventajas que perderás</DialogTitle>
-                <DialogContent>
-                  <Text>Al cancelar Premium, tu cuenta pasará a ser Estándar y dejarás de disfrutar de:</Text>
-                  <ul className={styles.lossList}>
-                    <li>Descuentos exclusivos para clientes Premium.</li>
-                    <li>Envíos sin coste.</li>
-                    <li>Prioridad en los envíos.</li>
-                  </ul>
-                  <Text className={styles.cancellationText}>
-                    ¿Confirmas que quieres cancelar tu suscripción?
-                  </Text>
-                </DialogContent>
-                <DialogActions>
-                  <Button
-                    appearance="secondary"
-                    className={styles.confirmationButton}
-                    disabled={cancelandoPremium}
-                    onClick={() => setFaseCancelacion(null)}
-                  >
-                    Mantener Premium
-                  </Button>
-                  <Button
-                    appearance="primary"
-                    className={styles.confirmationButton}
-                    disabled={cancelandoPremium}
-                    onClick={confirmarCancelacionPremium}
-                  >
-                    {cancelandoPremium ? 'Cancelando…' : 'Sí, cancelar Premium'}
-                  </Button>
-                </DialogActions>
-              </>
-            )}
-          </DialogBody>
-        </DialogSurface>
-      </Dialog>
-
+      <PremiumCancellationDialog
+        faseCancelacion={faseCancelacion}
+        setFaseCancelacion={setFaseCancelacion}
+        cancelandoPremium={cancelandoPremium}
+        confirmarCancelacionPremium={confirmarCancelacionPremium}
+        setErrorCancelacion={setErrorCancelacion}
+        styles={styles}
+      />
     </Root>
   )
 }

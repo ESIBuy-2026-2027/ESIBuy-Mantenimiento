@@ -1,3 +1,4 @@
+
 import { describe, it, expect } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -44,7 +45,6 @@ describe('Login (HU2): redirección por rol', () => {
     await esperarRuta('/')
   })
 
-
   it('login_administrador_redirigeAlPanelDeAdmin', async () => {
     const user = userEvent.setup()
     renderApp('/login')
@@ -52,6 +52,8 @@ describe('Login (HU2): redirección por rol', () => {
     await completarLogin(user, 'admin@esibuy.test')
 
     await esperarRuta('/admin')
+
+    expect(screen.getByTestId('ruta-actual')).toHaveTextContent(/^\/admin$/)
   })
 
   it('login_vendedor_redirigeASusProductos', async () => {

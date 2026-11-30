@@ -125,10 +125,13 @@ describe('AlertsPage', () => {
     expect(await screen.findByRole('list', { name: 'Tus alertas' })).toBeInTheDocument()
   })
 
+
   it('HU529-CP28: sin sesión, Mis alertas lleva a iniciar sesión', async () => {
     renderApp('/alerts')
 
     await esperarRuta('/login')
+
+    expect(screen.getByTestId('ruta-actual')).toHaveTextContent('/login')
   })
 
   it('HU529-CP28: un vendedor no tiene alertas de favoritos: va a su página', async () => {
@@ -136,7 +139,10 @@ describe('AlertsPage', () => {
     renderApp('/alerts')
 
     await esperarRuta('/seller/products')
+
+    expect(screen.getByTestId('ruta-actual')).toHaveTextContent('/seller/products')
   })
+
 })
 
 // Lectura de alertas (AB#531): PATCH /api/customer/alerts/{id}/read devuelve { mensaje, alerta } con la alerta leída.

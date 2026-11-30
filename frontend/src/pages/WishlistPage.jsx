@@ -79,7 +79,7 @@ const useStyles = makeStyles({
     flexWrap: 'wrap',
     gap: tokens.spacingHorizontalS,
   },
-  // Dos columnas si caben; un solo producto ocupa todo el ancho
+  // Dos columnas si caben; un solo producto ocupa el ancho completo
   list: {
     listStyle: 'none',
     margin: 0,
