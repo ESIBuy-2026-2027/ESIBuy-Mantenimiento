@@ -16,8 +16,11 @@ import {
   Alert24Regular,
   ArrowRight16Regular,
   ArrowTrendingDown16Filled,
+  ArrowUndo16Regular,
   BoxCheckmark16Filled,
+  Checkmark16Filled,
   Checkmark16Regular,
+  Delete16Filled,
   Delete16Regular,
   Sparkle16Filled,
 } from '@fluentui/react-icons'
@@ -248,17 +251,21 @@ const useStyles = makeStyles({
   },
   date: {
     color: tokens.colorNeutralForeground3,
+    '@media (max-width: 600px)': { flexBasis: '100%' },
   },
+  // En el móvil la fecha va en su línea y los botones, sin partir su texto, bajan de línea si no caben (AB#532)
   aside: {
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'flex-end',
     gap: tokens.spacingVerticalS,
+    '& .fui-Button': { whiteSpace: 'nowrap' },
     '@media (max-width: 600px)': {
       gridColumn: '1 / -1',
       flexDirection: 'row',
+      flexWrap: 'wrap',
       alignItems: 'center',
-      justifyContent: 'space-between',
+      justifyContent: 'flex-end',
     },
   },
   cta: {
@@ -268,13 +275,168 @@ const useStyles = makeStyles({
     ':hover': { color: '#FFFFFF', backgroundColor: '#93370D' },
     ':hover:active': { color: '#FFFFFF', backgroundColor: '#7A2E0E' },
   },
-  // Papelera de cada alerta (AB#532): discreta, para no competir con «Ver producto»
+  // «Eliminar» de cada alerta (AB#532): píldora roja que se rellena al pasar por encima, con la papelera inclinándose
   deleteButton: {
     borderRadius: tokens.borderRadiusCircular,
-    color: tokens.colorNeutralForeground3,
-    ':hover': { color: ROJO, backgroundColor: '#FEF3F2' },
-    ':hover:active': { color: ROJO, backgroundColor: '#FEE4E2' },
+    color: ROJO,
+    backgroundColor: '#FFFFFF',
+    border: '1px solid #FDA29B',
+    fontWeight: tokens.fontWeightSemibold,
+    transitionProperty: 'background-color, color, box-shadow',
+    transitionDuration: tokens.durationNormal,
+    '& .fui-Button__icon': {
+      color: 'inherit',
+      transitionProperty: 'transform',
+      transitionDuration: tokens.durationNormal,
+    },
+    ':hover': {
+      color: '#FFFFFF',
+      backgroundColor: ROJO,
+      border: `1px solid ${ROJO}`,
+      boxShadow: '0 6px 16px rgba(217, 45, 32, 0.3)',
+    },
+    ':hover .fui-Button__icon': { color: 'inherit', transform: 'rotate(-14deg) scale(1.15)' },
+    ':hover:active': { color: '#FFFFFF', backgroundColor: '#B42318', border: '1px solid #B42318' },
+    ':disabled': { boxShadow: 'none' },
+    '@media (prefers-reduced-motion: reduce)': {
+      ':hover .fui-Button__icon': { transform: 'none' },
+    },
   },
+  // Aviso flotante tras eliminar (AB#532), con la estética de la notificación al iniciar sesión: abajo a la derecha,
+  // por encima de la página; en el móvil ocupa el ancho
+  toast: {
+    position: 'fixed',
+    right: '24px',
+    bottom: '24px',
+    zIndex: 1250,
+    width: 'min(380px, calc(100vw - 24px))',
+    boxSizing: 'border-box',
+    overflow: 'hidden',
+    backgroundColor: '#FFFFFF',
+    borderRadius: '20px',
+    boxShadow: '0 20px 48px rgba(16, 24, 40, 0.24), 0 4px 12px rgba(16, 24, 40, 0.1)',
+    animationName: {
+      from: { opacity: 0, transform: 'translateY(32px) scale(0.96)' },
+      to: { opacity: 1, transform: 'translateY(0) scale(1)' },
+    },
+    animationDuration: '450ms',
+    animationTimingFunction: 'cubic-bezier(0.2, 0.9, 0.3, 1.2)',
+    '@media (prefers-reduced-motion: reduce)': { animationName: 'none' },
+    '@media (max-width: 600px)': {
+      right: '12px',
+      bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))',
+      left: '12px',
+      width: 'auto',
+    },
+  },
+  toastBody: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: tokens.spacingHorizontalL,
+    padding: `${tokens.spacingVerticalL} ${tokens.spacingHorizontalL}`,
+  },
+  // La foto del producto, apagada, con una insignia que dice qué ha pasado
+  toastMedia: {
+    position: 'relative',
+    flexShrink: 0,
+    width: '56px',
+    height: '56px',
+  },
+  toastImage: {
+    display: 'block',
+    width: '100%',
+    height: '100%',
+    objectFit: 'cover',
+    borderRadius: '14px',
+    backgroundColor: tokens.colorNeutralBackground3,
+    filter: 'grayscale(70%)',
+    opacity: 0.75,
+  },
+  toastPlaceholder: {
+    boxSizing: 'border-box',
+    padding: '14px',
+    objectFit: 'contain',
+  },
+  toastBadge: {
+    position: 'absolute',
+    right: '-6px',
+    bottom: '-6px',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '26px',
+    height: '26px',
+    borderRadius: tokens.borderRadiusCircular,
+    border: '2px solid #FFFFFF',
+    color: '#FFFFFF',
+    backgroundImage: `linear-gradient(135deg, ${ROJO}, #F97066)`,
+    boxShadow: '0 4px 10px rgba(217, 45, 32, 0.35)',
+    animationName: {
+      '0%': { transform: 'scale(0) rotate(-30deg)' },
+      '70%': { transform: 'scale(1.2) rotate(8deg)' },
+      '100%': { transform: 'scale(1) rotate(0deg)' },
+    },
+    animationDuration: '500ms',
+    animationTimingFunction: 'ease-out',
+    '@media (prefers-reduced-motion: reduce)': { animationName: 'none' },
+  },
+  toastBadgeOk: {
+    backgroundImage: `linear-gradient(135deg, ${VERDE}, #32D583)`,
+    boxShadow: '0 4px 10px rgba(7, 148, 85, 0.35)',
+  },
+  toastText: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '2px',
+    flexGrow: 1,
+    minWidth: 0,
+  },
+  toastTitle: {
+    color: tokens.colorNeutralForeground1,
+    fontSize: tokens.fontSizeBase400,
+    fontWeight: tokens.fontWeightBold,
+  },
+  toastProduct: {
+    color: tokens.colorNeutralForeground3,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  // «Deshacer», con el color de la marca; la flecha gira al pasar por encima
+  undoButton: {
+    flexShrink: 0,
+    color: '#FFFFFF',
+    backgroundColor: NARANJA,
+    borderRadius: tokens.borderRadiusCircular,
+    border: 'none',
+    fontWeight: tokens.fontWeightSemibold,
+    boxShadow: '0 6px 16px rgba(181, 71, 8, 0.3)',
+    '& .fui-Button__icon': {
+      color: 'inherit',
+      transitionProperty: 'transform',
+      transitionDuration: tokens.durationNormal,
+    },
+    ':hover': { color: '#FFFFFF', backgroundColor: '#93370D' },
+    ':hover .fui-Button__icon': { color: 'inherit', transform: 'rotate(-40deg)' },
+    ':hover:active': { color: '#FFFFFF', backgroundColor: '#7A2E0E' },
+    '@media (prefers-reduced-motion: reduce)': {
+      ':hover .fui-Button__icon': { transform: 'none' },
+    },
+  },
+  // Barrita que se vacía mientras corre el tiempo; con el ratón encima o el foco dentro se para
+  toastTimer: {
+    height: '4px',
+    transformOrigin: 'left center',
+    backgroundImage: `linear-gradient(90deg, ${NARANJA}, #F79009)`,
+    animationName: {
+      from: { transform: 'scaleX(1)' },
+      to: { transform: 'scaleX(0)' },
+    },
+    animationTimingFunction: 'linear',
+    animationFillMode: 'forwards',
+  },
+  toastTimerOk: { backgroundImage: `linear-gradient(90deg, ${VERDE}, #32D583)` },
+  toastTimerPaused: { animationPlayState: 'paused' },
 })
 
 // Cómo se presenta cada tipo de alerta. PRODUCTO_NUEVO es de AB#530 (categorías favoritas).
@@ -285,16 +447,16 @@ const TIPOS = {
 }
 
 // Una alerta como un cartel de tienda. Si es nueva (AB#531), conserva su color, lleva la etiqueta «Nueva» y el botón
-// para marcarla como leída; si ya está leída, se queda en la lista sin color. Leída o no, la papelera la elimina
-// (AB#532); si se deshace, el foco vuelve a su papelera.
-function AlertItem({ alerta, marcando, enfocarEliminar, onMarcarLeida, onEliminar }) {
+// para marcarla como leída; si ya está leída, se queda en la lista sin color. Leída o no, «Eliminar» la quita (AB#532).
+// `focoEliminar` lleva el foco a su «Eliminar»: al deshacer, o al eliminar la de al lado.
+function AlertItem({ alerta, marcando, focoEliminar, onMarcarLeida, onEliminar }) {
   const styles = useStyles()
   const verProducto = useRef(null)
   const eliminar = useRef(null)
 
   useEffect(() => {
-    if (enfocarEliminar) eliminar.current?.focus()
-  }, [enfocarEliminar])
+    if (focoEliminar) eliminar.current?.focus()
+  }, [focoEliminar])
   const tipo = TIPOS[alerta.tipo] ?? TIPOS.PRODUCTO_NUEVO
   const { producto, leida } = alerta
   const esBajada = esBajadaConPrecios(alerta)
@@ -382,14 +544,14 @@ function AlertItem({ alerta, marcando, enfocarEliminar, onMarcarLeida, onElimina
         </LinkButton>
         <Button
           ref={eliminar}
-          appearance="subtle"
           className={styles.deleteButton}
           icon={<Delete16Regular />}
           disabled={marcando}
           onClick={() => onEliminar(alerta)}
           aria-label={`Eliminar la alerta de ${producto.nombre}`}
-          title="Eliminar alerta"
-        />
+        >
+          Eliminar
+        </Button>
       </div>
     </article>
   )
@@ -409,17 +571,130 @@ AlertItem.propTypes = {
     }).isRequired,
   }).isRequired,
   marcando: PropTypes.bool.isRequired,
-  enfocarEliminar: PropTypes.bool.isRequired,
+  focoEliminar: PropTypes.object,
   onMarcarLeida: PropTypes.func.isRequired,
   onEliminar: PropTypes.func.isRequired,
+}
+
+// Barrita del aviso que se vacía en `duracion` ms y entonces llama a `onFin`. Con `pausada`, la cuenta y la barrita se
+// paran y, al seguir, cuenta solo lo que quedaba (como la notificación al iniciar sesión).
+function BarraDeTiempo({ duracion, pausada, onFin, className }) {
+  const styles = useStyles()
+  const restante = useRef(duracion)
+  const fin = useRef(onFin)
+
+  useEffect(() => {
+    fin.current = onFin
+  }, [onFin])
+
+  useEffect(() => {
+    if (pausada) return undefined
+    const inicio = Date.now()
+    const temporizador = setTimeout(() => fin.current(), restante.current)
+    return () => {
+      clearTimeout(temporizador)
+      restante.current = Math.max(0, restante.current - (Date.now() - inicio))
+    }
+  }, [pausada])
+
+  return (
+    <div
+      className={mergeClasses(styles.toastTimer, className, pausada && styles.toastTimerPaused)}
+      style={{ animationDuration: `${duracion}ms` }}
+      aria-hidden="true"
+      data-testid="tiempo-eliminar"
+    />
+  )
+}
+
+BarraDeTiempo.propTypes = {
+  duracion: PropTypes.number.isRequired,
+  pausada: PropTypes.bool.isRequired,
+  onFin: PropTypes.func.isRequired,
+  className: PropTypes.string,
+}
+
+// Aviso flotante tras eliminar una alerta (AB#532). Mientras se puede deshacer, dice qué se ha eliminado y ofrece
+// «Deshacer» con la barrita del plazo; mientras se elimina en el servidor, lo dice; y, eliminada, muestra el mensaje
+// del servidor un momento y se va. Con el ratón encima o el foco dentro, la cuenta se para.
+function AvisoEliminada({ aviso, onDeshacer, onExpirar, onCerrar }) {
+  const styles = useStyles()
+  const [encima, setEncima] = useState(false)
+  const [enfocado, setEnfocado] = useState(false)
+  const { alerta, fase } = aviso
+  const { producto } = alerta
+  const eliminada = fase === 'eliminada'
+  const pausada = encima || enfocado
+
+  return (
+    <div
+      role="group"
+      aria-label="Alerta eliminada"
+      className={styles.toast}
+      onMouseEnter={() => setEncima(true)}
+      onMouseLeave={() => setEncima(false)}
+      onFocus={() => setEnfocado(true)}
+      onBlur={(evento) => {
+        if (!evento.currentTarget.contains(evento.relatedTarget)) setEnfocado(false)
+      }}
+    >
+      <div className={styles.toastBody}>
+        <span className={styles.toastMedia}>
+          <img
+            className={mergeClasses(styles.toastImage, !producto.imagen && styles.toastPlaceholder)}
+            src={producto.imagen ? resolveImageUrl(producto.imagen) : SIN_IMAGEN}
+            alt=""
+          />
+          <span key={fase} className={mergeClasses(styles.toastBadge, eliminada && styles.toastBadgeOk)} aria-hidden="true">
+            {eliminada ? <Checkmark16Filled /> : <Delete16Filled />}
+          </span>
+        </span>
+        <span className={styles.toastText}>
+          <Text className={styles.toastTitle}>{eliminada ? aviso.texto : ALERTA_ELIMINADA}</Text>
+          <Text size={200} className={styles.toastProduct}>
+            {fase === 'enviando' ? 'Eliminando…' : producto.nombre}
+          </Text>
+        </span>
+        {fase === 'deshacible' && (
+          <Button className={styles.undoButton} icon={<ArrowUndo16Regular />} onClick={onDeshacer}>
+            Deshacer
+          </Button>
+        )}
+      </div>
+      {fase === 'deshacible' && <BarraDeTiempo duracion={PLAZO_DESHACER_MS} pausada={pausada} onFin={onExpirar} />}
+      {eliminada && (
+        <BarraDeTiempo
+          duracion={PLAZO_CIERRE_MS}
+          pausada={pausada}
+          onFin={onCerrar}
+          className={styles.toastTimerOk}
+        />
+      )}
+    </div>
+  )
+}
+
+AvisoEliminada.propTypes = {
+  aviso: PropTypes.shape({
+    alerta: PropTypes.shape({
+      producto: PropTypes.shape({ nombre: PropTypes.string, imagen: PropTypes.string }).isRequired,
+    }).isRequired,
+    fase: PropTypes.oneOf(['deshacible', 'enviando', 'eliminada']).isRequired,
+    texto: PropTypes.string,
+  }).isRequired,
+  onDeshacer: PropTypes.func.isRequired,
+  onExpirar: PropTypes.func.isRequired,
+  onCerrar: PropTypes.func.isRequired,
 }
 
 const ERROR_AL_MARCAR = 'No se ha podido marcar la alerta como leída. Inténtalo de nuevo.'
 const ALERTA_YA_NO_EXISTE = 'Esa alerta ya no existe. Hemos actualizado tu lista.'
 const ALERTA_ELIMINADA = 'Alerta eliminada'
 const ERROR_AL_ELIMINAR = 'No se ha podido eliminar la alerta. Inténtalo de nuevo.'
-// Lo que dura «Deshacer» tras eliminar una alerta (AB#532): pasado ese plazo se elimina de verdad
+// Lo que dura «Deshacer» tras eliminar una alerta (AB#532): pasado ese plazo se elimina de verdad. Y lo que se queda el
+// aviso, ya eliminada, antes de irse.
 const PLAZO_DESHACER_MS = 6000
+const PLAZO_CIERRE_MS = 2500
 
 const sinElemento = (conjunto, elemento) => {
   const resultado = new Set(conjunto)
@@ -431,18 +706,15 @@ const sinElemento = (conjunto, elemento) => {
 const enviarYa = (pendiente) => {
   const enCurso = pendiente.current
   pendiente.current = null
-  if (enCurso) {
-    clearTimeout(enCurso.temporizador)
-    enCurso.enviar()
-  }
+  enCurso?.enviar()
 }
 
 // «Mis alertas» del cliente (AB#529): las bajadas de precio y las vueltas a estar disponibles de sus productos
 // favoritos, de la más reciente a la más antigua, presentadas como los carteles de una tienda. No se envían por correo:
 // se ven aquí. Desde AB#531 cada alerta nueva se puede marcar como leída: sigue en la lista, pero deja de ser nueva, y
-// el contador de la cabecera se actualiza. Desde AB#532 cada alerta se puede eliminar con su papelera: desaparece al
-// momento (de la lista, del contador y de la campanita) y durante unos segundos se puede deshacer; pasado ese plazo,
-// al eliminar otra o al salir de la página, se pide al backend que la elimine.
+// el contador de la cabecera se actualiza. Desde AB#532 cada alerta se puede eliminar con «Eliminar»: desaparece al
+// momento (de la lista, del contador y de la campanita) y un aviso flotante permite deshacerlo durante unos segundos;
+// pasado ese plazo, al eliminar otra o al salir de la página, se pide al backend que la elimine.
 export default function AlertsPage() {
   const pageStyles = usePageStyles()
   const styles = useStyles()
@@ -453,35 +725,37 @@ export default function AlertsPage() {
   const [leidas, setLeidas] = useState(() => new Set())
   const [marcando, setMarcando] = useState(null)
   const [aviso, setAviso] = useState(null)
-  // Las que se eliminan en esta visita (aún deshacibles o ya eliminadas); `pendiente` es la que se puede deshacer
+  // Las que se eliminan en esta visita (aún deshacibles o ya eliminadas); `pendiente` es la que se puede deshacer y
+  // `eliminando`, la que enseña el aviso flotante
   const [eliminadas, setEliminadas] = useState(() => new Set())
-  const [recuperada, setRecuperada] = useState(null)
+  const [eliminando, setEliminando] = useState(null)
+  const [focoEliminar, setFocoEliminar] = useState(null)
   const pendiente = useRef(null)
   const titulo = useRef(null)
-  const botonDeshacer = useRef(null)
   const alertas = data?.alertas
     .filter((alerta) => !eliminadas.has(alerta.id))
     .map((alerta) => (leidas.has(alerta.id) ? { ...alerta, leida: true } : alerta))
   const sinLeer = alertas?.filter((alerta) => !alerta.leida).length ?? 0
 
-  // Al eliminar, la tarjeta desaparece: el foco pasa a «Deshacer»
-  useEffect(() => {
-    if (aviso?.deshacer) botonDeshacer.current?.focus()
-  }, [aviso])
-
   // Si se sale de la página con una eliminación aún deshacible, se envía ya
   useEffect(() => () => enviarYa(pendiente), [])
 
-  const enviarEliminacion = async (id) => {
+  // Cambia la fase del aviso solo si sigue siendo el de esa alerta (entretanto se puede haber eliminado otra)
+  const pasarAviso = (id, cambio) =>
+    setEliminando((actual) => (actual?.alerta.id === id ? cambio(actual) : actual))
+
+  const enviarEliminacion = async (alerta) => {
+    pasarAviso(alerta.id, (actual) => ({ ...actual, fase: 'enviando' }))
     try {
-      const respuesta = await deleteAlert(id)
-      // Si entretanto se ha eliminado otra, su «Deshacer» sigue a la vista
-      if (!pendiente.current && document.activeElement === botonDeshacer.current) titulo.current?.focus()
-      setAviso((actual) =>
-        actual?.deshacer === id ? { intent: 'success', texto: respuesta?.mensaje ?? ALERTA_ELIMINADA } : actual,
-      )
+      const respuesta = await deleteAlert(alerta.id)
+      pasarAviso(alerta.id, (actual) => ({
+        ...actual,
+        fase: 'eliminada',
+        texto: respuesta?.mensaje ?? ALERTA_ELIMINADA,
+      }))
       recargar()
     } catch (error) {
+      pasarAviso(alerta.id, () => null)
       if (error?.code === 'ALERT_NOT_FOUND') {
         // Ya no estaba: no vuelve a la lista
         setAviso({ intent: 'error', texto: ALERTA_YA_NO_EXISTE })
@@ -489,45 +763,41 @@ export default function AlertsPage() {
         recargar()
         return
       }
-      setEliminadas((anteriores) => sinElemento(anteriores, id))
-      mostrar(id)
+      setEliminadas((anteriores) => sinElemento(anteriores, alerta.id))
+      mostrar(alerta.id)
       setAviso({ intent: 'error', texto: ERROR_AL_ELIMINAR })
     }
   }
 
-  // Eliminar otra alerta o marcar una como leída envía ya la eliminación que se podía deshacer
+  // Eliminar otra alerta o marcar una como leída envía ya la eliminación que se podía deshacer. La tarjeta desaparece:
+  // el foco pasa al «Eliminar» de la siguiente (o de la anterior, o al título si no queda ninguna). No pasa a
+  // «Deshacer»: con el foco dentro del aviso la cuenta se pararía.
   const eliminar = (alerta) => {
     enviarYa(pendiente)
-    const enviar = () => enviarEliminacion(alerta.id)
-    pendiente.current = {
-      id: alerta.id,
-      enviar,
-      temporizador: setTimeout(() => {
-        pendiente.current = null
-        enviar()
-      }, PLAZO_DESHACER_MS),
-    }
-    setRecuperada(null)
+    pendiente.current = { id: alerta.id, enviar: () => enviarEliminacion(alerta) }
+    const posicion = alertas.findIndex((candidata) => candidata.id === alerta.id)
+    const vecina = alertas[posicion + 1] ?? alertas[posicion - 1]
+    if (vecina) setFocoEliminar({ id: vecina.id })
+    else titulo.current?.focus()
     setEliminadas((anteriores) => new Set(anteriores).add(alerta.id))
     ocultar(alerta.id)
-    setAviso({ intent: 'success', texto: ALERTA_ELIMINADA, deshacer: alerta.id })
+    setAviso(null)
+    setEliminando({ alerta, fase: 'deshacible' })
   }
 
   const deshacer = () => {
     const enCurso = pendiente.current
     if (!enCurso) return
     pendiente.current = null
-    clearTimeout(enCurso.temporizador)
     setEliminadas((anteriores) => sinElemento(anteriores, enCurso.id))
     mostrar(enCurso.id)
-    setAviso(null)
-    setRecuperada(enCurso.id)
+    setEliminando(null)
+    setFocoEliminar({ id: enCurso.id })
   }
 
   // Devuelve si se ha marcado, para que la alerta mueva el foco
   const marcarComoLeida = async (alerta) => {
     enviarYa(pendiente)
-    setRecuperada(null)
     setMarcando(alerta.id)
     setAviso(null)
     try {
@@ -560,19 +830,23 @@ export default function AlertsPage() {
           {sinLeer > 0 && <Text className={styles.unreadCount}>{textoSinLeer(sinLeer)}</Text>}
         </div>
       </div>
-      {/* Región viva siempre presente: así se anuncia el resultado de marcar una alerta como leída o eliminarla */}
+      {/* Región viva siempre presente: así se anuncia el resultado de marcar una alerta como leída o eliminarla. El
+          aviso de eliminar flota abajo a la derecha, pero se anuncia desde aquí. Mientras se puede deshacer, la cuenta
+          se para con el foco dentro, así que nunca caduca con el foco en «Deshacer» */}
       <div aria-live="polite">
         {aviso && (
           <MessageBar intent={aviso.intent}>
             <MessageBarBody>{aviso.texto}</MessageBarBody>
-            {aviso.deshacer && (
-              <MessageBarActions>
-                <Button ref={botonDeshacer} onClick={deshacer}>
-                  Deshacer
-                </Button>
-              </MessageBarActions>
-            )}
           </MessageBar>
+        )}
+        {eliminando && (
+          <AvisoEliminada
+            key={eliminando.alerta.id}
+            aviso={eliminando}
+            onDeshacer={deshacer}
+            onExpirar={() => enviarYa(pendiente)}
+            onCerrar={() => setEliminando(null)}
+          />
         )}
       </div>
       {failed && (
@@ -602,7 +876,7 @@ export default function AlertsPage() {
               <AlertItem
                 alerta={alerta}
                 marcando={marcando === alerta.id}
-                enfocarEliminar={recuperada === alerta.id}
+                focoEliminar={focoEliminar?.id === alerta.id ? focoEliminar : null}
                 onMarcarLeida={marcarComoLeida}
                 onEliminar={eliminar}
               />

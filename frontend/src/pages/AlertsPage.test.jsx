@@ -252,13 +252,17 @@ describe('AlertsPage · lectura de alertas', () => {
   })
 })
 
-// Eliminar alertas (AB#532), con «Deshacer» (decisión del equipo): la alerta desaparece al momento y el DELETE se envía
-// pasados 6 s, al eliminar otra o al salir de la página. Los temporizadores simulados también avanzan solos, para que
-// MSW y los findBy sigan funcionando; el plazo se adelanta a mano.
+// Eliminar alertas (AB#532), con «Deshacer» (decisión del equipo): la alerta desaparece al momento y un aviso flotante,
+// como la notificación al iniciar sesión, permite deshacerlo; el DELETE se envía pasados 6 s (la cuenta se para con el
+// ratón encima), al eliminar otra o al salir de la página. Eliminada, el aviso lo confirma y se va a los 2,5 s. Los
+// temporizadores simulados también avanzan solos, para que MSW y los findBy sigan funcionando; el plazo se adelanta a
+// mano.
 // PENDIENTE DE CONFIRMAR CON EL EQUIPO: casos HU532-CP07 a CP10, propuestos.
 const PLAZO_DESHACER_MS = 6000
+const PLAZO_CIERRE_MS = 2500
 const pasar = (ms) => act(() => vi.advanceTimersByTime(ms))
 const eliminarBoton = (nombre) => screen.getByRole('button', { name: `Eliminar la alerta de ${nombre}` })
+const avisoEliminada = () => screen.queryByRole('group', { name: 'Alerta eliminada' })
 
 describe('AlertsPage · eliminar alertas', () => {
   beforeEach(() => {
@@ -269,34 +273,43 @@ describe('AlertsPage · eliminar alertas', () => {
     vi.useRealTimers()
   })
 
-  it('HU532-CP07: cada alerta, leída o no, tiene su papelera para eliminarla', async () => {
+  it('HU532-CP07: cada alerta, leída o no, tiene su botón «Eliminar»', async () => {
     const { lista } = await abrirMisAlertasConEstado()
 
     const [nueva, leida] = within(lista).getAllByRole('listitem')
     expect(
       within(nueva).getByRole('button', { name: 'Eliminar la alerta de Auriculares inalámbricos' }),
-    ).toBeInTheDocument()
-    expect(within(leida).getByRole('button', { name: 'Eliminar la alerta de Ratón ergonómico' })).toBeInTheDocument()
+    ).toHaveTextContent('Eliminar')
+    expect(within(leida).getByRole('button', { name: 'Eliminar la alerta de Ratón ergonómico' })).toHaveTextContent(
+      'Eliminar',
+    )
   })
 
-  it('HU532-CP08: al eliminarla desaparece al momento con «Deshacer» enfocado y, pasado el plazo, se elimina en el servidor con un mensaje de éxito', async () => {
+  it('HU532-CP08: al eliminarla desaparece al momento, el foco pasa a la de al lado y un aviso permite deshacerlo; pasado el plazo se elimina en el servidor, el aviso lo confirma y se va', async () => {
     const user = userEvent.setup()
     const { estado, lista } = await abrirMisAlertasConEstado()
 
     await user.click(eliminarBoton('Ratón ergonómico'))
 
     expect(within(lista).getAllByRole('listitem')).toHaveLength(1)
-    expect(screen.queryByText('Ratón ergonómico')).not.toBeInTheDocument()
-    expect(screen.getByText('Alerta eliminada')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Deshacer' })).toHaveFocus()
+    expect(within(lista).queryByText('Ratón ergonómico')).not.toBeInTheDocument()
+    const aviso = avisoEliminada()
+    expect(aviso).toHaveTextContent('Alerta eliminada')
+    expect(aviso).toHaveTextContent('Ratón ergonómico')
+    expect(within(aviso).getByRole('button', { name: 'Deshacer' })).toBeInTheDocument()
+    expect(eliminarBoton('Auriculares inalámbricos')).toHaveFocus()
     expect(estado.eliminadas).toEqual([])
 
     await pasar(PLAZO_DESHACER_MS)
 
     await waitFor(() => expect(estado.eliminadas).toEqual(['a-1']))
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Deshacer' })).not.toBeInTheDocument())
-    expect(screen.getByText('Alerta eliminada')).toBeInTheDocument()
+    await waitFor(() => expect(within(aviso).queryByRole('button', { name: 'Deshacer' })).not.toBeInTheDocument())
+    expect(aviso).toHaveTextContent('Alerta eliminada')
     expect(within(lista).getAllByRole('listitem')).toHaveLength(1)
+
+    await pasar(PLAZO_CIERRE_MS)
+
+    await waitFor(() => expect(avisoEliminada()).not.toBeInTheDocument())
   })
 
   it('HU532-CP08: si era no leída, el contador de la página y la campanita se actualizan al momento', async () => {
@@ -315,20 +328,40 @@ describe('AlertsPage · eliminar alertas', () => {
     expect(campanita).not.toHaveAccessibleDescription(/sin leer/)
   })
 
-  it('HU532-CP09: «Deshacer» la devuelve a la lista sin eliminarla en el servidor y con el foco en su papelera', async () => {
+  it('HU532-CP09: «Deshacer» la devuelve a la lista sin eliminarla en el servidor y con el foco en su «Eliminar»', async () => {
     const user = userEvent.setup()
     const { estado, lista } = await abrirMisAlertasConEstado()
     const campanita = screen.getByRole('link', { name: 'Mis alertas' })
 
     await user.click(eliminarBoton('Auriculares inalámbricos'))
-    await user.click(screen.getByRole('button', { name: 'Deshacer' }))
+    await user.click(within(avisoEliminada()).getByRole('button', { name: 'Deshacer' }))
 
     expect(within(lista).getAllByRole('listitem')).toHaveLength(2)
-    expect(screen.queryByText('Alerta eliminada')).not.toBeInTheDocument()
+    expect(avisoEliminada()).not.toBeInTheDocument()
     await waitFor(() => expect(eliminarBoton('Auriculares inalámbricos')).toHaveFocus())
     await waitFor(() => expect(campanita).toHaveAccessibleDescription('Tienes 1 alerta sin leer'))
     await pasar(PLAZO_DESHACER_MS)
     expect(estado.eliminadas).toEqual([])
+  })
+
+  it('HU532-CP09: con el ratón encima del aviso la cuenta se para y, al quitarlo, termina de contar', async () => {
+    const user = userEvent.setup()
+    const { estado } = await abrirMisAlertasConEstado()
+
+    await user.click(eliminarBoton('Auriculares inalámbricos'))
+    const aviso = avisoEliminada()
+    await pasar(PLAZO_DESHACER_MS / 2)
+    await user.hover(aviso)
+    await pasar(PLAZO_DESHACER_MS * 2)
+
+    expect(estado.eliminadas).toEqual([])
+    expect(screen.getByTestId('tiempo-eliminar')).toBeInTheDocument()
+    expect(within(aviso).getByRole('button', { name: 'Deshacer' })).toBeInTheDocument()
+
+    await user.unhover(aviso)
+    await pasar(PLAZO_DESHACER_MS / 2 + 100)
+
+    await waitFor(() => expect(estado.eliminadas).toEqual(['a-2']))
   })
 
   it('HU532-CP09: eliminar otra alerta o salir de la página envía ya la eliminación pendiente', async () => {
