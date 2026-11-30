@@ -439,7 +439,10 @@ const rechazarCon = (status, code) => () => HttpResponse.json({ code }, { status
 const responderEstadoValoracion = (estado) =>
   server.use(http.get('/api/products/:id/valoraciones/estado', () => HttpResponse.json(estado)))
 
+// Desde 3d415f71 solo se valora un producto de un pedido entregado: el formulario se prueba con un cliente que lo
+// tiene entregado y aún no lo ha valorado, sin depender de los pedidos de ejemplo del mock.
 async function abrirFormulario() {
+  responderEstadoValoracion({ haComprado: true, haValorado: false, miValoracionId: null })
   await abrirDetalle()
   return screen.findByRole('form', { name: /valora este producto/i })
 }
@@ -508,7 +511,7 @@ describe('ProductDetailPage (HU13): valorar el producto', () => {
     await user.click(within(formulario).getByRole('radio', { name: '3 estrellas' }))
     await user.click(within(formulario).getByRole('button', { name: /enviar valoración/i }))
 
-    expect(await within(formulario).findByText(/solo puedes valorar productos que has comprado/i)).toBeInTheDocument()
+    expect(await within(formulario).findByText(/solo puedes valorar productos de pedidos entregados/i)).toBeInTheDocument()
     expect(screen.getByRole('form', { name: /valora este producto/i })).toBeInTheDocument()
   })
 
@@ -556,7 +559,7 @@ describe('ProductDetailPage (CLI-04): estado de compra y valoración', () => {
     responderEstadoValoracion({ haComprado: false, haValorado: false, miValoracionId: null })
     await abrirDetalle()
 
-    expect(await screen.findByText(/solo puedes valorar productos que has comprado/i)).toBeInTheDocument()
+    expect(await screen.findByText(/solo puedes valorar productos de pedidos entregados/i)).toBeInTheDocument()
     expect(screen.queryByRole('form', { name: /valora este producto/i })).not.toBeInTheDocument()
   })
 
