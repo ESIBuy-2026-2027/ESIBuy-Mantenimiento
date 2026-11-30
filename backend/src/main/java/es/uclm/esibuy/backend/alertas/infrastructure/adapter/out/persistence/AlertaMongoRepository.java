@@ -12,4 +12,8 @@ public interface AlertaMongoRepository extends MongoRepository<AlertaDocument, S
 
     // Por id y cliente a la vez: una alerta de otro cliente no se encuentra (AB#531)
     Optional<AlertaDocument> findByIdAndClienteId(String id, String clienteId);
+
+    // Borra por id y cliente en una sola consulta: una alerta de otro cliente no se borra (AB#532). Devuelve cuántas
+    // ha borrado (0 o 1)
+    long deleteByIdAndClienteId(String id, String clienteId);
 }

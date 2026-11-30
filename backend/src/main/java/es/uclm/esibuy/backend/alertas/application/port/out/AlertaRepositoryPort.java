@@ -19,4 +19,10 @@ public interface AlertaRepositoryPort {
 
     /** Guarda los cambios de una alerta ya existente (AB#531) y la devuelve como queda guardada. */
     Alerta guardar(Alerta alerta);
+
+    /**
+     * Elimina una alerta del cliente (AB#532), buscándola por id y cliente a la vez. Devuelve si se ha eliminado: falso
+     * si no existe o es de otro cliente.
+     */
+    boolean eliminarPorIdYCliente(String alertaId, String clienteId);
 }

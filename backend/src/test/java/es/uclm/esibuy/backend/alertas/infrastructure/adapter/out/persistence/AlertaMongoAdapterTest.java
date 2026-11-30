@@ -1,6 +1,7 @@
 package es.uclm.esibuy.backend.alertas.infrastructure.adapter.out.persistence;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -118,5 +119,23 @@ class AlertaMongoAdapterTest {
         assertEquals(true, documento.getBoolean("leida"));
         assertEquals(creadaEl, documento.get("createdAt"));
         assertEquals("Teclado", documento.getString("nombreProducto"));
+    }
+
+    // Eliminar (AB#532). PENDIENTE DE CONFIRMAR CON EL EQUIPO: caso HU532-CP03, propuesto.
+    @Test
+    @DisplayName("HU532-CP03: una alerta solo se elimina con su cliente; con otro cliente o un id que no existe no se borra nada")
+    void eliminaUnaAlertaSoloConSuCliente() {
+        adapter.guardarTodas(List.of(Alerta.disponibilidad("c-1", "p-1", "Teclado", "https://img.test/p.png", HOY),
+                Alerta.disponibilidad("c-1", "p-2", "Ratón", "https://img.test/r.png", AYER)));
+        String id = adapter.buscarPorCliente("c-1").get(0).getId();
+
+        assertFalse(adapter.eliminarPorIdYCliente(id, "c-2"));
+        assertFalse(adapter.eliminarPorIdYCliente("000000000000000000000000", "c-1"));
+        assertEquals(2, mongoTemplate.getCollection("alertas").countDocuments());
+
+        assertTrue(adapter.eliminarPorIdYCliente(id, "c-1"));
+        List<Alerta> quedan = adapter.buscarPorCliente("c-1");
+        assertEquals(1, quedan.size());
+        assertEquals("p-2", quedan.get(0).getProductoId());
     }
 }
