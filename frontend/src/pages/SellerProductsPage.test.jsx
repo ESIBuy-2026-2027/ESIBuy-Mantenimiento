@@ -511,17 +511,28 @@ describe('SellerProductsPage (HU33): ver la ficha desde el listado', () => {
   })
 })
 
-describe('SellerProductsPage (HU34): editar desde la ficha', () => {
-  it('HU34-CP17: desde la ficha, Editar abre el formulario de edición con los datos del producto', async () => {
+// Desde fa2e94fa la ficha es solo de consulta (decisión del equipo): editar, eliminar y activar o desactivar se hacen
+// desde la fila. Abre la ficha, comprueba que no ofrece ninguna de esas acciones y la cierra.
+async function consultarLaFichaSinAcciones(user, nombre) {
+  await user.click(screen.getByRole('button', { name: `Información de ${nombre}` }))
+  const ficha = await screen.findByRole('dialog', { name: /información del producto/i })
+  expect(await within(ficha).findByLabelText('Nombre')).toHaveValue(nombre)
+  // hidden: también lo que Fluent marca con aria-hidden mientras el diálogo termina de abrirse (como en el PR #217)
+  expect(within(ficha).queryByRole('link', { name: /editar/i, hidden: true })).not.toBeInTheDocument()
+  expect(within(ficha).queryByRole('button', { name: /eliminar|activar|desactivar/i, hidden: true })).not.toBeInTheDocument()
+  await user.click(within(ficha).getByRole('button', { name: 'Cerrar', hidden: true }))
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: /información del producto/i })).not.toBeInTheDocument())
+}
+
+describe('SellerProductsPage (HU34): editar tras consultar la ficha', () => {
+  it('HU34-CP17: la ficha no ofrece Editar: se edita desde la fila y abre el formulario con los datos del producto', async () => {
     const user = userEvent.setup()
     await abrirListado()
     await esperarFilas(10)
 
-    await user.click(screen.getByRole('button', { name: 'Información de Teclado mecánico' }))
-    const dialogo = await screen.findByRole('dialog', { name: /información del producto/i })
-    await within(dialogo).findByLabelText('Nombre')
-    // hidden: Fluent marca a veces el propio diálogo con aria-hidden mientras termina de abrirse (como en el PR #217)
-    await user.click(within(dialogo).getByRole('link', { name: 'Editar', hidden: true }))
+    await consultarLaFichaSinAcciones(user, 'Teclado mecánico')
+    // Al cerrarse la ficha, Fluent tarda un momento en quitar el aria-hidden del resto de la página
+    await user.click(await screen.findByRole('link', { name: 'Editar Teclado mecánico' }))
 
     expect(await screen.findByRole('heading', { level: 1, name: /editar producto/i })).toBeInTheDocument()
     expect(screen.getByTestId('ruta-actual')).toHaveTextContent(/^\/seller\/products\/p-2\/edit$/)
@@ -530,8 +541,8 @@ describe('SellerProductsPage (HU34): editar desde la ficha', () => {
   })
 })
 
-describe('SellerProductsPage (HU35): eliminar desde la ficha', () => {
-  it('HU35-CP14: desde la ficha, Eliminar pide confirmación y al confirmar borra el producto y avisa', async () => {
+describe('SellerProductsPage (HU35): eliminar tras consultar la ficha', () => {
+  it('HU35-CP14: la ficha no ofrece Eliminar: se elimina desde la fila, con confirmación, y se avisa', async () => {
     const user = userEvent.setup()
     const borrado = { id: null, llamadas: 0 }
     server.use(
@@ -544,10 +555,8 @@ describe('SellerProductsPage (HU35): eliminar desde la ficha', () => {
     await abrirListado()
     await esperarFilas(10)
 
-    await user.click(screen.getByRole('button', { name: 'Información de Teclado mecánico' }))
-    const ficha = await screen.findByRole('dialog', { name: /información del producto/i })
-    await within(ficha).findByLabelText('Nombre')
-    await user.click(await within(ficha).findByRole('button', { name: 'Eliminar' }))
+    await consultarLaFichaSinAcciones(user, 'Teclado mecánico')
+    await user.click(await screen.findByRole('button', { name: 'Eliminar Teclado mecánico' }))
 
     // Como en UserRowActions.test.jsx, la confirmación se busca por texto: mientras un diálogo se cierra y otro
     // se abre, Fluent marca partes de la página con aria-hidden y las búsquedas por rol fallan por tiempos.
@@ -637,20 +646,19 @@ describe('SellerProductsPage (HU16): activar y desactivar productos', () => {
     expect(within(fila).getByText('Disponible')).toBeInTheDocument()
   })
 
-  it('HU16-CP06: desde la ficha, Desactivar cierra la ficha, cambia el producto y avisa', async () => {
+  it('HU16-CP06: la ficha no ofrece Desactivar: se desactiva desde el estado de la fila y se avisa', async () => {
     const user = userEvent.setup()
     const cambios = capturarCambioDeDisponibilidad()
     await abrirListado()
     await esperarFilas(10)
 
-    await user.click(screen.getByRole('button', { name: 'Información de Teclado mecánico' }))
-    const ficha = await screen.findByRole('dialog', { name: /información del producto/i })
-    await within(ficha).findByLabelText('Nombre')
-    await user.click(within(ficha).getByRole('button', { name: 'Desactivar' }))
+    await consultarLaFichaSinAcciones(user, 'Teclado mecánico')
+    await user.click(
+      await screen.findByRole('button', { name: 'Disponible — Clic para ocultar a clientes: Teclado mecánico' }),
+    )
 
     expect(await screen.findByText('Producto desactivado.')).toBeInTheDocument()
     expect(cambios).toEqual([{ id: 'p-2', disponible: false }])
-    await waitFor(() => expect(screen.queryByText('Información del producto')).not.toBeInTheDocument())
     const fila = await filaDe('Teclado mecánico')
     await waitFor(() => expect(within(fila).getByText('No disponible')).toBeInTheDocument())
   })
