@@ -243,7 +243,7 @@ describe('AddPaymentMethodPanel (HU6): edición', () => {
 
 describe('AddPaymentMethodPanel (HU6): errores del backend', () => {
   it('HU6-CP33: un método rechazado por el backend muestra un aviso sin repetir los datos enviados', async () => {
-    // Formato correcto, pero el backend lo rechaza (no pasa Luhn o la tarjeta está caducada)
+    // Pasa la validación del formulario (formato y Luhn, desde f415d875), pero el backend la rechaza: está caducada
     server.use(
       http.post(URL_METODOS, () =>
         HttpResponse.json({ mensaje: 'El método de pago es inválido', code: 'VALIDATION_ERROR' }, { status: 400 }),
@@ -251,7 +251,7 @@ describe('AddPaymentMethodPanel (HU6): errores del backend', () => {
     )
     const usuario = userEvent.setup()
     const { onSaved } = abrirPanel()
-    await usuario.type(screen.getByLabelText(/número de tarjeta/i), '4111111111111112')
+    await usuario.type(screen.getByLabelText(/número de tarjeta/i), '4111111111111111')
     await usuario.type(screen.getByLabelText(/caducidad/i), '01/20')
     await usuario.type(screen.getByLabelText(/cvv/i), '987')
     await usuario.type(screen.getByLabelText(/titular/i), 'Juan Pérez')
@@ -263,7 +263,7 @@ describe('AddPaymentMethodPanel (HU6): errores del backend', () => {
     ).toBeInTheDocument()
     expect(onSaved).not.toHaveBeenCalled()
     // Ningún texto de la página repite el número ni el CVV (los campos los conservan para corregirlos)
-    expect(document.body.textContent).not.toContain('4111111111111112')
+    expect(document.body.textContent).not.toContain('4111111111111111')
     expect(document.body.textContent).not.toContain('987')
   })
 
