@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../mocks/server'
 import { abrirSesionPorApi } from '../../test/renderApp'
-import { renderWithProviders } from '../../test/utils'
+import { espiarFetch, renderWithProviders } from '../../test/utils'
 import UserStatusButton from './UserStatusButton'
 
 // Lucía Torres Vega es una clienta bloqueada y Carlos Moreno Gil un cliente activo del mock de usuarios.
@@ -50,6 +50,7 @@ describe('UserStatusButton: desbloquear (HU24)', () => {
   it('userStatusButton_desbloquear_pideConfirmacionSinDesbloquearTodavia', async () => {
     const user = userEvent.setup()
     const { onDone } = await renderBoton(BLOQUEADA, 'desbloquear')
+    const peticiones = espiarFetch()
 
     const confirmacion = await abrirConfirmacion(
       user,
@@ -59,11 +60,13 @@ describe('UserStatusButton: desbloquear (HU24)', () => {
 
     expect(confirmacion).toHaveTextContent('Desbloquear usuario')
     expect(onDone).not.toHaveBeenCalled()
+    expect(peticiones).not.toHaveBeenCalled()
   })
 
   it('userStatusButton_desbloquear_alCancelar_noCambiaNada', async () => {
     const user = userEvent.setup()
     const { onDone, onError } = await renderBoton(BLOQUEADA, 'desbloquear')
+    const peticiones = espiarFetch()
 
     const confirmacion = await abrirConfirmacion(user, 'Desbloquear a Lucía Torres Vega', /seguro que quieres desbloquear a lucía/i)
     await user.click(botonDe(confirmacion, 'Cancelar'))
@@ -71,6 +74,7 @@ describe('UserStatusButton: desbloquear (HU24)', () => {
     await waitFor(() => expect(screen.queryByText(/seguro que quieres desbloquear/i)).not.toBeInTheDocument(), ESPERA)
     expect(onDone).not.toHaveBeenCalled()
     expect(onError).not.toHaveBeenCalled()
+    expect(peticiones).not.toHaveBeenCalled()
   })
 
   it('userStatusButton_desbloquear_alConfirmar_enviaActivoYAvisaConElNombre', async () => {

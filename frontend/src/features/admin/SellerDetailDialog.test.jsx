@@ -1,10 +1,11 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { render, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { FluentProvider, webLightTheme } from '@fluentui/react-components'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../mocks/server'
 import { abrirSesionPorApi } from '../../test/renderApp'
+import { dialogoTitulado } from '../../test/utils'
 import SellerDetailDialog from './SellerDetailDialog'
 
 const VENDEDOR_CON_DATOS = 'u-2'
@@ -20,7 +21,7 @@ async function abrirDialogo(sellerId = VENDEDOR_CON_DATOS) {
       <SellerDetailDialog sellerId={sellerId} onClose={onClose} />
     </FluentProvider>,
   )
-  const dialogo = await screen.findByRole('dialog', { name: /información del vendedor/i })
+  const dialogo = await dialogoTitulado('Información del vendedor')
   return { dialogo, onClose }
 }
 

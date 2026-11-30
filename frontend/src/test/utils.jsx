@@ -1,4 +1,5 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { FluentProvider, webLightTheme } from '@fluentui/react-components'
 
@@ -10,6 +11,40 @@ export function renderWithProviders(ui, { route = '/' } = {}) {
       </MemoryRouter>
     </FluentProvider>
   )
+}
+
+// Espía las peticiones que salen desde este momento. La interfaz llama a fetch en el acto, así que «no se ha enviado
+// nada» se comprueba sin depender de lo que tarde en recibirlo el servidor simulado. setup.js lo restaura al acabar.
+export const espiarFetch = () => vi.spyOn(globalThis, 'fetch')
+
+// Espera a que respondan todas las peticiones espiadas (también las que salen al recibir otra) y a que la interfaz
+// pinte el resultado. Sirve para comprobar que algo sigue sin estar cuando ya ha llegado todo.
+export async function peticionesAtendidas(espia) {
+  await act(async () => {
+    let atendidas = -1
+    while (atendidas !== espia.mock.results.length) {
+      atendidas = espia.mock.results.length
+      await Promise.allSettled(espia.mock.results.map(({ value }) => value))
+      await new Promise((resolver) => setTimeout(resolver, 0))
+    }
+  })
+}
+
+// Retiene una respuesta del servidor simulado hasta que el test la suelta, para observar el estado intermedio (una
+// carga, un envío en curso) sin depender de cuánto tarde la máquina.
+export function retener() {
+  let soltar
+  const espera = new Promise((resolver) => {
+    soltar = resolver
+  })
+  return { espera, soltar }
+}
+
+// Localiza un diálogo abierto por su título. Buscarlo por rol y nombre accesible recorre toda la página y, con la
+// máquina cargada, tardaba más que la espera (además, Fluent lo marca un momento como oculto al abrirlo).
+export async function dialogoTitulado(titulo) {
+  const encabezado = await screen.findByText(titulo, { selector: 'h2' })
+  return encabezado.closest('[role="dialog"], [role="alertdialog"]')
 }
 
 // Elige una categoría en el desplegable (CategoryCombobox). Las opciones se abren en un portal,

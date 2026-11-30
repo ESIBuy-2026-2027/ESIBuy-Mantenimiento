@@ -42,7 +42,7 @@ describe('PremiumPaymentPage (HU45): paso a Premium del cliente Estándar', () =
       await esperarRuta('/premium')
       const confirmacion = await screen.findByText('¡Bienvenido a ESIBuy Premium! Ya disfrutas de sus ventajas.')
       expect(confirmacion.closest('[aria-live]')).toHaveAttribute('aria-live', 'polite')
-      expect(screen.getByText('MIEMBRO ESIBUY PREMIUM')).toBeInTheDocument()
+      expect(await screen.findByText('MIEMBRO ESIBUY PREMIUM')).toBeInTheDocument()
       expect(screen.queryByRole('link', { name: /hazte premium/i })).not.toBeInTheDocument()
       expect(peticiones).toEqual(['POST'])
     } finally {

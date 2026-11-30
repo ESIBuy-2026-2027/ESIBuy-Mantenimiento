@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import { renderHook, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../mocks/server'
 import { abrirSesionPorApi } from '../../test/renderApp'
+import { espiarFetch, peticionesAtendidas } from '../../test/utils'
 import { useLastActiveAdmin } from './useLastActiveAdmin'
 
 const ESPERA = { timeout: 3000 }
@@ -32,11 +33,14 @@ describe('useLastActiveAdmin (HU19, AB#250)', () => {
   it('useLastActiveAdmin_conVariosAdministradoresActivos_noHayUltimo', async () => {
     await abrirSesionPorApi('admin@esibuy.test')
     const peticiones = capturarPeticiones()
+    const enviadas = espiarFetch()
 
     const { result } = renderHook(() => useLastActiveAdmin())
 
-    await waitFor(() => expect(peticiones).toHaveLength(1), ESPERA)
-    await waitFor(() => expect(result.current.lastAdminId).toBeNull(), ESPERA)
+    // Con la respuesta ya procesada: antes de que llegue tampoco hay último
+    await peticionesAtendidas(enviadas)
+    expect(peticiones).toHaveLength(1)
+    expect(result.current.lastAdminId).toBeNull()
   })
 
   it('useLastActiveAdmin_conUnSoloAdministradorActivo_devuelveSuId', async () => {
@@ -54,12 +58,12 @@ describe('useLastActiveAdmin (HU19, AB#250)', () => {
   })
 
   it('useLastActiveAdmin_deshabilitado_noPideNadaYNoHayUltimo', async () => {
-    const peticiones = capturarPeticiones()
+    const enviadas = espiarFetch()
 
     const { result } = renderHook(() => useLastActiveAdmin(false))
+    await act(async () => {})
 
-    await new Promise((resolver) => setTimeout(resolver, 150))
-    expect(peticiones).toHaveLength(0)
+    expect(enviadas).not.toHaveBeenCalled()
     expect(result.current.lastAdminId).toBeNull()
   })
 

@@ -144,29 +144,38 @@ describe('PasswordField (HU2, R9): bloquearCopia', () => {
 })
 
 describe('PasswordRequirements', () => {
-  const iconos = (nombre) =>
-    within(screen.getByRole('list', { name: /requisitos de la contraseña/i })).queryAllByRole('img', { name: nombre })
+  const lista = () => within(screen.getByRole('list', { name: /requisitos de la contraseña/i }))
+  const cumplidos = () => lista().queryAllByRole('img', { name: 'Cumplido' })
+  const pendientes = () => lista().queryAllByText('Pendiente')
 
   it('passwordRequirements_sinPassword_muestraLosCincoRequisitosPendientes', () => {
     renderConTema(<PasswordRequirements password="" />)
 
     expect(screen.getAllByRole('listitem')).toHaveLength(5)
-    expect(iconos(/pendiente/i)).toHaveLength(5)
-    expect(iconos(/cumplido/i)).toHaveLength(0)
+    expect(pendientes()).toHaveLength(5)
+    expect(cumplidos()).toHaveLength(0)
   })
 
   it('passwordRequirements_conPasswordQueLosCumpleTodos_losMarcaTodosComoCumplidos', () => {
     renderConTema(<PasswordRequirements password="Password123!" />)
 
-    expect(iconos(/cumplido/i)).toHaveLength(5)
+    expect(cumplidos()).toHaveLength(5)
+    expect(pendientes()).toHaveLength(0)
   })
 
   it('passwordRequirements_conPasswordParcial_soloMarcaLosQueCumple', () => {
     renderConTema(<PasswordRequirements password="abcdefgh" />)
 
-    const requisito = (texto) => screen.getByText(texto).closest('li')
-    expect(within(requisito('Al menos 8 caracteres')).getByRole('img', { name: /cumplido/i })).toBeInTheDocument()
-    expect(within(requisito('Una minúscula')).getByRole('img', { name: /cumplido/i })).toBeInTheDocument()
-    expect(within(requisito('Una mayúscula')).getByRole('img', { name: /pendiente/i })).toBeInTheDocument()
+    const requisito = (texto) => within(screen.getByText(texto).closest('li'))
+    for (const texto of ['Al menos 8 caracteres', 'Una minúscula']) {
+      expect(requisito(texto).getByRole('img', { name: 'Cumplido' })).toBeInTheDocument()
+      expect(requisito(texto).queryByText('Pendiente')).not.toBeInTheDocument()
+    }
+    for (const texto of ['Una mayúscula', 'Un número', 'Un símbolo']) {
+      expect(requisito(texto).getByText('Pendiente')).toBeInTheDocument()
+      expect(requisito(texto).queryByRole('img', { name: 'Cumplido' })).not.toBeInTheDocument()
+    }
+    expect(cumplidos()).toHaveLength(2)
+    expect(pendientes()).toHaveLength(3)
   })
 })

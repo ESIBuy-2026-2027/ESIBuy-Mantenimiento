@@ -256,10 +256,16 @@ describe('FavoritesPage (HU14): quitar de favoritos', () => {
 describe('FavoritesPage (AB#528): categorías favoritas', () => {
   const URL_FAVORITAS = '/api/customer/preferences'
   const conFavoritas = (...categorias) => server.use(http.get(URL_FAVORITAS, () => HttpResponse.json({ categorias })))
+  const filasDeCategorias = () =>
+    within(screen.getByRole('list', { name: 'Tus categorías favoritas' })).getAllByRole('listitem')
+  // El nombre de cada fila se lee del nombre accesible de su botón para quitarla
   const categorias = () =>
-    within(screen.getByRole('list', { name: 'Tus categorías favoritas' }))
-      .getAllByRole('listitem')
-      .map((fila) => fila.textContent)
+    filasDeCategorias().map((fila) =>
+      within(fila)
+        .getByRole('button', { name: /de tus categorías favoritas$/ })
+        .getAttribute('aria-label')
+        .replace(/^Quitar (.+) de tus categorías favoritas$/, '$1'),
+    )
 
   async function abrirCategorias(user) {
     await abrirMisFavoritos()
@@ -283,7 +289,11 @@ describe('FavoritesPage (AB#528): categorías favoritas', () => {
 
     expect(await screen.findByRole('list', { name: 'Tus categorías favoritas' })).toBeInTheDocument()
     expect(categorias()).toEqual(['Hogar', 'Tecnología'])
-    expect(screen.getByText('Hogar (Muebles, decoración y menaje.)')).toBeInTheDocument()
+    const [hogar, tecnologia] = filasDeCategorias()
+    expect(within(hogar).getByText('Hogar')).toBeInTheDocument()
+    expect(within(hogar).getByText('Muebles, decoración y menaje.')).toBeInTheDocument()
+    expect(within(tecnologia).getByText('Tecnología')).toBeInTheDocument()
+    expect(within(tecnologia).getByText('Ordenadores, móviles y accesorios.')).toBeInTheDocument()
     expect(screen.queryByRole('list', { name: 'Tus favoritos' })).not.toBeInTheDocument()
   })
 
@@ -292,9 +302,11 @@ describe('FavoritesPage (AB#528): categorías favoritas', () => {
     conFavoritas('cat-2')
     await abrirCategorias(user)
 
-    await user.click(await screen.findByRole('link', { name: 'Hogar' }))
+    await user.click(await screen.findByRole('link', { name: 'Ver productos' }))
 
-    expect(screen.getByTestId('ruta-actual')).toHaveTextContent('/products?category=cat-2')
+    await esperarRuta('/products')
+    // La categoría viaja en la dirección y el catálogo la muestra elegida en su filtro
+    await waitFor(() => expect(screen.getByRole('combobox', { name: /categoría/i })).toHaveValue('Hogar'))
   })
 
   it('HU528-CP24: se puede volver a la pestaña Productos', async () => {

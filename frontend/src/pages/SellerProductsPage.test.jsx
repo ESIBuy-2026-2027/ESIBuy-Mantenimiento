@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { server } from '../mocks/server'
 import { abrirSesionPorApi, renderApp } from '../test/renderApp'
-import { elegirCategoria } from '../test/utils'
+import { elegirCategoria, retener } from '../test/utils'
 
 const VENDEDOR = 'vendedor@esibuy.test'
 const VENDEDOR_SIN_PRODUCTOS = 'vendedor-vacio@esibuy.test'
@@ -165,10 +165,18 @@ describe('SellerProductsPage (HU32): estados', () => {
   })
 
   it('sellerProductsPage_mientrasCarga_indicaQueEstaCargando', async () => {
+    // Retiene la respuesta y después deja que conteste el mock de siempre
+    const carga = retener()
+    server.use(
+      http.get('/api/seller/products', async () => {
+        await carga.espera
+      }),
+    )
     await abrirSesionPorApi(VENDEDOR)
     renderApp('/seller/products')
 
     expect(await screen.findByText(/cargando tus productos/i)).toBeInTheDocument()
+    carga.soltar()
     await esperarFilas(10)
     expect(screen.queryByText(/cargando tus productos/i)).not.toBeInTheDocument()
   })
@@ -204,13 +212,22 @@ describe('SellerProductsPage (HU32): filtros', () => {
     await waitFor(() => expect(filasDeDatos()).toHaveLength(3))
     expect(screen.getByText('Set de cuchillos de cocina')).toBeInTheDocument()
     expect(screen.queryByText('Auriculares inalámbricos')).not.toBeInTheDocument()
+
+    await user.selectOptions(screen.getByLabelText('Estado'), 'Visible')
+
+    expect(await screen.findByText(/mostrando 1–10 de 20/i)).toBeInTheDocument()
+    expect(screen.getByText('Auriculares inalámbricos')).toBeInTheDocument()
+    expect(screen.queryByText('Webcam Full HD')).not.toBeInTheDocument()
   })
 
   it('sellerProductsPage_ordenaPorPrecioYStockAscendenteYDescendente', async () => {
     const user = userEvent.setup()
     await abrirListado()
 
-    await user.selectOptions(await screen.findByLabelText('Ordenar por'), 'price-desc')
+    await user.selectOptions(await screen.findByLabelText('Ordenar por'), 'price-asc')
+    await waitFor(() => expect(within(filasDeDatos()[0]).getByText('Memoria USB 128 GB')).toBeInTheDocument())
+
+    await user.selectOptions(screen.getByLabelText('Ordenar por'), 'price-desc')
     await waitFor(() => expect(within(filasDeDatos()[0]).getByText('Monitor 27 pulgadas')).toBeInTheDocument())
 
     await user.selectOptions(screen.getByLabelText('Ordenar por'), 'stock-asc')

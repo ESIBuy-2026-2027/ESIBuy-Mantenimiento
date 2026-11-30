@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { ROLES } from '../../auth/roles'
 import { server } from '../../mocks/server'
-import { renderWithProviders } from '../../test/utils'
+import { espiarFetch, renderWithProviders } from '../../test/utils'
 import EditableProfile from './EditableProfile'
 
 const VENDEDOR = {
@@ -64,11 +64,12 @@ describe('EditableProfile (HU22)', () => {
 
   // Las categorías solo hacen falta para elegir la principal de un vendedor: el rol de una cuenta no cambia.
   it.each([ROLES.CLIENTE, ROLES.ADMIN])('editableProfile_de_%s_muestraElFormularioSinCargarLasCategorias', (rol) => {
-    server.use(http.get('/api/categorias', () => new HttpResponse(null, { status: 500 })))
+    const peticiones = espiarFetch()
     renderizar({ rol, usuario: { id: 'u-1', nombre: 'Ada', apellidos: 'Admin', estado: 'ACTIVO' } })
 
     expect(screen.getByLabelText(/^nombre/i)).toHaveValue('Ada')
     expect(screen.queryByText(/no se han podido cargar las categorías/i)).not.toBeInTheDocument()
     expect(screen.queryByText(/cargando el formulario/i)).not.toBeInTheDocument()
+    expect(peticiones).not.toHaveBeenCalled()
   })
 })

@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../mocks/server'
 import { abrirSesionPorApi } from '../../test/renderApp'
-import { elegirCategoria, renderWithProviders } from '../../test/utils'
+import { elegirCategoria, espiarFetch, peticionesAtendidas, renderWithProviders } from '../../test/utils'
 import UserEditDialog from './UserEditDialog'
 
 // Del mock de usuarios: Carlos Moreno Gil (usr-3) es un cliente activo, Diego Delgado Iglesias (usr-11) un
@@ -125,12 +125,15 @@ describe('UserEditDialog (HU22): guardar', () => {
 
   it('userEditDialog_tras_guardar_avisaUnaSolaVez', async () => {
     const { dialogo, user, onSaved } = await abrirEdicion(CARLOS)
+    const peticiones = espiarFetch()
 
     await user.clear(within(dialogo).getByLabelText(/^nombre/i))
     await user.type(within(dialogo).getByLabelText(/^nombre/i), 'Carla')
     await guardar(user, dialogo)
 
-    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1), ESPERA)
+    await waitFor(() => expect(onSaved).toHaveBeenCalled(), ESPERA)
+    await peticionesAtendidas(peticiones)
+    expect(onSaved).toHaveBeenCalledTimes(1)
   })
 
   it('userEditDialog_alCambiarElTipoDeCliente_loEnvia', async () => {
@@ -325,11 +328,14 @@ describe('UserEditDialog (HU22): vendedor', () => {
 
   it('userEditDialog_deUnVendedor_tras_guardar_avisaUnaSolaVez', async () => {
     const { dialogo, user, onSaved } = await abrirEdicionDeVendedor()
+    const peticiones = espiarFetch()
 
     await escribir(user, dialogo, /^nombre comercial/i, 'TecnoVera Plus')
     await guardar(user, dialogo)
 
-    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1), ESPERA)
+    await waitFor(() => expect(onSaved).toHaveBeenCalled(), ESPERA)
+    await peticionesAtendidas(peticiones)
+    expect(onSaved).toHaveBeenCalledTimes(1)
   })
 
   it('userEditDialog_deUnVendedor_alCambiarLaCategoriaPrincipal_laEnvia', async () => {

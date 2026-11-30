@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../mocks/server'
 import { abrirSesionPorApi } from '../../test/renderApp'
-import { renderWithProviders } from '../../test/utils'
+import { espiarFetch, renderWithProviders } from '../../test/utils'
 import UserDetailDialog from './UserDetailDialog'
 
 // Del mock de usuarios: Lucía Torres Vega (usr-4) es clienta bloqueada, Carlos Moreno Gil (usr-3) cliente
@@ -209,6 +209,7 @@ describe('UserDetailDialog (HU37): eliminar desde la ficha', () => {
     const props = eliminables()
     const { dialogo, onClose } = await abrirFicha(ANA, props)
     const confirmacion = await pedirConfirmacion(user, dialogo, 'Ana López García')
+    const peticiones = espiarFetch()
 
     await user.click(within(confirmacion).getByText('Cancelar', { selector: 'button' }))
 
@@ -216,6 +217,7 @@ describe('UserDetailDialog (HU37): eliminar desde la ficha', () => {
     expect(props.onResult).not.toHaveBeenCalled()
     expect(props.onChanged).not.toHaveBeenCalled()
     expect(onClose).not.toHaveBeenCalled()
+    expect(peticiones).not.toHaveBeenCalled()
     expect(screen.getByRole('dialog', { name: /información del usuario/i })).toBeInTheDocument()
   })
 

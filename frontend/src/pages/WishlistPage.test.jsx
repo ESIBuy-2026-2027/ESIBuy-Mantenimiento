@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { delay, http, HttpResponse } from 'msw'
+import { http, HttpResponse } from 'msw'
 import { addItemToWishlist, addWishlistItem, createWishlist } from '../api/wishlist'
 import { server } from '../mocks/server'
 import { abrirSesionPorApi, renderApp } from '../test/renderApp'
+import { dialogoTitulado, retener } from '../test/utils'
 
 const URL_LISTAS = '/api/customer/wishlists'
 
@@ -101,16 +102,16 @@ describe('WishlistPage (PBI 534): crear, consultar, editar y eliminar listas', (
     await abrirListas(null)
 
     await user.click(screen.getAllByRole('button', { name: /nueva lista/i })[0])
-    const dialogo = screen.getByRole('dialog', { name: 'Nueva lista de deseos' })
+    const dialogo = await dialogoTitulado('Nueva lista de deseos')
     await user.type(within(dialogo).getByLabelText(/nombre de la lista/i), 'Regalos')
-    await user.click(within(dialogo).getByRole('button', { name: 'Crear lista' }))
+    await user.click(within(dialogo).getByRole('button', { name: 'Crear lista', hidden: true }))
 
     expect(await screen.findByRole('heading', { level: 2, name: 'Regalos' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /nueva lista/i }))
-    const dialogo2 = screen.getByRole('dialog', { name: 'Nueva lista de deseos' })
+    const dialogo2 = await dialogoTitulado('Nueva lista de deseos')
     await user.type(within(dialogo2).getByLabelText(/nombre de la lista/i), 'Oficina')
-    await user.click(within(dialogo2).getByRole('button', { name: 'Crear lista' }))
+    await user.click(within(dialogo2).getByRole('button', { name: 'Crear lista', hidden: true }))
 
     expect(await screen.findByRole('heading', { level: 2, name: 'Oficina' })).toBeInTheDocument()
   })
@@ -130,15 +131,17 @@ describe('WishlistPage (PBI 534): crear, consultar, editar y eliminar listas', (
     await user.type(inputCantidad, '2')
     await waitFor(() => expect(screen.getByText(/107,82/)).toBeInTheDocument())
 
-    await user.clear(inputCantidad)
-    await user.type(inputCantidad, '999')
-    expect(Number(inputCantidad.value)).toBeLessThanOrEqual(34)
+    await waitFor(() => expect(inputCantidad).toBeEnabled())
+    // De una vez: tecleando cifra a cifra, el campo se deshabilita mientras guarda y se pierden pulsaciones
+    fireEvent.change(inputCantidad, { target: { value: '999' } })
+    await waitFor(() => expect(inputCantidad).toHaveValue(34))
+    expect(await screen.findByText(/1832,94/)).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Añadir al carrito' }))
     expect(await screen.findByRole('button', { name: 'Añadido' })).toBeInTheDocument()
 
     await user.click(await screen.findByRole('button', { name: 'Editar «Inicial»' }))
-    const dialogo = await screen.findByRole('dialog', { name: 'Editar lista' })
+    const dialogo = await dialogoTitulado('Editar lista')
     expect(within(dialogo).queryByRole('list', { name: 'Productos de la lista' })).not.toBeInTheDocument()
 
     const inputNombre = within(dialogo).getByLabelText(/nombre de la lista/i)
@@ -147,6 +150,11 @@ describe('WishlistPage (PBI 534): crear, consultar, editar y eliminar listas', (
     await user.click(within(dialogo).getByRole('button', { name: 'Guardar nombre' }))
 
     expect(await screen.findByRole('heading', { level: 2, name: 'Renombrada' })).toBeInTheDocument()
+
+    await user.click(await screen.findByRole('button', { name: 'Quitar Auriculares inalámbricos de la lista' }))
+
+    expect(await screen.findByText('Auriculares inalámbricos se ha quitado de la lista.')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Cantidad de Auriculares inalámbricos')).not.toBeInTheDocument()
   })
 
   it('PBI534-CP09: si se eliminan todas las listas vuelve a existir la lista por defecto', async () => {
@@ -155,8 +163,9 @@ describe('WishlistPage (PBI 534): crear, consultar, editar y eliminar listas', (
     await screen.findByRole('heading', { level: 2, name: 'Mi lista de deseos' })
 
     await user.click(screen.getByRole('button', { name: 'Eliminar «Mi lista de deseos»' }))
-    const confirmacion = screen.getByRole('alertdialog', { name: 'Eliminar lista' })
-    await user.click(within(confirmacion).getByRole('button', { name: 'Sí, eliminar' }))
+    // Por su título: justo tras abrirse, Fluent puede tener la confirmación marcada como oculta
+    const confirmacion = await dialogoTitulado('Eliminar lista')
+    await user.click(within(confirmacion).getByRole('button', { name: 'Sí, eliminar', hidden: true }))
 
     expect(await screen.findByText('Lista «Mi lista de deseos» eliminada.')).toBeInTheDocument()
     expect(await screen.findByRole('heading', { level: 2, name: 'Mi lista de deseos' })).toBeInTheDocument()
@@ -216,16 +225,19 @@ describe('WishlistPage (PBI 534): crear, consultar, editar y eliminar listas', (
 
   it('HU14-CP33: muestra indicador de carga y error con reintento', async () => {
     const user = userEvent.setup()
+    const carga = retener()
     server.use(
       http.get(URL_LISTAS, async () => {
-        await delay(100)
+        await carga.espera
         return HttpResponse.json([])
       }),
     )
     await abrirSesionPorApi('cliente@esibuy.test')
     renderApp('/wishlist')
     expect(await screen.findByText('Cargando tus listas de deseos…')).toBeInTheDocument()
+    carga.soltar()
     await screen.findByText('Aún no tienes listas de deseos')
+    cleanup()
 
     server.use(http.get(URL_LISTAS, () => new HttpResponse(null, { status: 500 }), { once: true }))
     renderApp('/wishlist')

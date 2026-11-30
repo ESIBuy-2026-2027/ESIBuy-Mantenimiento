@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { server } from '../mocks/server'
 import { abrirSesionPorApi, renderApp } from '../test/renderApp'
-import { elegirCategoria } from '../test/utils'
+import { elegirCategoria, retener } from '../test/utils'
 
 const VENDEDOR = 'vendedor@esibuy.test'
 const RUTA_NUEVO = '/seller/products/new'
@@ -73,11 +73,11 @@ describe('SellerProductFormPage (HU31): alta, campos', () => {
     expect(screen.queryByText(/no se acumulan/i)).not.toBeInTheDocument()
   })
 
-  it('sellerProductFormPage_muestraAmbosCamposDeDescuentoEnLaMismaFilaYSonOpcionales', async () => {
+  it('sellerProductFormPage_muestraAmbosCamposDeDescuentoYSonOpcionales', async () => {
     await abrirFormulario()
 
-    expect(screen.getByLabelText(/^descuento general \(%\)/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/^descuento adicional premium \(%\)/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/^descuento general \(%\)/i)).not.toBeRequired()
+    expect(screen.getByLabelText(/^descuento adicional premium \(%\)/i)).not.toBeRequired()
     expect(screen.getByText(/si dejas un campo vacío, ese descuento no se aplicará/i)).toBeInTheDocument()
   })
 
@@ -314,15 +314,26 @@ describe('SellerProductFormPage (HU31): alta, guardado', () => {
 
   it('sellerProductFormPage_mientrasGuarda_deshabilitaElBotonParaNoDuplicar', async () => {
     const user = userEvent.setup()
-    const envio = capturarEnvio('post', '/api/seller/products', () => HttpResponse.json({ id: 'p-nuevo' }, { status: 201 }))
+    const envio = retener()
+    let llamadas = 0
+    server.use(
+      http.post('/api/seller/products', async () => {
+        llamadas += 1
+        await envio.espera
+        return HttpResponse.json({ id: 'p-nuevo' }, { status: 201 })
+      }),
+    )
     await abrirFormulario()
 
     await rellenarFormularioValido(user)
     const guardar = screen.getByRole('button', { name: /^guardar$/i })
-    await user.dblClick(guardar)
+    await user.click(guardar)
+    await waitFor(() => expect(guardar).toBeDisabled())
+    await user.click(guardar)
+    envio.soltar()
 
     await esperarRuta('/seller/products')
-    expect(envio.llamadas).toBe(1)
+    expect(llamadas).toBe(1)
   })
 })
 

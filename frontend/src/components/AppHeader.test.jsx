@@ -8,6 +8,7 @@ import AuthProvider from '../auth/AuthProvider'
 import { server } from '../mocks/server'
 import LoginPage from '../pages/LoginPage'
 import { abrirSesionPorApi, renderApp } from '../test/renderApp'
+import { espiarFetch, peticionesAtendidas } from '../test/utils'
 import LocationProbe from '../test/LocationProbe'
 import AppHeader from './AppHeader'
 
@@ -82,25 +83,38 @@ describe('AppHeader', () => {
     expect(screen.queryByRole('button', { name: /cerrar sesión/i })).not.toBeInTheDocument()
   })
 
-  it('appHeader_mientrasComprueba_laSesionNoMuestraNingunBoton', () => {
-    renderCabeceraDeInvitado()
+  it('appHeader_mientrasComprueba_laSesionNoMuestraNingunBoton', async () => {
+    const { unmount } = renderCabeceraDeInvitado()
 
     expect(screen.queryByRole('link', { name: /iniciar sesión/i })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /cerrar sesión/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /registrarse/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    // La comprobación termina dentro del test, para que no siga en marcha después
+    expect(await screen.findByRole('link', { name: /iniciar sesión/i })).toBeInTheDocument()
+    unmount()
+
+    // Si se abandona la página antes de la respuesta, sin sesión o con ella, no se pinta nada después
+    for (const email of [null, 'cliente@esibuy.test']) {
+      if (email) await abrirSesionPorApi(email)
+      const peticiones = espiarFetch()
+      renderCabeceraDeInvitado().unmount()
+      await peticionesAtendidas(peticiones)
+      expect(screen.queryByRole('banner')).not.toBeInTheDocument()
+    }
   })
 
   it('appHeader_enlacesDeInvitado_recibenFocoConTeclado', async () => {
+    const user = userEvent.setup()
     renderCabeceraDeInvitado()
     const loginLink = await screen.findByRole('link', { name: /iniciar sesión/i })
     const registerLink = screen.getByRole('link', { name: /registrarse/i })
 
-    loginLink.focus()
+    await user.tab()
+    expect(screen.getByRole('link', { name: 'ESIBuy' })).toHaveFocus()
+    await user.tab()
     expect(loginLink).toHaveFocus()
-    expect(loginLink).not.toHaveAttribute('tabindex', '-1')
-
-    registerLink.focus()
+    await user.tab()
     expect(registerLink).toHaveFocus()
-    expect(registerLink).not.toHaveAttribute('tabindex', '-1')
   })
 
   it('appHeader_alHacerClicEnIniciarSesion_navegaAlLogin', async () => {
@@ -189,23 +203,29 @@ describe('AppHeader', () => {
 
   it('appHeader_clienteEstandar_noMuestraLaCoronaPremium', async () => {
     await abrirSesionPorApi('nuevo@esibuy.test')
+    const peticiones = espiarFetch()
     renderApp('/products')
 
     const perfil = await screen.findByRole('button', { name: 'Mi perfil' })
-    await waitFor(() => expect(within(perfil).queryByTestId('premium-crown')).not.toBeInTheDocument())
+    // Con el perfil ya cargado: antes de que llegue tampoco hay corona
+    await peticionesAtendidas(peticiones)
+    expect(within(perfil).queryByTestId('premium-crown')).not.toBeInTheDocument()
+    expect(within(perfil).getByTestId('standard-person-icon')).toBeInTheDocument()
   })
 
-  it('appHeader_conSesionDeCliente_dejaFavoritosEnCabeceraYElRestoEnElMenuDePerfil', async () => {
+  it('appHeader_conSesionDeCliente_dejaCarritoYAlertasEnCabeceraYSusAccesosEnElMenuDePerfil', async () => {
     const user = userEvent.setup()
     await abrirSesionPorApi('cliente@esibuy.test')
     renderApp('/products')
 
     const nav = await screen.findByRole('navigation', { name: 'Cuenta' })
-    expect(within(nav).getByRole('link', { name: 'Favoritos' })).toHaveAttribute('title', 'Favoritos')
+    expect(await within(nav).findByRole('button', { name: 'Mis alertas' })).toBeInTheDocument()
+    expect(within(nav).queryByRole('link', { name: 'Favoritos' })).not.toBeInTheDocument()
+    expect(within(nav).queryByRole('link', { name: 'Listas de deseos' })).not.toBeInTheDocument()
     await user.click(within(nav).getByRole('button', { name: 'Mi perfil' }))
 
     const menu = within(await screen.findByRole('menu'))
-    const accesos = ['Mis pedidos', 'Incidencias', 'Mi perfil']
+    const accesos = ['Favoritos', 'Listas de deseos', 'Mis pedidos', 'Incidencias', 'Mi perfil']
     for (const nombre of accesos) {
       expect(menu.getByRole('menuitem', { name: nombre })).toBeInTheDocument()
     }
@@ -214,7 +234,6 @@ describe('AppHeader', () => {
     }
     expect(within(nav).getByRole('button', { name: 'Carrito, vacío' })).toBeInTheDocument()
     expect(menu.getByRole('menuitem', { name: 'Cerrar sesión' })).toBeInTheDocument()
-    expect(menu.queryByRole('menuitem', { name: 'Favoritos' })).not.toBeInTheDocument()
     expect(within(nav).queryByRole('button', { name: 'Cerrar sesión' })).not.toBeInTheDocument()
   })
 
@@ -359,7 +378,8 @@ describe('AppHeader: Mis favoritos (HU14)', () => {
     await abrirSesionPorApi('cliente@esibuy.test')
     renderApp('/products')
 
-    await user.click(await screen.findByRole('link', { name: 'Favoritos' }))
+    await user.click(await screen.findByRole('button', { name: 'Mi perfil' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Favoritos' }))
 
     await waitFor(() => expect(screen.getByTestId('ruta-actual')).toHaveTextContent(new RegExp('^/favorites$')))
   })
@@ -369,7 +389,8 @@ describe('AppHeader: Mis favoritos (HU14)', () => {
     await abrirSesionPorApi('cliente@esibuy.test')
     renderApp('/products')
 
-    await user.click(await screen.findByRole('link', { name: 'Listas de deseos' }))
+    await user.click(await screen.findByRole('button', { name: 'Mi perfil' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Listas de deseos' }))
 
     await waitFor(() => expect(screen.getByTestId('ruta-actual')).toHaveTextContent(new RegExp('^/wishlist$')))
   })
@@ -587,10 +608,13 @@ describe('AppHeader (HU45): acceso a ESIBuy Premium', () => {
   it('HU531-CP11: sin alertas sin leer, la campanita no lleva número ni descripción', async () => {
     server.use(http.get('/api/customer/alerts', () => HttpResponse.json({ mensaje: 'No tienes alertas', alertas: [] })))
     await abrirSesionPorApi('cliente@esibuy.test')
+    const peticiones = espiarFetch()
     renderApp('/products')
 
     const campanita = await screen.findByRole('button', { name: 'Mis alertas' })
-    await waitFor(() => expect(within(campanita).queryByTestId('contador-alertas')).not.toBeInTheDocument())
+    // Con las alertas ya cargadas: antes de que lleguen tampoco hay número
+    await peticionesAtendidas(peticiones)
+    expect(within(campanita).queryByTestId('contador-alertas')).not.toBeInTheDocument()
     expect(campanita).not.toHaveAccessibleDescription(/sin leer/)
   })
 

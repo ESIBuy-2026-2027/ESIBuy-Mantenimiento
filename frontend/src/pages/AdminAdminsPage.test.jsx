@@ -29,17 +29,19 @@ describe('AdminAdminsPage (HU21)', () => {
   })
 
   it('adminAdminsPage_pideAlBackendSoloElRolAdministrador', async () => {
-    let rolPedido = null
+    const roles = []
     server.use(
       http.get('/api/admin/usuarios', ({ request }) => {
-        rolPedido = new URL(request.url).searchParams.get('role')
+        roles.push(new URL(request.url).searchParams.get('role'))
         return HttpResponse.json({ items: [], page: 1, size: 10, totalItems: 0, totalPages: 0 })
       }),
     )
 
     await abrirListado()
 
-    await waitFor(() => expect(rolPedido).toBe('ADMINISTRADOR'))
+    // La página pide el listado y, aparte, cuántos administradores activos hay: ninguna de las dos pide otro rol
+    await waitFor(() => expect(roles.length).toBeGreaterThanOrEqual(2))
+    expect(new Set(roles)).toEqual(new Set(['ADMINISTRADOR']))
   })
 
   it('adminAdminsPage_alPulsarCrearAdministrador_abreElFormularioDeAlta', async () => {

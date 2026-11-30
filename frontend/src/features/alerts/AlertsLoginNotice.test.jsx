@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../mocks/server'
 import { abrirSesionPorApi, renderApp } from '../../test/renderApp'
+import { espiarFetch, peticionesAtendidas } from '../../test/utils'
 
 // Aviso de alertas sin leer justo al iniciar sesión (AB#529): el login lleva al cliente a su inicio con
 // `state.trasIniciarSesion`, y ahí se avisa si tiene alertas sin leer, con un enlace a «Mis alertas».
@@ -31,13 +32,15 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+// La notificación son dos cosas: el texto que se anuncia (oculto a la vista) y, junto a él, la tarjeta visible. Se
+// devuelve el contenedor de ambos.
 async function abrirNotificacion() {
   await abrirSesionPorApi('cliente@esibuy.test')
   renderApp(TRAS_INICIAR_SESION)
-  const notificacion = await screen.findByRole('status', { name: 'Notificación de alertas' })
+  const anuncio = await screen.findByRole('status', { name: 'Notificación de alertas' })
   // Ya está pintada; esto deja correr los efectos pendientes, entre ellos el que arranca la cuenta de los 8 s
   await act(async () => {})
-  return notificacion
+  return anuncio.parentElement
 }
 
 describe('AlertsLoginNotice', () => {
@@ -45,8 +48,11 @@ describe('AlertsLoginNotice', () => {
     const user = userEvent.setup()
     const notificacion = await abrirNotificacion()
 
-    expect(notificacion).toHaveTextContent(AVISO)
-    expect(notificacion).toHaveTextContent('Tienes 1 alerta sin leer')
+    expect(within(notificacion).getByRole('status', { name: 'Notificación de alertas' })).toHaveTextContent(
+      `Notificación de alertas: ¡Bajada de precio! Teclado mecánico. ${AVISO}`,
+    )
+    expect(within(notificacion).getByText(AVISO)).toBeInTheDocument()
+    expect(within(notificacion).getByText('Tienes 1 alerta sin leer')).toBeInTheDocument()
     await user.click(within(notificacion).getByRole('link', { name: 'Ver alertas' }))
 
     await waitFor(() => expect(screen.getByTestId('ruta-actual')).toHaveTextContent(/^\/alerts$/))
@@ -68,9 +74,12 @@ describe('AlertsLoginNotice', () => {
   it('HU529-CP29: sin alertas sin leer no hay aviso al iniciar sesión', async () => {
     server.use(http.get(URL_ALERTAS, () => HttpResponse.json({ mensaje: 'No tienes alertas', alertas: [] })))
     await abrirSesionPorApi('cliente@esibuy.test')
+    const peticiones = espiarFetch()
     renderApp(TRAS_INICIAR_SESION)
 
     expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
+    // Con las alertas ya cargadas: antes de que lleguen tampoco hay aviso
+    await peticionesAtendidas(peticiones)
     expect(screen.queryByRole('status', { name: 'Notificación de alertas' })).not.toBeInTheDocument()
   })
 
@@ -164,10 +173,10 @@ describe('AlertsLoginNotice · alerta destacada', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const notificacion = await abrirNotificacion()
 
-    fireEvent.mouseEnter(notificacion)
+    fireEvent.pointerEnter(notificacion)
     await pasar(12000)
     expect(screen.getByText(AVISO)).toBeInTheDocument()
-    fireEvent.mouseLeave(notificacion)
+    fireEvent.pointerLeave(notificacion)
     await pasar(8500)
 
     expect(screen.queryByText(AVISO)).not.toBeInTheDocument()

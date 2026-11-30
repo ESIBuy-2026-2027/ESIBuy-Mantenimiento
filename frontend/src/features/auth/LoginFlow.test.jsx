@@ -6,6 +6,7 @@ import { http, HttpResponse } from 'msw'
 import { server } from '../../mocks/server'
 import { login } from '../../api/auth'
 import { abrirSesionPorApi, renderApp } from '../../test/renderApp'
+import { espiarFetch } from '../../test/utils'
 
 const CLAVE = 'Mock-Clave-1!'
 
@@ -257,9 +258,11 @@ describe('Login (HU2): paso 2, código por correo', () => {
 
     await escribirCredenciales(user, 'admin@esibuy.test', CLAVE)
     await user.type(await screen.findByLabelText(/recibido por correo/i), '123')
+    const peticiones = espiarFetch()
     await user.click(screen.getByRole('button', { name: /verificar/i }))
 
     expect(screen.getByText(/el código tiene 6 dígitos/i)).toBeInTheDocument()
+    expect(peticiones).not.toHaveBeenCalled()
   })
 
   it('volverAlInicio_desdeElCodigo_regresaAlFormularioDeCredenciales', async () => {
@@ -294,9 +297,11 @@ describe('Login (HU2): paso 3, Microsoft Authenticator', () => {
     await escribirCredenciales(user, 'admin@esibuy.test', CLAVE)
     await resolverCodigoDeCorreo(user)
     await user.type(await screen.findByLabelText(/código de microsoft authenticator/i), '123')
+    const peticiones = espiarFetch()
     await user.click(screen.getByRole('button', { name: /verificar/i }))
 
     expect(screen.getByText(/el código tiene 6 dígitos/i)).toBeInTheDocument()
+    expect(peticiones).not.toHaveBeenCalled()
     expect(screen.getByTestId('ruta-actual')).toHaveTextContent(/^\/login$/)
   })
 

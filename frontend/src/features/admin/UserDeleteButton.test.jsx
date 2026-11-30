@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../mocks/server'
@@ -139,6 +139,11 @@ describe('UserDeleteButton (HU37): cuentas protegidas', () => {
 
   it('HU37-CP15: si el último administrador es otro, o no se sabe, queda disponible', async () => {
     await renderBoton(ANA, { lastAdminId: 'usr-99' })
+    expect(boton('Ana López García')).toBeEnabled()
+    cleanup()
+
+    // Sin el dato del último administrador activo
+    await renderBoton(ANA)
 
     expect(boton('Ana López García')).toBeEnabled()
   })

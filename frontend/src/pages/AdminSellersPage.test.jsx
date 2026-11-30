@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { server } from '../mocks/server'
 import { abrirSesionPorApi, renderApp } from '../test/renderApp'
-import { elegirCategoria } from '../test/utils'
+import { elegirCategoria, retener } from '../test/utils'
 
 const ADMIN = 'admin@esibuy.test'
 
@@ -144,10 +144,18 @@ describe('AdminSellersPage (HU26): listado', () => {
   })
 
   it('adminSellersPage_mientrasCarga_indicaQueEstaCargando', async () => {
+    // Retiene la respuesta y después deja que conteste el mock de siempre
+    const carga = retener()
+    server.use(
+      http.get('/api/admin/sellers', async () => {
+        await carga.espera
+      }),
+    )
     await abrirSesionPorApi(ADMIN)
     renderApp('/admin/sellers')
 
     expect(await screen.findByText(/cargando vendedores/i)).toBeInTheDocument()
+    carga.soltar()
     await esperarFilas(10)
   })
 
@@ -374,6 +382,11 @@ describe('AdminSellersPage (HU26): paginación', () => {
 
   it('adminSellersPage_alFiltrarDesdeOtraPagina_vuelveALaPrimera', async () => {
     const user = userEvent.setup()
+    const consultas = []
+    server.events.on('request:start', ({ request }) => {
+      const url = new URL(request.url)
+      if (url.pathname === '/api/admin/sellers') consultas.push(url.searchParams)
+    })
     await abrirListado()
     await esperarFilas(10)
 
@@ -381,6 +394,8 @@ describe('AdminSellersPage (HU26): paginación', () => {
     await screen.findByText(/página 2 de 2/i)
     await user.type(screen.getByLabelText(/buscar por nombre/i), 'a')
 
+    await waitFor(() => expect(consultas.at(-1).get('search')).toBe('a'))
+    expect(consultas.at(-1).get('page')).toBe('1')
     await waitFor(() => expect(screen.queryByText(/página 2 de 2/i)).not.toBeInTheDocument())
   })
 })
