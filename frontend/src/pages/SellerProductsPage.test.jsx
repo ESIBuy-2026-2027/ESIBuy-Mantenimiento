@@ -500,7 +500,10 @@ describe('SellerProductsPage (HU31 y HU35): editar y eliminar desde el listado',
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: /ver información de casa vicente/i }))
     const dialogo = await screen.findByRole('dialog', { name: /información del vendedor/i })
-    await user.click(await within(dialogo).findByRole('tab', { name: 'Productos' }))
+    // Fluent UI mantiene aria-hidden durante la apertura animada del diálogo.
+    // Esperamos a que termine antes de consultar sus pestañas mediante roles accesibles.
+    await waitFor(() => expect(dialogo).not.toHaveAttribute('aria-hidden', 'true'))
+    await user.click(within(dialogo).getByRole('tab', { name: 'Productos' }))
 
     expect(await within(dialogo).findByText(/todavía no tiene productos/i)).toBeInTheDocument()
     expect(within(dialogo).queryByRole('link', { name: /^editar /i })).not.toBeInTheDocument()
