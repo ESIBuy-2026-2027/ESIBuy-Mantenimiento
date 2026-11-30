@@ -40,7 +40,7 @@ async function llegarALaPasarela(email) {
   const user = userEvent.setup()
   const vista = renderApp('/register')
   await rellenarCliente(user, email)
-  await user.selectOptions(screen.getByLabelText(/tipo de cliente/i), 'PREMIUM')
+  await user.click(screen.getByRole('button', { name: /^premium/i }))
   await user.click(screen.getByRole('button', { name: /registrarse/i }))
   await screen.findByRole('button', { name: /simular pago/i })
   return { user, ...vista }
@@ -59,7 +59,7 @@ describe('RegisterPaymentPage (HU45): pasarela obligatoria del registro Premium'
     renderApp('/register/pago')
 
     await esperarRuta('/register')
-    expect(await screen.findByRole('heading', { level: 1, name: /crear cuenta/i })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: /registro de cliente/i })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /simular pago/i })).not.toBeInTheDocument()
   })
 
@@ -71,7 +71,7 @@ describe('RegisterPaymentPage (HU45): pasarela obligatoria del registro Premium'
     renderApp('/register/pago')
 
     await esperarRuta('/register')
-    expect(await screen.findByRole('heading', { level: 1, name: /crear cuenta/i })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: /registro de cliente/i })).toBeInTheDocument()
     expect(cuerpos).toHaveLength(0)
   })
 
@@ -113,10 +113,10 @@ describe('RegisterPaymentPage (HU45): pasarela obligatoria del registro Premium'
     await esperarRuta('/register')
     expect(screen.getByLabelText(/^nombre/i)).toHaveValue('Ana')
     expect(screen.getByLabelText(/correo electrónico/i)).toHaveValue('cambia@correo.test')
-    expect(screen.getByLabelText(/tipo de cliente/i)).toHaveValue('PREMIUM')
+    expect(screen.getByRole('button', { name: /^premium/i })).toHaveAttribute('aria-pressed', 'true')
     expect(cuerpos).toHaveLength(0)
 
-    await user.selectOptions(screen.getByLabelText(/tipo de cliente/i), 'ESTANDAR')
+    await user.click(screen.getByRole('button', { name: /^estándar/i }))
     await user.click(screen.getByRole('button', { name: /registrarse/i }))
 
     expect(await screen.findByRole('heading', { level: 1, name: /cuenta creada/i })).toBeInTheDocument()

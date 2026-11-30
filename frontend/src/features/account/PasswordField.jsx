@@ -102,7 +102,7 @@ export function PasswordRequirements({ password, vertical = false }) {
           {cumple(password) ? (
             <CheckmarkCircle16Filled aria-label="Cumplido" className={styles.cumplido} />
           ) : (
-            <span aria-label="Pendiente" className={styles.pendiente} />
+            <span role="img" aria-label="Pendiente" className={styles.pendiente} />
           )}
           <Text size={200}>{texto}</Text>
         </li>

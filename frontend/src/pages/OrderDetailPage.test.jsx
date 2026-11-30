@@ -91,6 +91,15 @@ describe('OrderDetailPage (HU11): detalle', () => {
     expect(pasoDelEnvio('Entregado: completado')).toBeInTheDocument()
   })
 
+  it('HU11-CP15: un pedido recién pagado está en el primer paso, la preparación', async () => {
+    await abrirPedidoDe(NORA, 'o-201')
+
+    await screen.findByRole('list', { name: /pasos del envío/i })
+    expect(pasosDelEnvio()[0]).toHaveTextContent('Estado actual')
+    expect(pasosDelEnvio()[0]).toHaveAttribute('aria-current', 'step')
+    expect(pasosDelEnvio()[1]).toHaveTextContent('Pendiente')
+  })
+
   it('HU11-CP16: un pedido cancelado lo indica en lugar de la línea de estados del envío', async () => {
     await abrirPedido('o-101')
 

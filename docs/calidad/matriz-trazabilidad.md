@@ -846,7 +846,7 @@ Rutas de las clases de test (bajo `backend/src/test/java/es/uclm/esibuy/backend/
 | HU5-CP16 | Solo un cliente con sesión accede, y las peticiones que modifican datos exigen CSRF | Controlador | 3 | ✅ Pasa |
 | HU5-CP17 | El cliente de la API de direcciones: listar, añadir, editar, marcar la principal, eliminar con sustituta opcional y errores como `ApiError` con su código | Frontend · API | 6 | ✅ Pasa |
 | HU5-CP18 | La vista lista cada dirección con su destinatario, la dirección completa y el teléfono, marca la principal, muestra un estado vacío y, si falla la carga, deja reintentar | Frontend (página) | 4 | ✅ Pasa |
-| HU5-CP19 | El cliente llega desde el enlace «Direcciones» de la cabecera; el vendedor y el administrador no acceden | Frontend (página) | 3 | ✅ Pasa |
+| HU5-CP19 | El cliente llega desde el enlace «Direcciones» de la cabecera; el vendedor y el administrador no acceden | Frontend (página) | 3 | 🔍 Pendiente de PR (rama `fix/tests-frontend`) |
 | HU5-CP20 | Marcar otra dirección como principal la cambia en la lista; si la dirección ya no existe, se avisa y se recarga | Frontend (página) | 2 | ✅ Pasa |
 | HU5-CP21 | Con 5 direcciones no se puede añadir otra y se explica por qué; con menos, sí | Frontend (página) | 2 | ✅ Pasa |
 | HU5-CP22 | El formulario no envía una dirección sin los campos obligatorios ni con un código postal, un teléfono o una longitud incorrectos | Frontend (componente) | 2 | ✅ Pasa |
@@ -869,6 +869,7 @@ Notas:
 - **Vista del frontend (AB#108):** `/addresses`, solo para clientes. Detalle en `frontend/docs/hu5-direcciones-de-envio.md`.
 - **Archivos de tests nuevos**, acordados con el equipo: `addresses.test.js`, `AddressesPage.test.jsx`, `AddressFormPanel.test.jsx` y `DeleteAddressDialog.test.jsx`.
 - **HU5-CP29 (R8, seguridad en la capa de negocio):** caso propuesto en la rama `fix/seguridad-capa-negocio` (PR #168, mergeado), sin task ni `AB#` por ser un fix transversal. Pendiente de confirmar con el equipo. Comprueba con `@PreAuthorize` que `GestionDireccionesUseCase` exige el rol cliente y que el correo recibido es el de la sesión. Clase de test nueva `direcciones/application/service/SeguridadDireccionesServiceTest` (contexto mínimo de Spring con `@EnableMethodSecurity`, sin MongoDB).
+- **HU5-CP19 (rama `fix/tests-frontend`):** desde 9e81bb01 la cabecera ya no enlaza las direcciones: se gestionan dentro de «Mi perfil», al que se llega desde el desplegable de la cabecera. El test sigue ese camino.
 
 ### Tabla B · casos de prueba ↔ tests
 
@@ -956,7 +957,7 @@ Notas:
 | HU5-CP18 | `AddressesPage.test.jsx` | `HU5-CP18: indica cuál es la dirección principal` | Frontend · página | AB#109 | PR #163 | ✅ |
 | HU5-CP18 | `AddressesPage.test.jsx` | `HU5-CP18: sin direcciones muestra un estado vacío con el botón para añadir la primera` | Frontend · página | AB#109 | PR #163 | ✅ |
 | HU5-CP18 | `AddressesPage.test.jsx` | `HU5-CP18: si falla la carga avisa y deja reintentar` | Frontend · página | AB#109 | PR #163 | ✅ |
-| HU5-CP19 | `AddressesPage.test.jsx` | `HU5-CP19: el cliente tiene el enlace «Direcciones» en la cabecera y llega a la vista` | Frontend · página | AB#109 | PR #163 | ✅ |
+| HU5-CP19 | `AddressesPage.test.jsx` | `HU5-CP19: el cliente llega a sus direcciones desde «Mi perfil» en el desplegable de la cabecera` | Frontend · página | AB#109 | PR #163 (modificado en PR pendiente) | 🔍 |
 | HU5-CP19 | `AddressesPage.test.jsx` | `HU5-CP19: un vendedor o un administrador no acceden a la vista (vendedor@esibuy.test)` | Frontend · página | AB#109 | PR #163 | ✅ |
 | HU5-CP19 | `AddressesPage.test.jsx` | `HU5-CP19: un vendedor o un administrador no acceden a la vista (admin@esibuy.test)` | Frontend · página | AB#109 | PR #163 | ✅ |
 | HU5-CP20 | `AddressesPage.test.jsx` | `HU5-CP20: marcar otra dirección como principal la cambia en la lista` | Frontend · página | AB#109 | PR #163 | ✅ |
@@ -1028,7 +1029,7 @@ Notas:
 | HU6-CP24 | Solo un cliente con sesión accede, y las peticiones que modifican datos exigen CSRF | Controlador | 3 | ✅ Pasa |
 | HU6-CP25 | El cliente de la API de métodos de pago: listar, añadir, marcar el predeterminado, eliminar con sustituto opcional y errores como `ApiError` con su código | Frontend · API | 5 | ✅ Pasa |
 | HU6-CP26 | La vista lista cada método con su tipo y su máscara, marca el predeterminado, muestra un estado vacío y, si falla la carga, deja reintentar | Frontend (página) | 4 | ✅ Pasa |
-| HU6-CP27 | El cliente llega desde el enlace «Métodos de pago» de la cabecera; el vendedor y el administrador no acceden | Frontend (página) | 3 | ✅ Pasa |
+| HU6-CP27 | El cliente llega desde el enlace «Métodos de pago» de la cabecera; el vendedor y el administrador no acceden | Frontend (página) | 3 | 🔍 Pendiente de PR (rama `fix/tests-frontend`) |
 | HU6-CP28 | Marcar otro método como predeterminado lo cambia en la lista; si el método ya no existe, se avisa y se recarga | Frontend (página) | 2 | ✅ Pasa |
 | HU6-CP29 | Con 5 métodos no se puede añadir otro y se explica por qué; con menos, sí | Frontend (página) | 2 | ✅ Pasa |
 | HU6-CP30 | El panel de alta empieza con Tarjeta y sus campos; PayPal y Bizum muestran solo el suyo | Frontend (componente) | 2 | ✅ Pasa |
@@ -1052,6 +1053,7 @@ Notas:
 - **Pendiente:** confirmar con el equipo los códigos de error y sus mensajes en la vista. La clave de cifrado va en la variable de entorno `ESIBUY_PAGOS_CLAVE_CIFRADO`.
 - **HU6-CP37 (R8, seguridad en la capa de negocio):** caso propuesto en la rama `fix/seguridad-capa-negocio` (PR #168, mergeado), sin task ni `AB#` por ser un fix transversal. Pendiente de confirmar con el equipo. Comprueba con `@PreAuthorize` que `GestionMetodosPagoUseCase` exige el rol cliente y que el correo recibido es el de la sesión. Clase de test nueva `metodospago/application/service/SeguridadMetodosPagoServiceTest` (contexto mínimo de Spring con `@EnableMethodSecurity`, sin MongoDB).
 - **HU6-CP41 (fix, AB#269, rama `fix/formulario-metodo-pago`):** caso propuesto al corregir un fallo de las pruebas del equipo: la caducidad no ponía la barra y los campos admitían más dígitos de la cuenta. El formato se aplica al escribir (`maxLength` e `inputMode` incluidos); la validación al enviar (HU6-CP31) no cambia. Pendiente de confirmar con el equipo y de añadir a la HU6 en Azure Boards.
+- **HU6-CP27 (rama `fix/tests-frontend`):** desde 9e81bb01 la cabecera ya no enlaza los métodos de pago: se gestionan dentro de «Mi perfil», al que se llega desde el desplegable de la cabecera. El test sigue ese camino.
 
 ### Tabla B · casos de prueba ↔ tests
 
@@ -1163,7 +1165,7 @@ Notas:
 | HU6-CP26 | `PaymentMethodsPage.test.jsx` | `HU6-CP26: indica cuál es el método predeterminado` | Frontend · página | AB#269 | PR #151 | ✅ |
 | HU6-CP26 | `PaymentMethodsPage.test.jsx` | `HU6-CP26: sin métodos muestra un estado vacío con el botón para añadir el primero` | Frontend · página | AB#269 | PR #151 | ✅ |
 | HU6-CP26 | `PaymentMethodsPage.test.jsx` | `HU6-CP26: si falla la carga avisa y deja reintentar` | Frontend · página | AB#269 | PR #151 | ✅ |
-| HU6-CP27 | `PaymentMethodsPage.test.jsx` | `HU6-CP27: el cliente tiene el enlace «Métodos de pago» en la cabecera y llega a la vista` | Frontend · página | AB#269 | PR #151 | ✅ |
+| HU6-CP27 | `PaymentMethodsPage.test.jsx` | `HU6-CP27: el cliente llega a sus métodos de pago desde «Mi perfil» en el desplegable de la cabecera` | Frontend · página | AB#269 | PR #151 (modificado en PR pendiente) | 🔍 |
 | HU6-CP27 | `PaymentMethodsPage.test.jsx` | `HU6-CP27: un vendedor o un administrador no acceden a la vista (vendedor@esibuy.test)` | Frontend · página | AB#269 | PR #151 | ✅ |
 | HU6-CP27 | `PaymentMethodsPage.test.jsx` | `HU6-CP27: un vendedor o un administrador no acceden a la vista (admin@esibuy.test)` | Frontend · página | AB#269 | PR #151 | ✅ |
 | HU6-CP28 | `PaymentMethodsPage.test.jsx` | `HU6-CP28: marcar otro método como predeterminado lo cambia en la lista` | Frontend · página | AB#269 | PR #151 | ✅ |
@@ -1230,7 +1232,7 @@ Tests del frontend (bajo `frontend/src/`, con Vitest, React Testing Library y MS
 | HU7-CP03 | Las tarjetas se colocan de dos en dos y de diez en diez: al llegar al final de la página (o con «Ver más productos») se cargan otras diez, hasta avisar de que no hay más; con estados de carga, error con reintento y catálogo vacío | Frontend (página) | 8 | ✅ Pasa (8, AB#350, PR #131) |
 | HU7-CP04 | Se puede buscar por nombre (sin distinguir mayúsculas ni tildes) y filtrar por categoría; cualquier cambio empieza de nuevo desde la primera página, y si nada coincide se ofrece limpiar los filtros | Frontend (página) | 5 | ✅ Pasa (5, AB#351, PR #131; 2 adaptados en el PR #143, ver nota) |
 | HU7-CP05 | Se puede filtrar por valoración mínima (4, 3 o 2 estrellas o más) y volver a «Cualquiera» | Frontend (página) | 3 | ✅ Pasa (3, AB#351, PR #131) |
-| HU7-CP06 | Se puede ordenar por nombre y por valoración (no por categoría), ascendente y descendente; por defecto, nombre de la A a la Z | Frontend (página) | 5 | ✅ Pasa (5, AB#351, PR #131) |
+| HU7-CP06 | Se puede ordenar por nombre y por valoración (no por categoría), ascendente y descendente; por defecto, nombre de la A a la Z | Frontend (página) | 5 | 🔍 Pendiente de PR (rama `fix/tests-frontend`) |
 | HU7-CP07 | Arriba se muestran los diez productos mejor valorados como tarjetas (puesto, nombre y valoración) dentro de una banda curva sin marco; se ocultan con filtros activos, con pocos productos valorados o si falla | Frontend (componente y página) | 9 | ✅ Pasa (9, AB#350, PR #131) |
 | HU7-CP08 | Las tarjetas de la banda animada de los mejores se pueden pulsar con el ratón y avisan con su producto; sin esa función no son botones (el detalle al que llevan es la HU8-CP06) | Frontend (componente) | 2 | ✅ Pasa (2, AB#350, PR #131) |
 | HU7-CP09 | Al cambiar el tamaño de la página la banda de los mejores se reinicia (una sola vez, cuando termina el cambio) para que las tarjetas no se solapen; si el tamaño no cambia, no se reinicia | Frontend (componente) | 3 | ✅ Pasa (3, AB#350, PR #131) |
@@ -1266,6 +1268,7 @@ Notas:
 - **Test inestable (HU7-CP03):** `HU7-CP03: al llegar otra vez al final carga las últimas y avisa de que no hay más` fallaba a veces con la máquina cargada: el test simulaba la llegada al final antes de que la página conectara el `IntersectionObserver` (lo hace en un `useEffect`, justo después de pintar las tarjetas). En el mismo PR #143, `llegarAlFinal` espera a que haya un observador conectado antes de avisar.
 
 - **HU7-CP21 a CP23 (AB#561, PBI 535):** casos propuestos, pendientes de confirmar con el equipo y de añadir a la HU7 en Azure Boards. La vista por defecto del catálogo pasa de ser un listado a una cinta de ofertas y una fila por categoría; el listado completo de HU7-CP03 a CP06 se abre con «Ver todos los productos» (los tests de esos casos lo hacen en su ayuda `abrirCatalogo`; los de `CartWidget.test.jsx` HU9-CP05 y CP07 también). El carrito y la ficha de producto no cambian.
+- **HU7-CP06 (rama `fix/tests-frontend`):** c90b9998 añadió el orden por precio; el test lo incluye entre las opciones.
 
 ### Tabla B · casos de prueba ↔ tests
 
@@ -1297,7 +1300,7 @@ Notas:
 | HU7-CP05 | `ProductsPage.test.jsx` | `HU7-CP05: con la valoración mínima, todos los productos mostrados la alcanzan` | Frontend · página | AB#351 | PR #131 | ✅ |
 | HU7-CP05 | `ProductsPage.test.jsx` | `HU7-CP05: al volver a «Cualquiera» deja de filtrar por valoración` | Frontend · página | AB#351 | PR #131 | ✅ |
 | HU7-CP06 | `ProductsPage.test.jsx` | `HU7-CP06: por defecto pide diez productos ordenados por nombre de la A a la Z y sin filtros` | Frontend · página | AB#351 | PR #131 | ✅ |
-| HU7-CP06 | `ProductsPage.test.jsx` | `HU7-CP06: permite ordenar por nombre y por valoración, y no por categoría` | Frontend · página | AB#351 | PR #131 | ✅ |
+| HU7-CP06 | `ProductsPage.test.jsx` | `HU7-CP06: permite ordenar por nombre, por valoración y por precio, y no por categoría` | Frontend · página | AB#351 | PR #131 (modificado en PR pendiente) | 🔍 |
 | HU7-CP06 | `ProductsPage.test.jsx` | `HU7-CP06: el botón de sentido alterna entre ascendente y descendente` | Frontend · página | AB#351 | PR #131 | ✅ |
 | HU7-CP06 | `ProductsPage.test.jsx` | `HU7-CP06: ordenados por nombre, los productos salen de la A a la Z` | Frontend · página | AB#351 | PR #131 | ✅ |
 | HU7-CP06 | `ProductsPage.test.jsx` | `HU7-CP06: ordenados por valoración descendente, el mejor valorado sale primero` | Frontend · página | AB#351 | PR #131 | ✅ |
@@ -1875,6 +1878,7 @@ Notas:
 - **HU11-CP11 a CP19 (Sprint 2, frontend, TDD):** casos propuestos en la T376 (AB#376, vista de pedidos): «Mis pedidos» (`/orders`) y el detalle (`/orders/:id`) con la línea de estados del envío, el enlace en la cabecera y «Ver mis pedidos» tras pagar (`frontend/docs/hu11-historial-pedidos.md`). El test «el vendedor y el administrador no tienen el enlace» (CP18) pasó sin rojo real. El PR #187 se mergeó antes de añadirle estas filas, así que entran en la rama de la T375 (HU12). Pendientes de confirmar con el equipo y de añadir a la HU11 en Azure Boards.
 - **HU11-CP21 a CP38 (PBI 540 «Seguimiento envío cliente - Mant», tasks AB#672 a AB#676, TDD):** mejora visual y funcional del seguimiento ya implementado. Decisiones tomadas en esta iteración, **pendientes de que el equipo las valide**: (1) «En reparto» no es un estado del pedido: según la regla de negocio, el envío sigue `ENVIADO` hasta que el cliente confirma la recepción, y la línea de tiempo lo muestra como el tramo «En reparto» (Preparación, que incluye `PAGADO`, Enviado, En reparto y Entregado). (2) Es el cliente quien pasa a `ENTREGADO` (`Pedido.confirmarEntrega`, solo desde `ENVIADO`, no reversible, con la fecha real de la entrega), con un caso de uso nuevo `SeguimientoEnvioUseCase` (consultar el seguimiento y confirmar la recepción, mismo actor y propósito) y los endpoints `GET .../{id}/tracking` y `POST .../{id}/confirm-delivery`; un pedido que no está enviado responde 409 `ORDER_NOT_DELIVERABLE`. (3) El histórico (`historial`: estado y fecha) y las fechas `fechaEstimadaEntrega` y `fechaEntrega` se guardan en el documento del pedido; los pedidos anteriores no tienen histórico. Al entregar, el seguimiento muestra la fecha real y deja de mostrar la estimada. (4) **Sin implementar, fuera de alcance:** quién pasa un pedido de `PAGADO` a `PREPARANDO` y `ENVIADO` y quién fija la fecha estimada (los hará el vendedor u otro mecanismo, en otra HU): hasta entonces, en producción ningún pedido llega a `ENVIADO` y el botón no aparece. Los tests de Testcontainers (`PedidoMongoAdapterTest`, validador de colecciones) no se han podido ejecutar en este entorno sin Docker.
 - **Pendiente:** `haComprado` (HU13) solo cuenta los pedidos `PAGADO`: cuando los estados avancen, habrá que decidir si `ENTREGADO` cuenta como compra (comentario «PENDIENTE DE DECIDIR» en `ConsultaComprasService`).
+- **HU11-CP20 (rama `fix/tests-frontend`):** la entrada «Catálogo» de la cabecera se perdió en el merge del PR #17 y el equipo decidió no recuperarla: se vuelve al catálogo con «Seguir comprando» y con el logotipo. **HU11-CP15:** se recupera el caso del pedido recién pagado de fe40bd7a, que había perdido el merge ee56d62e.
 
 ### Tabla B · casos de prueba ↔ tests
 
@@ -1916,7 +1920,7 @@ Notas:
 | HU11-CP18 | `AppHeader.test.jsx` | `HU11-CP18: el cliente tiene el enlace a sus pedidos y lleva a Mis pedidos` | Frontend · componente | AB#376 | PR #187 | ✅ |
 | HU11-CP18 | `AppHeader.test.jsx` | `HU11-CP18: el vendedor y el administrador no tienen el enlace a Mis pedidos` | Frontend · componente | AB#376 | PR #187 | ✅ |
 | HU11-CP19 | `CheckoutPage.test.jsx` | `HU11-CP19: tras pagar se puede ir a Mis pedidos` | Frontend · página | AB#376 | PR #187 | ✅ |
-| HU11-CP20 | `OrdersPage.test.jsx` | `HU11-CP20: desde Mis pedidos se puede volver al catálogo con «Seguir comprando» y desde el menú con «Catálogo»` | Frontend · página | AB#561 | PR pendiente | 🔍 |
+| HU11-CP20 | `OrdersPage.test.jsx` | `HU11-CP20: desde Mis pedidos se puede volver al catálogo con «Seguir comprando» y con el logotipo de la cabecera` | Frontend · página | AB#561 | PR pendiente | 🔍 |
 | HU11-CP21 | `PedidoTest` | `unPedidoNuevoEmpiezaSuHistorico` | Dominio | AB#673 | PR pendiente | 🔍 |
 | HU11-CP22 | `PedidoTest` | `confirmarLaEntregaDeUnPedidoEnviado` | Dominio | AB#673 | PR pendiente | 🔍 |
 | HU11-CP23 | `PedidoTest` | `soloSeConfirmaLaEntregaDesdeEnviado` | Dominio | AB#673 | PR pendiente | 🔍 |
@@ -2440,8 +2444,8 @@ Rutas de las clases de test (bajo `backend/src/test/java/es/uclm/esibuy/backend/
 | HU16-CP02 | Al pulsar Desactivar, sin confirmación, el producto pasa a «No disponible» y se avisa «Producto desactivado.» | Frontend (página) | 1 | ✅ Pasa |
 | HU16-CP03 | Al pulsar Activar, el producto pasa a «Disponible» y se avisa «Producto activado.» | Frontend (página) | 1 | ✅ Pasa |
 | HU16-CP04 | Si falla el cambio, se avisa sin detalles internos y el producto no cambia | Frontend (página) | 1 | ✅ Pasa |
-| HU16-CP05 | La ficha del producto ofrece Activar o Desactivar según su estado y avisa a la página con el producto | Frontend (componente) | 2 | ✅ Pasa |
-| HU16-CP06 | Desde la ficha, Desactivar cierra la ficha, cambia el producto y avisa | Frontend (página) | 1 | ✅ Pasa |
+| HU16-CP05 | La ficha del producto ofrece Activar o Desactivar según su estado y avisa a la página con el producto | Frontend (componente) | 2 | 🔍 Pendiente de PR (rama `fix/tests-frontend`) |
+| HU16-CP06 | Desde la ficha, Desactivar cierra la ficha, cambia el producto y avisa | Frontend (página) | 1 | 🔍 Pendiente de PR (rama `fix/tests-frontend`) |
 | HU16-CP07 | El vendedor desactiva un producto suyo y el resto de sus datos no cambia | Unitario | 1 | ✅ Pasa |
 | HU16-CP08 | El vendedor activa un producto suyo que no estaba disponible | Unitario | 1 | ✅ Pasa |
 | HU16-CP09 | Un producto ajeno o inexistente no se puede activar ni desactivar (`ProductoNoEncontradoException`) y no se guarda nada | Unitario | 2 | ✅ Pasa |
@@ -2460,6 +2464,7 @@ Notas:
 - **Backend:** la lógica (CP07 a CP10, PR #171) y el endpoint `PATCH /api/seller/products/{id}/availability` (CP11 a CP14, PR #177) siguen el contrato que propuso el frontend. Los tests del frontend siguen usando los mocks (MSW).
 - **Sin archivos de tests nuevos:** los casos van en `SellerProductsPage.test.jsx`, `ProductDetailDialog.test.jsx`, `GestionProductosServiceTest`, `SeguridadProductosServiceTest` y `ProductoControllerTest`, que ya existían.
 - **Infraestructura de tests:** `test/setup.js` reinicia tras cada test la disponibilidad cambiada en el mock de productos (`resetProductsMock`).
+- **HU16-CP05 y CP06 (rama `fix/tests-frontend`):** desde fa2e94fa la ficha es solo de consulta (decisión del equipo): se activa y desactiva pulsando el estado de la fila. CP05 comprueba que la ficha no ofrece la acción y CP06 recorre ficha → fila.
 
 ### Tabla B · casos de prueba ↔ tests
 
@@ -2469,9 +2474,9 @@ Notas:
 | HU16-CP02 | `SellerProductsPage.test.jsx` | `HU16-CP02: al pulsar Desactivar, sin pedir confirmación, el producto pasa a no disponible y se avisa` | Frontend · página | AB#281 | PR #147 | ✅ |
 | HU16-CP03 | `SellerProductsPage.test.jsx` | `HU16-CP03: al pulsar Activar, el producto pasa a disponible y se avisa` | Frontend · página | AB#281 | PR #147 | ✅ |
 | HU16-CP04 | `SellerProductsPage.test.jsx` | `HU16-CP04: si falla el cambio, avisa sin detalles internos y el producto no cambia` | Frontend · página | AB#281 | PR #147 | ✅ |
-| HU16-CP05 | `ProductDetailDialog.test.jsx` | `HU16-CP05: un producto disponible ofrece Desactivar, que avisa con el producto` | Frontend · componente | AB#281 | PR #147 | ✅ |
-| HU16-CP05 | `ProductDetailDialog.test.jsx` | `HU16-CP05: un producto no disponible ofrece Activar, que avisa con el producto` | Frontend · componente | AB#281 | PR #147 | ✅ |
-| HU16-CP06 | `SellerProductsPage.test.jsx` | `HU16-CP06: desde la ficha, Desactivar cierra la ficha, cambia el producto y avisa` | Frontend · página | AB#281 | PR #147 | ✅ |
+| HU16-CP05 | `ProductDetailDialog.test.jsx` | `HU16-CP05: un producto disponible muestra su estado sin ofrecer Desactivar, que está en la fila del listado` | Frontend · componente | AB#281 | PR #147 (modificado en PR pendiente) | 🔍 |
+| HU16-CP05 | `ProductDetailDialog.test.jsx` | `HU16-CP05: un producto no disponible muestra su estado sin ofrecer Activar, que está en la fila del listado` | Frontend · componente | AB#281 | PR #147 (modificado en PR pendiente) | 🔍 |
+| HU16-CP06 | `SellerProductsPage.test.jsx` | `HU16-CP06: la ficha no ofrece Desactivar: se desactiva desde el estado de la fila y se avisa` | Frontend · página | AB#281 | PR #147 (modificado en PR pendiente) | 🔍 |
 | HU16-CP07 | `GestionProductosServiceTest` | `elVendedorDesactivaSuProducto` | Aplicación | AB#284 · AB#285 | PR #171 | ✅ |
 | HU16-CP08 | `GestionProductosServiceTest` | `elVendedorActivaSuProducto` | Aplicación | AB#284 · AB#285 | PR #171 | ✅ |
 | HU16-CP09 | `GestionProductosServiceTest` | `unProductoQueNoExisteNoCambiaDeDisponibilidad` | Aplicación | AB#284 · AB#285 | PR #171 | ✅ |
@@ -3354,8 +3359,8 @@ Rutas de las clases de test (bajo `backend/src/test/java/es/uclm/esibuy/backend/
 | HU33-CP04 | `GET /api/seller/products/{id}` devuelve 200 con el producto en el formato del contrato y sin el id del vendedor | Integración (capa web) | 1 | ✅ Pasa |
 | HU33-CP05 | Un producto inexistente o de otro vendedor devuelve 404 con el código `PRODUCT_NOT_FOUND` | Integración (capa web) | 1 | ✅ Pasa |
 | HU33-CP06 | Sin sesión (401) o sin ser vendedor (403) no se consulta un producto | Integración (capa web) | 2 | ✅ Pasa |
-| HU33-CP07 | Desde el listado, Ver abre la ficha del producto con todos sus datos en solo lectura y la categoría con su nombre | Frontend (componente y página) | 4 | ✅ Pasa |
-| HU33-CP08 | La ficha muestra las acciones Editar, que lleva al formulario de edición (HU34), y Eliminar, que pide la confirmación del listado (HU35) | Frontend (componente) | 1 | ✅ Pasa |
+| HU33-CP07 | Desde el listado, Ver abre la ficha del producto con todos sus datos en solo lectura y la categoría con su nombre | Frontend (componente y página) | 4 | 🔍 Pendiente de PR (rama `fix/tests-frontend`) |
+| HU33-CP08 | La ficha muestra las acciones Editar, que lleva al formulario de edición (HU34), y Eliminar, que pide la confirmación del listado (HU35) | Frontend (componente) | 1 | 🔍 Pendiente de PR (rama `fix/tests-frontend`) |
 | HU33-CP09 | Un producto no encontrado (403 o 404, p. ej. de otro vendedor) lo indica y no ofrece acciones | Frontend (componente) | 2 | ✅ Pasa |
 | HU33-CP10 | Si la carga falla por otro motivo, la ficha muestra un error genérico y permite reintentar | Frontend (componente) | 1 | ✅ Pasa |
 
@@ -3367,6 +3372,7 @@ Notas:
 - **HU33-CP06:** sin rojo real, porque `SecurityConfig` ya limita `/api/seller/**` al rol VENDEDOR.
 - **Frontend (T347, AB#347, PR #119):** `ProductDetailDialog`, que se abre con el botón Ver de cada fila del listado (`ProductRowActions`). Usa `GET /api/seller/products/:id`.
 - **Editar y Eliminar** se ven en la ficha. Editar se activa en la HU34 (T341, PR #122) y Eliminar en la HU35 (T344, PR #132); cada una cambia el HU33-CP08.
+- **HU33-CP07 y CP08 (rama `fix/tests-frontend`):** desde fa2e94fa la ficha se abre con «Información de <producto>» y es solo de consulta (decisión del equipo): Editar y Eliminar están en la fila. CP08 comprueba que la ficha ya no los ofrece.
 
 ### Tabla B · casos de prueba ↔ tests
 
@@ -3382,8 +3388,8 @@ Notas:
 | HU33-CP07 | `ProductDetailDialog.test.jsx` | `HU33-CP07: muestra todos los datos del producto, con el nombre de su categoría` | Frontend · componente | AB#347 | PR #119 | ✅ |
 | HU33-CP07 | `ProductDetailDialog.test.jsx` | `HU33-CP07: todos los campos son de solo lectura` | Frontend · componente | AB#347 | PR #119 | ✅ |
 | HU33-CP07 | `SellerProductsPage.test.jsx` | `HU33-CP07: cada fila tiene un botón para ver la ficha del producto` | Frontend · página | AB#347 | PR #119 | ✅ |
-| HU33-CP07 | `SellerProductsPage.test.jsx` | `HU33-CP07: al pulsar Ver se abre la ficha de ese producto` | Frontend · página | AB#347 | PR #119 | ✅ |
-| HU33-CP08 | `ProductDetailDialog.test.jsx` | `HU33-CP08: muestra las acciones Editar, que lleva al formulario de edición, y Eliminar, que avisa con el producto` | Frontend · componente | AB#347 · AB#341 · AB#344 | PR #119 · PR #122 · PR #132 | ✅ |
+| HU33-CP07 | `SellerProductsPage.test.jsx` | `HU33-CP07: al pulsar Información se abre la ficha de ese producto` | Frontend · página | AB#347 | PR #119 (modificado en PR pendiente) | 🔍 |
+| HU33-CP08 | `ProductDetailDialog.test.jsx` | `HU33-CP08: la ficha es solo de consulta: no ofrece Editar ni Eliminar, que están en la fila del listado` | Frontend · componente | AB#347 · AB#341 · AB#344 | PR #119 · PR #122 · PR #132 (modificado en PR pendiente) | 🔍 |
 | HU33-CP09 | `ProductDetailDialog.test.jsx` | `HU33-CP09: un producto de otro vendedor muestra que no se ha encontrado y no ofrece acciones` | Frontend · componente | AB#347 | PR #119 | ✅ |
 | HU33-CP09 | `ProductDetailDialog.test.jsx` | `HU33-CP09: una respuesta %i muestra que no se ha encontrado el producto` (403 y 404) | Frontend · componente | AB#347 | PR #119 | ✅ |
 | HU33-CP10 | `ProductDetailDialog.test.jsx` | `HU33-CP10: si la carga falla por otro motivo, muestra un error genérico y permite reintentar` | Frontend · componente | AB#347 | PR #119 | ✅ |
@@ -3418,7 +3424,7 @@ Rutas de las clases de test:
 | HU34-CP14 | La edición aplica las mismas validaciones que el alta | Frontend (página) | 1 | ✅ Pasa |
 | HU34-CP15 | Un producto de otro vendedor o inexistente no muestra el formulario | Frontend (página) | 2 | ✅ Pasa |
 | HU34-CP16 | Si el producto no carga, la vista muestra un error y permite reintentar | Frontend (página) | 1 | ✅ Pasa |
-| HU34-CP17 | Desde la ficha del producto, Editar abre el formulario de edición con sus datos | Frontend (página) | 1 | ✅ Pasa |
+| HU34-CP17 | Desde la ficha del producto, Editar abre el formulario de edición con sus datos | Frontend (página) | 1 | 🔍 Pendiente de PR (rama `fix/tests-frontend`) |
 | HU34-CP18 | Si el nombre ya lo tiene otro producto del vendedor (409), la edición lo indica en el campo Nombre con el mismo mensaje que el alta (HU31-CP27) y no sale del formulario | Frontend (página) | 1 | ✅ Pasa |
 | HU34-CP19 | Al modificar, cambiar la imagen por una maliciosa se rechaza y, si el antivirus no da resultado, se guarda sin imagen; si la imagen no cambia no se vuelve a analizar | Unitario | 3 | ✅ Pasa (3, AB#397, PR #189) |
 | HU34-CP20 | Cambiar la imagen por una que no supera el antivirus responde 400 con el código `IMAGE_NOT_SAFE` | Integración (capa web) | 1 | ✅ Pasa (1, AB#397, PR #189) |
@@ -3432,6 +3438,7 @@ Notas:
 - **HU34-CP12 a CP16:** la vista de edición se hizo en la HU31 (formulario compartido con el alta). Por decisión del equipo, sus 7 tests se renombran en la T341 (AB#341, PR #122) con el ID de su caso de la HU34 y se trazan aquí; no tienen ciclo rojo porque no hay código nuevo detrás.
 - **HU34-CP17 y CP18:** casos nuevos de la T341. El nombre repetido se indica en el campo Nombre con el mismo mensaje en el alta y en la edición (decisión del equipo al resolver el conflicto del #123 con el #122; ver HU31-CP27).
 - **HU34-CP19 y CP20 (T397, AB#397):** casos propuestos, pendientes de confirmar con el equipo. Mismas reglas del antivirus que en el alta (HU31-CP29 a CP34), pero solo si la URL de la imagen cambia (decisión del equipo, para no gastar la cuota de VirusTotal en cada modificación).
+- **HU34-CP17 (rama `fix/tests-frontend`):** la ficha ya no tiene Editar (fa2e94fa, decisión del equipo): el test consulta la ficha, la cierra y edita desde la fila.
 
 ### Tabla B · casos de prueba ↔ tests
 
@@ -3460,7 +3467,7 @@ Notas:
 | HU34-CP15 | `SellerProductFormPage.test.jsx` | `HU34-CP15: un producto de otro vendedor no muestra el formulario` | Frontend · página | AB#341 | PR #122 | ✅ |
 | HU34-CP15 | `SellerProductFormPage.test.jsx` | `HU34-CP15: un producto inexistente no muestra el formulario` | Frontend · página | AB#341 | PR #122 | ✅ |
 | HU34-CP16 | `SellerProductFormPage.test.jsx` | `HU34-CP16: si el producto no carga, muestra un error y permite reintentar` | Frontend · página | AB#341 | PR #122 | ✅ |
-| HU34-CP17 | `SellerProductsPage.test.jsx` | `HU34-CP17: desde la ficha, Editar abre el formulario de edición con los datos del producto` | Frontend · página | AB#341 | PR #122 | ✅ |
+| HU34-CP17 | `SellerProductsPage.test.jsx` | `HU34-CP17: la ficha no ofrece Editar: se edita desde la fila y abre el formulario con los datos del producto` | Frontend · página | AB#341 | PR #122 (modificado en PR pendiente) | 🔍 |
 | HU34-CP18 | `SellerProductFormPage.test.jsx` | `HU34-CP18: si el nombre ya lo tiene otro producto del vendedor, lo indica y no sale del formulario` | Frontend · página | AB#341 | PR #122 | ✅ |
 | HU34-CP19 | `GestionProductosServiceTest` | `cambiarAUnaImagenMaliciosaSeRechaza` | Aplicación | AB#397 | PR #189 | ✅ |
 | HU34-CP19 | `GestionProductosServiceTest` | `cambiarLaImagenSinResultadoSeGuardaSinImagen` | Aplicación | AB#397 | PR #189 | ✅ |
@@ -3493,7 +3500,7 @@ Rutas de las clases de test:
 | HU35-CP11 | Al confirmar, se borra el producto indicado y se avisa de que se ha eliminado | Frontend (página) | 1 | ✅ Pasa |
 | HU35-CP12 | Tras eliminar, el listado se vuelve a cargar | Frontend (página) | 1 | ✅ Pasa |
 | HU35-CP13 | Si falla la eliminación, se avisa sin detalles internos y se mantiene la confirmación | Frontend (página) | 1 | ✅ Pasa |
-| HU35-CP14 | Desde la ficha del producto, Eliminar pide la misma confirmación y al confirmar se borra y se avisa | Frontend (página) | 1 | ✅ Pasa |
+| HU35-CP14 | Desde la ficha del producto, Eliminar pide la misma confirmación y al confirmar se borra y se avisa | Frontend (página) | 1 | 🔍 Pendiente de PR (rama `fix/tests-frontend`) |
 
 Notas:
 - **HU35-CP01 a CP03:** casos propuestos en la T346 (AB#346, PR #126). Pendientes de contrastar con los criterios de aceptación de la HU35 y de añadir a la HU35 en Azure Boards.
@@ -3502,6 +3509,7 @@ Notas:
 - **HU35-CP05 a CP07:** casos propuestos en la T345 (AB#345, PR #129). `DELETE /api/seller/products/{id}` sigue el contrato de `frontend/docs/hu31-formulario-producto.md`. CP06 y CP07 sin rojo real, porque `ManejadorGlobalErrores` y `SecurityConfig` ya los cubrían.
 - **HU35-CP08 a CP13:** la eliminación desde el listado se hizo en la HU31. Por decisión del equipo, sus 7 tests se renombran en la T344 (AB#344, PR #132) con el ID de su caso de la HU35 y se trazan aquí; no tienen ciclo rojo porque no hay código nuevo detrás.
 - **HU35-CP14:** caso nuevo de la T344. Eliminar en la ficha cierra la ficha y abre la confirmación del listado (decisión del equipo). La confirmación se busca por texto: en jsdom, Fluent la marca con `aria-hidden` a los ~300 ms de abrirse, y la búsqueda por rol fallaba en la batería completa.
+- **HU35-CP14 (rama `fix/tests-frontend`):** la ficha ya no tiene Eliminar (fa2e94fa, decisión del equipo): el test consulta la ficha, la cierra y elimina desde la fila, con la misma confirmación.
 
 ### Tabla B · casos de prueba ↔ tests
 
@@ -3524,7 +3532,7 @@ Notas:
 | HU35-CP11 | `SellerProductsPage.test.jsx` | `HU35-CP11: al confirmar, pide borrar el producto indicado y avisa de que se ha eliminado` | Frontend · página | AB#344 | PR #132 | ✅ |
 | HU35-CP12 | `SellerProductsPage.test.jsx` | `HU35-CP12: tras eliminar, vuelve a cargar el listado` | Frontend · página | AB#344 | PR #132 | ✅ |
 | HU35-CP13 | `SellerProductsPage.test.jsx` | `HU35-CP13: si falla la eliminación, avisa sin detalles internos y mantiene la alerta` | Frontend · página | AB#344 | PR #132 | ✅ |
-| HU35-CP14 | `SellerProductsPage.test.jsx` | `HU35-CP14: desde la ficha, Eliminar pide confirmación y al confirmar borra el producto y avisa` | Frontend · página | AB#344 | PR #132 | ✅ |
+| HU35-CP14 | `SellerProductsPage.test.jsx` | `HU35-CP14: la ficha no ofrece Eliminar: se elimina desde la fila, con confirmación, y se avisa` | Frontend · página | AB#344 | PR #132 (modificado en PR pendiente) | 🔍 |
 
 Rutas de las clases de test (bajo `backend/src/test/java/es/uclm/esibuy/backend/`):
 - `GestionProductosServiceTest`: `productos/application/service/` (Mockito, sin Spring)
@@ -4442,6 +4450,7 @@ Notas:
   - **Riesgo conocido:** `POST /api/auth/register/cliente` sigue aceptando `tipoCliente: PREMIUM` sin pasar por la pasarela; la pasarela del registro (HU45-CP21 a CP25, PR #244) solo lo garantiza en el frontend.
 - **HU45-CP21 a CP35 (frontend, T420 y T421):** casos propuestos en la T420 (AB#420, pasarela de pago simulada obligatoria al registrarse como Premium: CP21 a CP26) y en la T421 (AB#421, vista de ventajas Premium, acceso desde la cabecera y el perfil y paso a Premium: CP27 a CP35), desarrollados con TDD. Pendientes de confirmar con el equipo y de añadir a la HU45 en Azure Boards. Rama `feature/US45-T420-T421-premium-front`; contrato y flujos en `frontend/docs/hu45-premium.md`. `POST /api/perfil/premium` es de las tasks T422 y T423 del backend (HU45-CP17 a CP20, PR #243); los tests del frontend usan el mock de MSW.
 - **HU45-CP21:** sustituye a `register_alElegirPremium_enviaElTipoPremium` de `Register.test.jsx` (ver HU1), que comprobaba que elegir Premium enviaba el registro al momento: ahora se envía solo tras la pasarela (HU45-CP23).
+- **HU45-CP27 y CP28 (rama `fix/tests-frontend`):** desde 9e81bb01 Premium va integrado en «Mi perfil»: la cabecera ya no tiene botón Premium (se llega por «Mi perfil» del desplegable) y «Hazte Premium» lleva directamente a la pasarela.
 
 ### Tabla B · casos de prueba ↔ tests
 
@@ -4552,9 +4561,9 @@ Notas:
 | HU45-CP26 | `PremiumCheckout.test.jsx` | `HU45-CP26: Simular pago llama a onPay y, mientras tanto, muestra Procesando pago… deshabilitado` | Frontend · componente | AB#420 | PR #244 | 🔍 |
 | HU45-CP26 | `PremiumCheckout.test.jsx` | `HU45-CP26: el botón de volver llama a onCancel sin simular el pago` | Frontend · componente | AB#420 | PR #244 | 🔍 |
 | HU45-CP26 | `PremiumCheckout.test.jsx` | `HU45-CP26: el error que se le indica se muestra en un aviso` | Frontend · componente | AB#420 | PR #244 | 🔍 |
-| HU45-CP27 | `AppHeader.test.jsx` | `HU45-CP27: el cliente ve el botón Premium en la cabecera y lleva a la vista de ventajas Premium` | Frontend · componente | AB#421 | PR #244 | 🔍 |
+| HU45-CP27 | `AppHeader.test.jsx` | `HU45-CP27: el cliente llega a ESIBuy Premium desde «Mi perfil» en el desplegable` | Frontend · componente | AB#421 | PR #244 (modificado en PR pendiente) | 🔍 |
 | HU45-CP27 | `AppHeader.test.jsx` | `HU45-CP27: el vendedor, el administrador y quien no tiene sesión no ven el botón Premium` | Frontend · componente | AB#421 | PR #244 | 🔍 |
-| HU45-CP28 | `ProfilePage.test.jsx` | `HU45-CP28: el cliente Estándar tiene en su perfil el botón Hazte Premium, que lleva a la vista Premium` | Frontend · página | AB#421 | PR #244 | 🔍 |
+| HU45-CP28 | `ProfilePage.test.jsx` | `HU45-CP28: el cliente Estándar tiene en su perfil el botón Hazte Premium, que lleva a la pasarela de pago` | Frontend · página | AB#421 | PR #244 (modificado en PR pendiente) | 🔍 |
 | HU45-CP28 | `ProfilePage.test.jsx` | `HU45-CP28: el cliente Premium ve el distintivo Premium en vez del botón` | Frontend · página | AB#421 | PR #244 | 🔍 |
 | HU45-CP28 | `ProfilePage.test.jsx` | `HU45-CP28: el vendedor no tiene ni el botón ni el distintivo` | Frontend · página | AB#421 | PR #244 | 🔍 |
 | HU45-CP29 | `PremiumPage.test.jsx` | `HU45-CP29: muestra las tres ventajas de ESIBuy Premium, cada una con su texto, y ningún precio` | Frontend · página | AB#421 | PR #244 | 🔍 |

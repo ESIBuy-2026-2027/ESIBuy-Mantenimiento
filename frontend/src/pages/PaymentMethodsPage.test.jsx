@@ -63,15 +63,18 @@ describe('PaymentMethodsPage (HU6): listado', () => {
 })
 
 describe('PaymentMethodsPage (HU6): acceso', () => {
-  it('HU6-CP27: el cliente tiene el enlace «Métodos de pago» en la cabecera y llega a la vista', async () => {
+  // Los métodos de pago ya no tienen enlace propio en la cabecera: se gestionan dentro de «Mi perfil».
+  it('HU6-CP27: el cliente llega a sus métodos de pago desde «Mi perfil» en el desplegable de la cabecera', async () => {
     const usuario = userEvent.setup()
     await abrirSesionPorApi('cliente@esibuy.test')
-    renderApp('/')
+    renderApp('/products')
 
     const cuenta = await screen.findByRole('navigation', { name: 'Cuenta' })
-    await usuario.click(within(cuenta).getByRole('link', { name: /métodos de pago/i }))
+    await usuario.click(within(cuenta).getByRole('button', { name: 'Mi perfil' }))
+    await usuario.click(await screen.findByRole('menuitem', { name: 'Mi perfil' }))
 
-    expect(await screen.findByRole('heading', { level: 1, name: /métodos de pago/i })).toBeInTheDocument()
+    const metodos = await screen.findByRole('region', { name: /métodos de pago/i })
+    expect(within(metodos).getByRole('heading', { level: 2, name: /métodos de pago/i })).toBeInTheDocument()
   })
 
   it.each(['vendedor@esibuy.test', 'admin@esibuy.test'])(
