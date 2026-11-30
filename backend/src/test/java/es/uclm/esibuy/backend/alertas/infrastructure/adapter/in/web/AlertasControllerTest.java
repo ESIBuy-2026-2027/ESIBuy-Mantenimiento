@@ -1,9 +1,12 @@
 package es.uclm.esibuy.backend.alertas.infrastructure.adapter.in.web;
 
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -31,8 +34,8 @@ import es.uclm.esibuy.backend.alertas.domain.model.DetalleAlerta;
 import es.uclm.esibuy.backend.alertas.domain.model.TipoAlerta;
 import es.uclm.esibuy.backend.shared.config.SecurityConfig;
 
-// Alertas del cliente: GET /api/customer/alerts (AB#529) y PATCH /api/customer/alerts/{id}/read (AB#531). Los
-// casos de uso son dobles de prueba; la seguridad es la real (SecurityConfig: /api/customer/** solo para CLIENTE) y
+// Alertas del cliente: GET /api/customer/alerts (AB#529), PATCH /api/customer/alerts/{id}/read (AB#531) y
+// DELETE /api/customer/alerts/{id} (AB#532). Los casos de uso son dobles de prueba; la seguridad es la real (SecurityConfig: /api/customer/** solo para CLIENTE) y
 // los errores los traduce ManejadorGlobalErrores.
 // PENDIENTE DE CONFIRMAR CON EL EQUIPO: casos HU529-CP17 y CP18, propuestos.
 @WebMvcTest(AlertasController.class)
@@ -41,6 +44,7 @@ class AlertasControllerTest {
 
     private static final String URL = "/api/customer/alerts";
     private static final String URL_LEIDA = URL + "/a-1/read";
+    private static final String URL_ALERTA = URL + "/a-1";
     private static final String CLIENTE = "cliente@esibuy.test";
     private static final Instant HOY = Instant.parse("2026-11-26T10:00:00Z");
 
@@ -146,6 +150,44 @@ class AlertasControllerTest {
     @DisplayName("HU531-CP06: un usuario que no es cliente no marca alertas como leídas (403 ACCESS_DENIED)")
     void otroRolNoMarcaResponde403(String rol) throws Exception {
         mockMvc.perform(patch(URL_LEIDA).with(csrf()).with(user(CLIENTE).roles(rol)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
+        verifyNoInteractions(gestionAlertas);
+    }
+
+    // Eliminar (AB#532). PENDIENTE DE CONFIRMAR CON EL EQUIPO: casos HU532-CP04 y CP05, propuestos.
+    @Test
+    @DisplayName("HU532-CP04: el cliente elimina una alerta suya: 200 con un mensaje de éxito")
+    void elClienteEliminaUnaAlerta() throws Exception {
+        mockMvc.perform(delete(URL_ALERTA).with(csrf()).with(user(CLIENTE).roles("CLIENTE")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mensaje").value("Alerta eliminada"));
+        verify(gestionAlertas).eliminar(CLIENTE, "a-1");
+    }
+
+    @Test
+    @DisplayName("HU532-CP04: eliminar una alerta inexistente o de otro cliente devuelve 404 con el código ALERT_NOT_FOUND")
+    void eliminarUnaAlertaAjenaOInexistenteResponde404() throws Exception {
+        doThrow(new AlertaNoEncontradaException("La alerta no existe")).when(gestionAlertas).eliminar(CLIENTE, "a-1");
+
+        mockMvc.perform(delete(URL_ALERTA).with(csrf()).with(user(CLIENTE).roles("CLIENTE")))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.mensaje").value("La alerta no existe"))
+                .andExpect(jsonPath("$.code").value("ALERT_NOT_FOUND"));
+    }
+
+    @Test
+    @DisplayName("HU532-CP05: sin sesión no se eliminan alertas (401)")
+    void sinSesionNoSeEliminanResponde401() throws Exception {
+        mockMvc.perform(delete(URL_ALERTA).with(csrf())).andExpect(status().isUnauthorized());
+        verifyNoInteractions(gestionAlertas);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "VENDEDOR", "ADMINISTRADOR" })
+    @DisplayName("HU532-CP05: un usuario que no es cliente no elimina alertas (403 ACCESS_DENIED)")
+    void otroRolNoEliminaResponde403(String rol) throws Exception {
+        mockMvc.perform(delete(URL_ALERTA).with(csrf()).with(user(CLIENTE).roles(rol)))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
         verifyNoInteractions(gestionAlertas);
