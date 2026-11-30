@@ -34,6 +34,9 @@ import { useListFilters } from '../hooks/useListFilters'
 import { PATHS } from '../routes/paths'
 
 const PAGE_SIZE = 10
+// Tope del deslizador de precio máximo. En el tope no limita: si se enviara, los productos de más de 200 € no
+// saldrían nunca en el listado, ni siquiera sin filtros.
+const PRECIO_TOPE_DESLIZADOR = '200'
 
 const useFilterStyles = makeStyles({
   range: {
@@ -87,7 +90,7 @@ export default function SellerProductsPage() {
     status,
     sort,
     minPrice: debouncedMinPrice,
-    maxPrice: debouncedMaxPrice,
+    maxPrice: debouncedMaxPrice === PRECIO_TOPE_DESLIZADOR ? '' : debouncedMaxPrice,
     page,
     size: PAGE_SIZE,
   })
@@ -174,7 +177,7 @@ export default function SellerProductsPage() {
                 aria-label="Precio mínimo"
                 type="range"
                 min="0"
-                max="200"
+                max={PRECIO_TOPE_DESLIZADOR}
                 step="1"
                 value={minPrice}
                 onChange={(event) => {
@@ -187,7 +190,7 @@ export default function SellerProductsPage() {
                 aria-label="Precio máximo"
                 type="range"
                 min="0"
-                max="200"
+                max={PRECIO_TOPE_DESLIZADOR}
                 step="1"
                 value={maxPrice}
                 onChange={(event) => {
