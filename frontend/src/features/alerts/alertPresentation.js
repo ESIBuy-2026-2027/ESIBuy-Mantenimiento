@@ -5,6 +5,8 @@
 export const ROJO = '#D92D20'
 export const VERDE = '#079455'
 export const MORADO = '#7A5AF8'
+// Morado oscuro para textos de las novedades (AB#530): sobre blanco, el morado claro no llega al contraste AA
+export const MORADO_TEXTO = '#5925DC'
 // Color de la marca (el de la cabecera)
 export const NARANJA = '#B54708'
 

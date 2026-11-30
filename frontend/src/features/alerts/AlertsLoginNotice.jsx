@@ -154,7 +154,8 @@ function motivo(alerta) {
   }
   if (alerta.tipo === 'BAJADA_PRECIO') return '¡Ha bajado de precio!'
   if (alerta.tipo === 'DISPONIBILIDAD') return '¡Vuelve a estar disponible!'
-  return '¡Nuevo en tu categoría favorita!'
+  // Producto nuevo (AB#530): con la categoría por la que se avisa, si sigue activa
+  return alerta.categoria ? `¡Nuevo en ${alerta.categoria.nombre}!` : '¡Nuevo en tu categoría favorita!'
 }
 
 // Notificación de alertas sin leer justo al iniciar sesión (AB#529). Desde AB#531 sale abajo a la derecha y destaca la
@@ -234,6 +235,9 @@ export default function AlertsLoginNotice() {
                 Antes <del>{formatPrice(producto.precioAnterior)}</del>
               </Text>
             </span>
+          )}
+          {alerta.tipo === 'PRODUCTO_NUEVO' && producto.precioActual != null && (
+            <span className={styles.newPrice}>{formatPrice(producto.precioActual)}</span>
           )}
         </div>
       </div>

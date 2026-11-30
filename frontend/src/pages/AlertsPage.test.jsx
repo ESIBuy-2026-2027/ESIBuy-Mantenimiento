@@ -412,3 +412,59 @@ describe('AlertsPage · eliminar alertas', () => {
     expect(screen.queryByText('Ratón ergonómico')).not.toBeInTheDocument()
   })
 })
+
+// Alertas de producto nuevo de una categoría favorita (AB#530): el backend las da con el precio actual que paga el
+// cliente (`producto.precioActual`, null si ya no está disponible) y su categoría (`categoria`, null si ya no está
+// activa). PENDIENTE DE CONFIRMAR CON EL EQUIPO: caso HU530-CP22, propuesto.
+const productoNuevo = ({ precioActual = 59.9, categoria = { id: 'cat-7', nombre: 'Periféricos' } } = {}) => ({
+  mensaje: 'Alertas consultadas correctamente',
+  alertas: [
+    {
+      id: 'a-9',
+      tipo: 'PRODUCTO_NUEVO',
+      fecha: '2026-11-30T10:00:00Z',
+      leida: false,
+      producto: { id: 'p-9', nombre: 'Teclado RGB', imagen: '', precioAnterior: null, precioNuevo: null, precioActual },
+      categoria,
+    },
+  ],
+})
+
+describe('AlertsPage · productos nuevos', () => {
+  it('HU530-CP22: una alerta de producto nuevo muestra su etiqueta, su precio actual y «Nuevo en» su categoría, enlazada al catálogo filtrado', async () => {
+    await abrirMisAlertas(productoNuevo())
+
+    const alerta = within(await screen.findByRole('list', { name: 'Tus alertas' })).getByRole('listitem')
+    expect(within(alerta).getByText('¡Novedad!')).toBeInTheDocument()
+    expect(within(alerta).getByText('Nueva')).toBeInTheDocument()
+    expect(within(alerta).getByText(/59,90/)).toBeInTheDocument()
+    expect(within(alerta).getByText(/Nuevo en/)).toBeInTheDocument()
+    expect(within(alerta).getByRole('link', { name: 'Ver más productos de Periféricos' })).toHaveAttribute(
+      'href',
+      '/products?categoria=cat-7',
+    )
+    expect(within(alerta).getByRole('link', { name: 'Ver Teclado RGB' })).toHaveAttribute('href', '/products/p-9')
+  })
+
+  it('HU530-CP22: si el producto ya no está disponible lo dice sin precio, y si su categoría ya no está activa no la enlaza', async () => {
+    await abrirMisAlertas(productoNuevo({ precioActual: null, categoria: null }))
+
+    const alerta = within(await screen.findByRole('list', { name: 'Tus alertas' })).getByRole('listitem')
+    expect(within(alerta).getByText('Ya no está disponible')).toBeInTheDocument()
+    expect(within(alerta).queryByText(/€/)).not.toBeInTheDocument()
+    expect(within(alerta).getByText('Nuevo en una de tus categorías favoritas')).toBeInTheDocument()
+    expect(within(alerta).queryByRole('link', { name: /Ver más productos de/ })).not.toBeInTheDocument()
+  })
+
+  it('HU530-CP22: al pulsar la categoría se abre el catálogo filtrado por ella', async () => {
+    const user = userEvent.setup()
+    await abrirMisAlertas(productoNuevo({ categoria: { id: 'cat-2', nombre: 'Hogar' } }))
+
+    await user.click(await screen.findByRole('link', { name: 'Ver más productos de Hogar' }))
+
+    await esperarRuta('/products')
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: /categoría/i })).toHaveValue('Hogar'),
+    )
+  })
+})

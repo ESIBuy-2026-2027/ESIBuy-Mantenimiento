@@ -139,6 +139,27 @@ describe('AlertsLoginNotice · alerta destacada', () => {
     expect(within(notificacion).getByText('¡Nuevo en tu categoría favorita!')).toBeInTheDocument()
   })
 
+  // Producto nuevo con su categoría y su precio actual (AB#530). PENDIENTE DE CONFIRMAR CON EL EQUIPO: caso HU530-CP23.
+  it('HU530-CP23: un producto nuevo dice en qué categoría favorita es nuevo y su precio actual', async () => {
+    server.use(
+      http.get(URL_ALERTAS, () =>
+        HttpResponse.json({
+          mensaje: 'Alertas consultadas correctamente',
+          alertas: [
+            {
+              ...alerta('a-1', 'PRODUCTO_NUEVO', false, { id: 'p-4', nombre: 'Auriculares', precioActual: 59.9 }),
+              categoria: { id: 'cat-7', nombre: 'Periféricos' },
+            },
+          ],
+        }),
+      ),
+    )
+    const notificacion = await abrirNotificacion()
+
+    expect(within(notificacion).getByText('¡Nuevo en Periféricos!')).toBeInTheDocument()
+    expect(within(notificacion).getByText(/59,90/)).toBeInTheDocument()
+  })
+
   it('HU531-CP12: con el ratón encima la cuenta se para, y al quitarlo termina de contar', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const notificacion = await abrirNotificacion()

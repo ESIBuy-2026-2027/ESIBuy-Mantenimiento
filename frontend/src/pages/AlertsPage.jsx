@@ -32,10 +32,11 @@ import { usePageStyles } from '../components/pageStyles'
 import { textoSinLeer } from '../features/alerts/alertsText'
 import { useAlerts } from '../features/alerts/useAlerts'
 import { useApiQuery } from '../hooks/useApiQuery'
-import { PATHS, getProductDetailPath } from '../routes/paths'
+import { PATHS, getCatalogCategoryPath, getProductDetailPath } from '../routes/paths'
 import { formatDateTime, formatPrice, resolveImageUrl } from '../utils/format'
 import {
   MORADO,
+  MORADO_TEXTO,
   NARANJA,
   ROJO,
   SIN_IMAGEN,
@@ -250,6 +251,41 @@ const useStyles = makeStyles({
     color: VERDE,
     fontWeight: tokens.fontWeightSemibold,
   },
+  // Producto nuevo (AB#530): el precio de hoy en morado oscuro (contraste suficiente sobre blanco) y la categoría como
+  // una pastilla que lleva al catálogo filtrado
+  novedadPrice: {
+    color: MORADO_TEXTO,
+    fontSize: tokens.fontSizeBase600,
+    fontWeight: tokens.fontWeightBold,
+    lineHeight: tokens.lineHeightBase600,
+  },
+  novedadMessage: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: tokens.spacingHorizontalXS,
+    rowGap: tokens.spacingVerticalXXS,
+    color: MORADO_TEXTO,
+    fontWeight: tokens.fontWeightSemibold,
+  },
+  categoryLink: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    columnGap: tokens.spacingHorizontalXXS,
+    padding: `${tokens.spacingVerticalXXS} ${tokens.spacingHorizontalS}`,
+    borderRadius: tokens.borderRadiusCircular,
+    border: `1px solid #D9D6FE`,
+    backgroundColor: '#F4F3FF',
+    color: MORADO_TEXTO,
+    fontWeight: tokens.fontWeightSemibold,
+    textDecorationLine: 'none',
+    ':hover': { backgroundColor: '#EBE9FE', textDecorationLine: 'underline' },
+    ':focus-visible': { outline: `2px solid ${MORADO_TEXTO}`, outlineOffset: '2px' },
+  },
+  unavailable: {
+    color: tokens.colorNeutralForeground3,
+    fontWeight: tokens.fontWeightSemibold,
+  },
   date: {
     justifySelf: 'end',
     color: tokens.colorNeutralForeground3,
@@ -453,6 +489,49 @@ const TIPOS = {
   PRODUCTO_NUEVO: { etiqueta: '¡Novedad!', icono: <Sparkle16Filled />, tarjeta: 'novedad', chip: 'chipNovedad' },
 }
 
+// Lo propio de un producto nuevo de una categoría favorita (AB#530), leído al consultar para que esté al día: el
+// precio que paga hoy el cliente (o que ya no está disponible) y la categoría, que lleva al catálogo filtrado por ella.
+// Si la categoría ya no está activa, el backend no la envía y se dice sin nombrarla.
+function Novedad({ alerta, styles }) {
+  const { producto, categoria } = alerta
+  return (
+    <>
+      {producto.precioActual == null ? (
+        <Text size={200} className={styles.unavailable}>
+          Ya no está disponible
+        </Text>
+      ) : (
+        <span className={styles.novedadPrice}>{formatPrice(producto.precioActual)}</span>
+      )}
+      {categoria ? (
+        <Text size={200} className={styles.novedadMessage}>
+          Nuevo en
+          <Link
+            to={getCatalogCategoryPath(categoria.id)}
+            className={styles.categoryLink}
+            aria-label={`Ver más productos de ${categoria.nombre}`}
+          >
+            {categoria.nombre}
+            <ArrowRight16Regular aria-hidden="true" />
+          </Link>
+        </Text>
+      ) : (
+        <Text size={200} className={styles.novedadMessage}>
+          Nuevo en una de tus categorías favoritas
+        </Text>
+      )}
+    </>
+  )
+}
+
+Novedad.propTypes = {
+  alerta: PropTypes.shape({
+    producto: PropTypes.shape({ precioActual: PropTypes.number }).isRequired,
+    categoria: PropTypes.shape({ id: PropTypes.string.isRequired, nombre: PropTypes.string.isRequired }),
+  }).isRequired,
+  styles: PropTypes.objectOf(PropTypes.string).isRequired,
+}
+
 // Una alerta como un cartel de tienda. Si es nueva (AB#531), conserva su color, lleva la etiqueta «Nueva» y el botón
 // para marcarla como leída; si ya está leída, se queda en la lista sin color. Leída o no, «Eliminar» la quita (AB#532).
 // `focoEliminar` lleva el foco a su «Eliminar»: al deshacer, o al eliminar la de al lado.
@@ -523,6 +602,7 @@ function AlertItem({ alerta, marcando, focoEliminar, onMarcarLeida, onEliminar }
             Ya puedes comprarlo otra vez. ¡Que no se te escape!
           </Text>
         )}
+        {alerta.tipo === 'PRODUCTO_NUEVO' && <Novedad alerta={alerta} styles={styles} />}
       </div>
       <div className={styles.aside}>
         <Text size={200} className={styles.date}>

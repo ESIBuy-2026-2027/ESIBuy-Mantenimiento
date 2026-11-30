@@ -13,7 +13,8 @@ const imagenDeEjemplo = (nombre, color) => {
 
 // Alertas de cada cliente de ejemplo (AB#529): identificador del cliente → sus alertas, de la más reciente a la más
 // antigua. Como el backend real, viven en el servidor: se pierden al reiniciar los mocks. El cliente de ejemplo
-// (u-3) empieza con una bajada de precio sin leer, una vuelta a estar disponible ya leída y otra bajada sin imagen.
+// (u-3) empieza con una bajada de precio sin leer, un producto nuevo (AB#530), una vuelta a estar disponible ya leída
+// y otra bajada sin imagen.
 const alertasIniciales = () =>
   new Map([
     [
@@ -31,6 +32,23 @@ const alertasIniciales = () =>
             precioAnterior: 89.5,
             precioNuevo: 74.9,
           },
+        },
+        // Producto nuevo de una categoría favorita (AB#530), con el precio y la categoría que el backend lee al
+        // consultar. Va leída para que la campanita y el aviso de inicio de sesión sigan contando una sola sin leer.
+        {
+          id: 'a-4',
+          tipo: 'PRODUCTO_NUEVO',
+          fecha: '2026-11-26T08:00:00Z',
+          leida: true,
+          producto: {
+            id: 'p-13',
+            nombre: 'Robot de cocina',
+            imagen: imagenDeEjemplo('Robot de cocina', '#7a5af8'),
+            precioAnterior: null,
+            precioNuevo: null,
+            precioActual: 199,
+          },
+          categoria: { id: 'cat-2', nombre: 'Hogar' },
         },
         {
           id: 'a-2',
