@@ -33,6 +33,7 @@ const LONGITUD_MAXIMA_PASSWORD = 64
 const AVISO_ENVIADO = 'Si el email está registrado, te hemos enviado un código de 6 dígitos. Caduca en 10 minutos.'
 const AVISO_REENVIADO = 'Si el email está registrado, te hemos enviado otro código. El anterior ya no sirve.'
 const ERROR_ENVIO = 'No se ha podido enviar el código. Inténtalo de nuevo más tarde.'
+const ERROR_LIMITE = 'Has solicitado demasiados códigos. Espera antes de volver a intentarlo.'
 const ERROR_CODIGO = 'El código no es correcto o ha caducado. Revísalo o pide otro.'
 
 const DATOS_VACIOS = { code: '', password: '', repeticionPassword: '' }
@@ -165,8 +166,16 @@ export default function ForgotPasswordPage() {
       await requestPasswordRecovery(destino)
       setEmailEnviado(destino)
       setAviso({ intent: 'info', texto: avisoEnviado })
-    } catch {
-      setAviso({ intent: 'error', texto: ERROR_ENVIO })
+    } catch (error) {
+      if (error?.status === 429) {
+        const segundos = error.retryAfter
+        const espera = Number.isFinite(segundos) && segundos > 0
+          ? ` Podrás volver a solicitarlo en ${segundos < 60 ? `${Math.ceil(segundos)} segundos` : segundos < 3600 ? `${Math.ceil(segundos / 60)} minutos` : `${Math.ceil(segundos / 3600)} horas`}.`
+          : ''
+        setAviso({ intent: 'error', texto: `${ERROR_LIMITE}${espera}` })
+      } else {
+        setAviso({ intent: 'error', texto: ERROR_ENVIO })
+      }
     } finally {
       setEnviando(false)
     }
