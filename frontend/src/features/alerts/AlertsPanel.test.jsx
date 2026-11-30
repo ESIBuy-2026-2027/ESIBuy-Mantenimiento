@@ -99,7 +99,7 @@ describe('AlertsPanel (campanita)', () => {
     expect(within(panel).getByRole('link', { name: /Ver todas las alertas/ })).toBeInTheDocument()
   })
 
-  it('HU530-CP32: al abrirse el foco entra en el desplegable; Escape lo cierra y devuelve el foco a la campanita, y pulsar fuera también lo cierra', async () => {
+  it('HU530-CP32: al abrirse el foco entra en el desplegable; Escape o la ✕ lo cierran y devuelven el foco a la campanita, como el carrito', async () => {
     const user = userEvent.setup()
     const { panel, campanita } = await abrirDesplegable(user)
 
@@ -111,9 +111,24 @@ describe('AlertsPanel (campanita)', () => {
     expect(campanita).toHaveAttribute('aria-expanded', 'false')
 
     await user.click(campanita)
-    await screen.findByRole('dialog', { name: 'Alertas' })
-    await user.click(screen.getByRole('heading', { level: 1 }))
+    const otraVez = await screen.findByRole('dialog', { name: 'Alertas' })
+    await user.click(within(otraVez).getByRole('button', { name: 'Cerrar alertas' }))
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Alertas' })).not.toBeInTheDocument())
+    expect(campanita).toHaveFocus()
+  })
+
+  it('HU530-CP37: solo un desplegable de la cabecera abierto a la vez: abrir la campanita cierra el carrito y al revés', async () => {
+    const user = userEvent.setup()
+    const { campanita } = await abrirDesplegable(user)
+    const carrito = screen.getByRole('button', { name: /^Carrito/ })
+
+    await user.click(carrito)
+    expect(await screen.findByRole('region', { name: 'Tu carrito' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Alertas' })).not.toBeInTheDocument())
+
+    await user.click(campanita)
+    expect(await screen.findByRole('dialog', { name: 'Alertas' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Tu carrito' })).not.toBeInTheDocument())
   })
 
   it('HU530-CP33: una alerta se marca como leída desde el desplegable sin salir de él, y la campanita baja su número', async () => {

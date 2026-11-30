@@ -8,6 +8,7 @@ import {
   BoxCheckmark16Filled,
   Checkmark16Regular,
   CheckmarkCircle16Regular,
+  Dismiss20Regular,
   Sparkle16Filled,
 } from '@fluentui/react-icons'
 import { Link, useNavigate } from 'react-router-dom'
@@ -22,46 +23,36 @@ import { useAlerts } from './useAlerts'
 const MAXIMO = 5
 
 const useStyles = makeStyles({
-  panel: {
-    display: 'flex',
-    flexDirection: 'column',
-    width: 'min(400px, calc(100vw - 24px))',
-    maxHeight: 'min(560px, calc(100vh - 96px))',
-    overflow: 'hidden',
-  },
+  // El contenedor (en AppHeader) es el mismo panel que el del carrito; aquí, su cabecera, su cuerpo y su pie
+  panel: { display: 'flex', flexDirection: 'column', flexGrow: 1, minHeight: 0 },
   header: {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: tokens.spacingHorizontalM,
-    padding: `${tokens.spacingVerticalL} ${tokens.spacingHorizontalL} ${tokens.spacingVerticalM}`,
-    backgroundImage: 'linear-gradient(120deg, #FFF6ED 0%, #FFFFFF 70%)',
-    borderBottom: `1px solid ${tokens.colorNeutralStroke2}`,
+    gap: tokens.spacingHorizontalS,
+    padding: `${tokens.spacingVerticalM} ${tokens.spacingHorizontalL}`,
+    borderBottom: '1px solid #F3D2BA',
+    backgroundColor: '#FFF4EA',
   },
   heading: { display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 },
   title: {
     margin: 0,
     color: tokens.colorNeutralForeground1,
-    fontSize: tokens.fontSizeBase500,
-    fontWeight: tokens.fontWeightBold,
-    lineHeight: tokens.lineHeightBase500,
+    fontSize: tokens.fontSizeBase400,
+    fontWeight: tokens.fontWeightSemibold,
     ':focus': { outlineStyle: 'none' },
   },
   status: { color: tokens.colorNeutralForeground3 },
   statusAlDia: { color: VERDE, fontWeight: tokens.fontWeightSemibold },
   markAll: {
-    flexShrink: 0,
-    borderRadius: tokens.borderRadiusCircular,
-    border: `1px solid ${tokens.colorNeutralStroke1}`,
-    backgroundColor: '#FFFFFF',
-    fontWeight: tokens.fontWeightSemibold,
     '& .fui-Button__icon': { color: VERDE },
-    ':hover': { border: `1px solid ${VERDE}`, color: VERDE, backgroundColor: '#ECFDF3' },
+    ':hover': { color: VERDE },
   },
   list: {
     listStyleType: 'none',
     margin: 0,
     padding: tokens.spacingVerticalS,
+    minHeight: 0,
     overflowY: 'auto',
   },
   item: {
@@ -165,40 +156,34 @@ const useStyles = makeStyles({
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
-    gap: tokens.spacingVerticalXS,
+    gap: tokens.spacingVerticalS,
     padding: `${tokens.spacingVerticalXXL} ${tokens.spacingHorizontalL}`,
-    textAlign: 'center',
     color: tokens.colorNeutralForeground3,
+    textAlign: 'center',
   },
-  emptyIcon: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: '48px',
-    height: '48px',
-    marginBottom: tokens.spacingVerticalXS,
-    borderRadius: tokens.borderRadiusCircular,
-    color: NARANJA,
-    backgroundColor: '#FFF6ED',
-  },
-  emptyTitle: { color: tokens.colorNeutralForeground1, fontWeight: tokens.fontWeightSemibold },
   error: {
-    margin: `0 ${tokens.spacingHorizontalL} ${tokens.spacingVerticalS}`,
-    color: ROJO,
-    fontSize: tokens.fontSizeBase200,
+    margin: `${tokens.spacingVerticalS} ${tokens.spacingHorizontalL} 0`,
+    color: tokens.colorPaletteRedForeground1,
   },
   footer: {
     display: 'flex',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: tokens.spacingHorizontalXS,
-    padding: tokens.spacingVerticalM,
+    justifyContent: 'space-between',
+    gap: tokens.spacingHorizontalS,
+    padding: `${tokens.spacingVerticalM} ${tokens.spacingHorizontalL}`,
     borderTop: `1px solid ${tokens.colorNeutralStroke2}`,
+    backgroundColor: tokens.colorNeutralBackground2,
+  },
+  verTodas: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: tokens.spacingHorizontalXS,
+    marginLeft: 'auto',
     color: NARANJA,
     fontWeight: tokens.fontWeightSemibold,
     textDecorationLine: 'none',
-    ':hover': { backgroundColor: '#FFF6ED', textDecorationLine: 'underline' },
-    ':focus-visible': { outline: `2px solid ${NARANJA}`, outlineOffset: '-2px' },
+    ':hover': { textDecorationLine: 'underline' },
+    ':focus-visible': { outline: `2px solid ${NARANJA}`, outlineOffset: '2px', borderRadius: tokens.borderRadiusSmall },
   },
 })
 
@@ -245,7 +230,7 @@ Detalle.propTypes = {
 // Desplegable de la campanita (AB#530): las últimas alertas, compactas, con lo justo de cada una; las nuevas con un
 // punto y el fondo de la marca. Cada una se puede marcar como leída ahí mismo, y arriba se marcan todas. Pulsar una la
 // marca como leída y abre «Mis alertas» con ella resaltada; abajo, «Ver todas las alertas» lleva a la página completa.
-// `onCerrar` cierra el desplegable antes de navegar.
+// `onCerrar(devolverFoco)` lo cierra: con la ✕, devolviendo el foco a la campanita; antes de navegar, sin hacerlo.
 export default function AlertsPanel({ onCerrar }) {
   const styles = useStyles()
   const navigate = useNavigate()
@@ -290,7 +275,7 @@ export default function AlertsPanel({ onCerrar }) {
 
   // Se marca antes de ir, para que «Mis alertas» la reciba ya leída; si falla, se va igual
   const abrir = async (alerta) => {
-    onCerrar()
+    onCerrar(false)
     if (!alerta.leida) {
       try {
         await markAlertAsRead(alerta.id)
@@ -321,17 +306,13 @@ export default function AlertsPanel({ onCerrar }) {
             )
           )}
         </div>
-        {sinLeer > 0 && (
-          <Button
-            size="small"
-            className={styles.markAll}
-            icon={<CheckmarkCircle16Regular />}
-            disabled={ocupado !== null}
-            onClick={marcarTodas}
-          >
-            Marcar todas como leídas
-          </Button>
-        )}
+        <Button
+          appearance="subtle"
+          size="small"
+          icon={<Dismiss20Regular />}
+          aria-label="Cerrar alertas"
+          onClick={() => onCerrar(true)}
+        />
       </div>
       {error && (
         <Text role="alert" className={styles.error}>
@@ -340,10 +321,8 @@ export default function AlertsPanel({ onCerrar }) {
       )}
       {ultimas.length === 0 ? (
         <div className={styles.empty}>
-          <span className={styles.emptyIcon} aria-hidden="true">
-            <AlertOn24Regular />
-          </span>
-          <Text className={styles.emptyTitle}>No tienes alertas</Text>
+          <AlertOn24Regular fontSize={40} aria-hidden="true" />
+          <Text weight="semibold">No tienes alertas</Text>
           <Text size={200}>Te avisaremos aquí de las rebajas, el stock y las novedades de tus favoritos.</Text>
         </div>
       ) : (
@@ -394,10 +373,23 @@ export default function AlertsPanel({ onCerrar }) {
           })}
         </ul>
       )}
-      <Link to={PATHS.ALERTS} className={styles.footer} onClick={onCerrar}>
-        Ver todas las alertas
-        <ArrowRight16Regular aria-hidden="true" />
-      </Link>
+      <div className={styles.footer}>
+        {sinLeer > 0 && (
+          <Button
+            appearance="subtle"
+            className={styles.markAll}
+            icon={<CheckmarkCircle16Regular />}
+            disabled={ocupado !== null}
+            onClick={marcarTodas}
+          >
+            Marcar todas como leídas
+          </Button>
+        )}
+        <Link to={PATHS.ALERTS} className={styles.verTodas} onClick={() => onCerrar(false)}>
+          Ver todas las alertas
+          <ArrowRight16Regular aria-hidden="true" />
+        </Link>
+      </div>
     </div>
   )
 }
