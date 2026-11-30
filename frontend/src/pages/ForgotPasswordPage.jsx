@@ -170,7 +170,7 @@ export default function ForgotPasswordPage() {
       if (error?.status === 429) {
         const segundos = error.retryAfter
         const espera = Number.isFinite(segundos) && segundos > 0
-          ? ` Podrás volver a solicitarlo en ${segundos < 60 ? `${Math.ceil(segundos)} segundos` : segundos < 3600 ? `${Math.ceil(segundos / 60)} minutos` : `${Math.ceil(segundos / 3600)} horas`}.`
+          ? ` Podrás volver a solicitarlo en ${segundos < 60 ? `${Math.ceil(segundos)} ${Math.ceil(segundos) === 1 ? 'segundo' : 'segundos'}` : segundos < 3600 ? `${Math.ceil(segundos / 60)} ${Math.ceil(segundos / 60) === 1 ? 'minuto' : 'minutos'}` : `${Math.ceil(segundos / 3600)} ${Math.ceil(segundos / 3600) === 1 ? 'hora' : 'horas'}`}.`
           : ''
         setAviso({ intent: 'error', texto: `${ERROR_LIMITE}${espera}` })
       } else {
