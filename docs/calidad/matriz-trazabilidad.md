@@ -5199,6 +5199,69 @@ Rutas de los tests del frontend (bajo `frontend/src/`, Vitest con React Testing 
 
 ---
 
+## HU530 · Alertas nuevos productos
+
+### Tabla A · HU530 ↔ casos de prueba
+
+| Caso | Descripción | Tipo | Tests | Estado |
+|---|---|---|---|---|
+| HU530-CP01 | Una alerta de producto nuevo es nueva (no leída) y guarda el producto, su nombre y su imagen, sin precios | Unitario (dominio) | 1 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP02 | Al activarse un producto, cada cliente con su categoría como favorita recibe una alerta de producto nuevo | Unitario (aplicación) | 1 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP03 | El vendedor del producto no recibe la alerta de su propio producto nuevo | Unitario (aplicación) | 1 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP04 | No se duplican: quien ya tiene la alerta de ese producto nuevo (leída o no) no recibe otra y cada cliente recibe una sola | Unitario (aplicación) | 1 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP05 | Si nadie tiene la categoría como favorita o todos tienen ya la alerta, no se guarda ninguna | Unitario (aplicación) | 1 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP06 | Solo el vendedor genera las alertas de producto nuevo; ni el cliente, ni el administrador, ni sin sesión. Seguridad en la capa de negocio (R8) | Unitario con Spring Security (sin MongoDB) | 4 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP07 | Persistencia en `alertas`: se encuentran, sin repetir, los clientes que ya tienen la alerta de un tipo y un producto, con el índice por producto y tipo | Integración MongoDB | 2 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP08 | Persistencia en `preferencias`: se encuentran, sin repetir, los clientes que tienen una categoría entre sus favoritas | Integración MongoDB | 1 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP09 | Preferencias devuelve los clientes que tienen una categoría entre sus favoritas | Unitario (aplicación) | 1 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP10 | Solo el vendedor consulta qué clientes tienen una categoría como favorita; ni el cliente, ni el administrador, ni sin sesión. Seguridad en la capa de negocio (R8) | Unitario con Spring Security (sin MongoDB) | 4 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP11 | El adaptador de alertas pregunta a preferencias por su puerto de entrada | Unitario (infraestructura) | 1 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP12 | Productos envía a las alertas el id, nombre, imagen, categoría y vendedor del producto activado; si las alertas fallan, el vendedor no recibe error | Unitario (infraestructura) | 2 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP13 | Crear un producto activo avisa de producto nuevo; crearlo inactivo o un alta rechazada, no | Unitario (aplicación) | 3 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP14 | Activar un producto que estaba inactivo avisa de producto nuevo, aunque no se acabe de crear; desactivarlo o activar uno ya activo, no | Unitario (aplicación) | 2 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP15 | Editar un producto (cambiarle el precio o la categoría) no avisa de producto nuevo, salvo que la edición lo active | Unitario (aplicación) | 3 | 🔍 Pendiente de PR (AB#530) |
+
+- **Número de HU:** la historia es la AB#530 de Azure Boards; como la AB#529, se traza como HU530. Rama `feature/alertas-nuevos-productos`. Por decisión del equipo, los casos se trazan contra AB#530 y no contra sus tasks.
+- **HU530-CP01 a CP15:** casos propuestos a partir de los requisitos de la HU (descripciones tomadas de los `DisplayName` de los tests), desarrollados con TDD. Pendientes de confirmar con el equipo y de añadir a la HU en Azure Boards.
+- **Decisiones del equipo:** la alerta de producto nuevo salta cada vez que un producto se activa, recién creado o no: al crearlo activo, al activarlo con el botón o al editarlo marcándolo como disponible. Editarlo sin activarlo (precio, categoría…) no avisa. No se avisa al propio vendedor, y quien ya tiene la alerta de ese producto (leída o no) no recibe otra si se vuelve a activar. Sin correo: la alerta sale en la bandeja de AB#529/AB#531/AB#532.
+- **Modelo:** reutiliza la colección `alertas` de AB#529 (el tipo `PRODUCTO_NUEVO` ya existía) con un índice nuevo `producto_tipo` en `AlertaDocument`. La consulta inversa de las categorías favoritas (AB#528 solo dejó el índice por `categorias`) es el puerto de entrada nuevo `CategoriasFavoritasUseCase` de `preferencias`, que las alertas usan con `CategoriasFavoritasPort`. `GeneracionAlertasUseCase` gana `notificarProductoNuevo` y `AlertasFavoritosPort` (productos), `notificarActivacion`.
+- **Tests modificados:** `GestionPreferenciasServiceTest` (repositorio en memoria con el método nuevo del puerto), `GeneracionAlertasServiceTest` y `SeguridadAlertasServiceTest` (el servicio recibe el puerto de categorías favoritas); sus casos anteriores no cambian. `AlertasConfigTest` y `PreferenciasConfigTest` (tests técnicos, sin caso) comprueban también las piezas nuevas. El comentario de HU528-CP20 apunta ahora a HU530-CP08.
+
+### Tabla B · casos de prueba ↔ tests
+
+| Caso | Clase de test | Método | Capa | Task | Origen | Estado |
+|---|---|---|---|---|---|---|
+| HU530-CP01 | `AlertaTest` | `HU530-CP01: una alerta de producto nuevo es nueva (no leída) y guarda el producto, su nombre y su imagen, sin precios` | Dominio | AB#530 | PR pendiente | 🔍 |
+| HU530-CP02 | `GeneracionAlertasServiceTest` | `HU530-CP02: al activarse un producto, cada cliente con su categoría como favorita recibe una alerta de producto nuevo` | Aplicación | AB#530 | PR pendiente | 🔍 |
+| HU530-CP03 | `GeneracionAlertasServiceTest` | `HU530-CP03: el vendedor del producto no recibe la alerta de su propio producto nuevo` | Aplicación | AB#530 | PR pendiente | 🔍 |
+| HU530-CP04 | `GeneracionAlertasServiceTest` | `HU530-CP04: no se duplican: quien ya tiene la alerta de ese producto nuevo no recibe otra y cada cliente recibe una sola` | Aplicación | AB#530 | PR pendiente | 🔍 |
+| HU530-CP05 | `GeneracionAlertasServiceTest` | `HU530-CP05: si nadie tiene la categoría como favorita o todos tienen ya la alerta, no se guarda ninguna` | Aplicación | AB#530 | PR pendiente | 🔍 |
+| HU530-CP06 | `SeguridadAlertasServiceTest` | `HU530-CP06: un vendedor genera las alertas de producto nuevo al activar su producto` | Aplicación · seguridad | AB#530 | PR pendiente | 🔍 |
+| HU530-CP06 | `SeguridadAlertasServiceTest` | `HU530-CP06: un cliente no genera alertas de producto nuevo` | Aplicación · seguridad | AB#530 | PR pendiente | 🔍 |
+| HU530-CP06 | `SeguridadAlertasServiceTest` | `HU530-CP06: un administrador no genera alertas de producto nuevo` | Aplicación · seguridad | AB#530 | PR pendiente | 🔍 |
+| HU530-CP06 | `SeguridadAlertasServiceTest` | `HU530-CP06: sin sesión no se generan alertas de producto nuevo` | Aplicación · seguridad | AB#530 | PR pendiente | 🔍 |
+| HU530-CP07 | `AlertaMongoAdapterTest` | `HU530-CP07: se encuentran los clientes que ya tienen la alerta de ese tipo y ese producto, leída o no, sin repetir` | Infraestructura · persistencia | AB#530 | PR pendiente | 🔍 |
+| HU530-CP07 | `AlertaMongoAdapterTest` | `HU530-CP07: buscar quién tiene ya la alerta de un producto usa el índice por producto y tipo` | Infraestructura · persistencia | AB#530 | PR pendiente | 🔍 |
+| HU530-CP08 | `PreferenciasMongoAdapterTest` | `HU530-CP08: el repositorio devuelve los clientes que tienen la categoría entre sus favoritas, sin repetir` | Infraestructura · persistencia | AB#530 | PR pendiente | 🔍 |
+| HU530-CP09 | `CategoriasFavoritasServiceTest` | `HU530-CP09: devuelve los clientes que tienen la categoría entre sus favoritas` | Aplicación | AB#530 | PR pendiente | 🔍 |
+| HU530-CP10 | `SeguridadPreferenciasServiceTest` | `HU530-CP10: un vendedor consulta qué clientes tienen una categoría como favorita al activar su producto` | Aplicación · seguridad | AB#530 | PR pendiente | 🔍 |
+| HU530-CP10 | `SeguridadPreferenciasServiceTest` | `HU530-CP10: un cliente no consulta qué clientes tienen una categoría como favorita` | Aplicación · seguridad | AB#530 | PR pendiente | 🔍 |
+| HU530-CP10 | `SeguridadPreferenciasServiceTest` | `HU530-CP10: un administrador no consulta qué clientes tienen una categoría como favorita` | Aplicación · seguridad | AB#530 | PR pendiente | 🔍 |
+| HU530-CP10 | `SeguridadPreferenciasServiceTest` | `HU530-CP10: sin sesión no se consulta qué clientes tienen una categoría como favorita` | Aplicación · seguridad | AB#530 | PR pendiente | 🔍 |
+| HU530-CP11 | `CategoriasFavoritasAdapterTest` | `HU530-CP11: quién tiene la categoría como favorita se pide al módulo de preferencias por su puerto de entrada` | Infraestructura | AB#530 | PR pendiente | 🔍 |
+| HU530-CP12 | `AlertasFavoritosAdapterTest` | `HU530-CP12: al activarse un producto envía a las alertas su id, nombre, imagen, categoría y vendedor` | Infraestructura | AB#530 | PR pendiente | 🔍 |
+| HU530-CP12 | `AlertasFavoritosAdapterTest` | `HU530-CP12: si generar las alertas de producto nuevo falla, el error no llega al vendedor` | Infraestructura | AB#530 | PR pendiente | 🔍 |
+| HU530-CP13 | `GestionProductosServiceTest` | `HU530-CP13: crear un producto activo avisa a las alertas de producto nuevo con el producto guardado` | Aplicación | AB#530 | PR pendiente | 🔍 |
+| HU530-CP13 | `GestionProductosServiceTest` | `HU530-CP13: crear un producto inactivo no avisa de producto nuevo` | Aplicación | AB#530 | PR pendiente | 🔍 |
+| HU530-CP13 | `GestionProductosServiceTest` | `HU530-CP13: si el alta no se guarda (p. ej. un nombre repetido), no se avisa de producto nuevo` | Aplicación | AB#530 | PR pendiente | 🔍 |
+| HU530-CP14 | `GestionProductosServiceTest` | `HU530-CP14: activar un producto que estaba inactivo avisa de producto nuevo, aunque no se acabe de crear` | Aplicación | AB#530 | PR pendiente | 🔍 |
+| HU530-CP14 | `GestionProductosServiceTest` | `HU530-CP14: desactivar un producto o activar uno que ya estaba activo no avisa de producto nuevo` | Aplicación | AB#530 | PR pendiente | 🔍 |
+| HU530-CP15 | `GestionProductosServiceTest` | `HU530-CP15: editar un producto activo (cambiarle el precio o la categoría) no avisa de producto nuevo` | Aplicación | AB#530 | PR pendiente | 🔍 |
+| HU530-CP15 | `GestionProductosServiceTest` | `HU530-CP15: editar un producto inactivo sin activarlo no avisa de producto nuevo` | Aplicación | AB#530 | PR pendiente | 🔍 |
+| HU530-CP15 | `GestionProductosServiceTest` | `HU530-CP15: editar un producto inactivo marcándolo como disponible lo activa y avisa de producto nuevo` | Aplicación | AB#530 | PR pendiente | 🔍 |
+
+---
+
 ## HU531 · Lectura de alertas
 
 ### Tabla A · HU531 ↔ casos de prueba
