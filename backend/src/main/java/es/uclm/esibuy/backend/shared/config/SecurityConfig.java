@@ -14,7 +14,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.data.mongodb.core.MongoTemplate;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
@@ -114,12 +114,12 @@ public class SecurityConfig {
         @Bean
         SecurityFilterChain securityFilterChain(HttpSecurity http,
                         ObjectProvider<MongoTemplate> mongoTemplateProvider,
-                        ObjectProvider<ObjectMapper> objectMapperProvider,
+                        ObjectProvider<JsonMapper> objectMapperProvider,
                         @Value("${esibuy.cookies.secure:true}") boolean cookieSecure,
                         @Value("${esibuy.cookies.same-site:Strict}") String cookieSameSite) {
                 http.addFilterBefore(new DuracionAbsolutaSesionFilter(), AuthorizationFilter.class);
                 MongoTemplate mongoTemplate = mongoTemplateProvider.getIfAvailable();
-                ObjectMapper objectMapper = objectMapperProvider.getIfAvailable();
+                JsonMapper objectMapper = objectMapperProvider.getIfAvailable();
                 if (mongoTemplate != null && objectMapper != null) {
                         http.addFilterBefore(new RateLimitFilter(mongoTemplate, objectMapper), AuthorizationFilter.class);
                 }
