@@ -57,13 +57,13 @@ describe('ProductCard', () => {
   it('HU8-CP06: la tarjeta es un enlace al detalle del producto', () => {
     pintar()
 
-    expect(screen.getByRole('link', { name: /teclado mecánico/i })).toHaveAttribute('href', '/products/p-1')
+    expect(screen.getByRole('link', { name: /^(?!valorar ).*teclado mecánico/i })).toHaveAttribute('href', '/products/p-1')
   })
 
   it('HU8-CP06: el identificador del producto se codifica en la dirección', () => {
     pintar({ ...PRODUCTO, id: 'a/b c' })
 
-    expect(screen.getByRole('link', { name: /teclado mecánico/i })).toHaveAttribute('href', '/products/a%2Fb%20c')
+    expect(screen.getByRole('link', { name: /^(?!valorar ).*teclado mecánico/i })).toHaveAttribute('href', '/products/a%2Fb%20c')
   })
 
   it('HU7-CP02: si no se conoce la categoría muestra un guion', () => {
@@ -170,7 +170,7 @@ describe('ProductCard', () => {
     pintar()
 
     expect(screen.getByRole('button', { name: /añadir al carrito/i }).closest('a')).toBeNull()
-    expect(screen.getByRole('link', { name: /teclado mecánico/i })).not.toHaveTextContent(/añadir/i)
+    expect(screen.getByRole('link', { name: /^(?!valorar ).*teclado mecánico/i })).not.toHaveTextContent(/añadir/i)
   })
 })
 

@@ -611,7 +611,7 @@ describe('ProductsPage (HU8): detalle de un producto', () => {
   const abrirAuriculares = (user) =>
     user.click(
       within(screen.getByRole('list', { name: /^productos$/i })).getByRole('link', {
-        name: /auriculares/i,
+        name: /^(?!valorar ).*auriculares/i,
       }),
     )
 
@@ -669,7 +669,7 @@ describe('ProductsPage (HU9): precio y carrito', () => {
 
   const tarjetaDeAuriculares = () =>
     within(screen.getByRole('list', { name: /^productos$/i }))
-      .getByRole('link', { name: /auriculares/i })
+      .getByRole('link', { name: /^(?!valorar ).*auriculares/i })
       .closest('li')
 
   it('HU9-CP01: las tarjetas del catálogo muestran el precio de cada producto, con su descuento', async () => {
@@ -832,7 +832,7 @@ describe('ProductsPage (HU14): favoritos', () => {
     await abrirCatalogo()
     await esperarTarjetas(10)
     const tarjeta = within(screen.getByRole('list', { name: /^productos$/i }))
-      .getByRole('link', { name: /auriculares/i })
+      .getByRole('link', { name: /^(?!valorar ).*auriculares/i })
       .closest('li')
 
     await user.click(within(tarjeta).getByRole('button', { name: 'Añadir Auriculares inalámbricos a favoritos' }))
@@ -1026,8 +1026,9 @@ describe('ProductsPage (HU7): catálogo con ofertas y listado único', () => {
 
     expect(tarjetasOferta.length).toBeGreaterThan(3)
 
+    // Cada tarjeta tiene el enlace a la ficha y, desde 3d415f71, el de «Valorar»
     for (const tarjeta of tarjetasOferta) {
-      expect(within(tarjeta).getByRole('link')).toBeEnabled()
+      for (const enlace of within(tarjeta).getAllByRole('link')) expect(enlace).toBeEnabled()
     }
   })
 
