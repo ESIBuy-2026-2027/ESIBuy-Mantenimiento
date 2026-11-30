@@ -35,7 +35,8 @@ import java.io.ByteArrayOutputStream;
 
 /**
  * Límites distribuidos de autenticación respaldados por MongoDB.
- * Los identificadores se guardan como SHA-256; no se persisten IP ni correos en claro.
+ * Los identificadores se guardan como SHA-256; no se persisten IP ni correos en
+ * claro.
  */
 public class RateLimitFilter extends OncePerRequestFilter {
 
@@ -59,7 +60,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        if (!"POST".equalsIgnoreCase(request.getMethod())) return true;
+        if (!"POST".equalsIgnoreCase(request.getMethod()))
+            return true;
         String path = request.getRequestURI();
         return !"/api/auth/login".equals(path)
                 && !"/api/auth/password-recovery".equals(path);
@@ -74,13 +76,14 @@ public class RateLimitFilter extends OncePerRequestFilter {
         try {
             payload = json.readTree(body);
         } catch (Exception ignored) {
-            // Se mantiene la petición original para que la validación del controlador responda.
+            // Se mantiene la petición original para que la validación del controlador
+            // responda.
         }
 
         JsonNode emailNode = payload == null ? null : payload.get("email");
-        String email = emailNode == null || !emailNode.isTextual()
+        String email = emailNode == null || !emailNode.isString()
                 ? "unknown"
-                : emailNode.textValue().trim().toLowerCase(Locale.ROOT);
+                : emailNode.asString().trim().toLowerCase(Locale.ROOT);
         Instant now = Instant.now();
 
         if ("/api/auth/login".equals(request.getRequestURI())) {
@@ -117,7 +120,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
                 Document.class,
                 COLECCION);
         int cuenta = contador == null ? 1 : contador.getInteger("count", 1);
-        if (cuenta <= maximo) return 0;
+        if (cuenta <= maximo)
+            return 0;
         return Math.max(1, expiracion.getEpochSecond() - ahora.getEpochSecond());
     }
 
@@ -158,10 +162,23 @@ public class RateLimitFilter extends OncePerRequestFilter {
         public ServletInputStream getInputStream() {
             ByteArrayInputStream input = new ByteArrayInputStream(body);
             return new ServletInputStream() {
-                @Override public int read() { return input.read(); }
-                @Override public boolean isFinished() { return input.available() == 0; }
-                @Override public boolean isReady() { return true; }
-                @Override public void setReadListener(ReadListener listener) {
+                @Override
+                public int read() {
+                    return input.read();
+                }
+
+                @Override
+                public boolean isFinished() {
+                    return input.available() == 0;
+                }
+
+                @Override
+                public boolean isReady() {
+                    return true;
+                }
+
+                @Override
+                public void setReadListener(ReadListener listener) {
                     throw new UnsupportedOperationException("Lectura asíncrona no soportada");
                 }
             };
