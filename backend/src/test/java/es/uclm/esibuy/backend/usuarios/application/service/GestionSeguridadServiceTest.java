@@ -1,6 +1,8 @@
 package es.uclm.esibuy.backend.usuarios.application.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.never;
@@ -59,9 +61,9 @@ class GestionSeguridadServiceTest {
 
         ConfiguracionSeguridadResponse resultado = servicio.consultar(EMAIL);
 
-        assertEquals(false, resultado.emailOtpEnabled());
-        assertEquals(false, resultado.authenticatorEnabled());
-        assertEquals(false, resultado.authenticatorConfigured());
+        assertFalse(resultado.emailOtpEnabled());
+        assertFalse(resultado.authenticatorEnabled());
+        assertFalse(resultado.authenticatorConfigured());
         assertNull(resultado.authenticatorVerifiedAt());
     }
 
@@ -85,7 +87,7 @@ class GestionSeguridadServiceTest {
 
         ConfiguracionSeguridadResponse resultado = servicio.consultar(EMAIL);
 
-        assertEquals(true, resultado.authenticatorConfigured());
+        assertTrue(resultado.authenticatorConfigured());
         assertEquals(VERIFICADO_EN, resultado.authenticatorVerifiedAt());
     }
 
@@ -97,7 +99,7 @@ class GestionSeguridadServiceTest {
         ConfiguracionSeguridadResponse resultado = servicio.actualizar(
                 EMAIL, new ActualizarFactoresCommand(true, false));
 
-        assertEquals(true, resultado.emailOtpEnabled());
+        assertTrue(resultado.emailOtpEnabled());
         assertEquals(false, resultado.authenticatorEnabled());
         assertEquals(false, resultado.authenticatorConfigured());
         verify(usuarioRepository).guardar(usuario);
