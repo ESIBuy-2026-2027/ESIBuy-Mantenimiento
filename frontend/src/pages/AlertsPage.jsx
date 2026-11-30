@@ -968,6 +968,11 @@ export default function AlertsPage() {
   const [marcandoTodas, setMarcandoTodas] = useState(false)
   // Aviso flotante de marcar como leída(s) o de error (AB#530); `id` lo vuelve a montar con su plazo entero
   const [aviso, setAviso] = useState(null)
+  const siguienteAviso = useRef(0)
+  const mostrarAviso = (nuevo) => {
+    siguienteAviso.current += 1
+    setAviso({ ...nuevo, id: siguienteAviso.current })
+  }
   // Las que se eliminan en esta visita (aún deshacibles o ya eliminadas); `pendiente` es la que se puede deshacer y
   // `eliminando`, la que enseña el aviso flotante
   const [eliminadas, setEliminadas] = useState(() => new Set())
@@ -1001,14 +1006,14 @@ export default function AlertsPage() {
       pasarAviso(alerta.id, () => null)
       if (error?.code === 'ALERT_NOT_FOUND') {
         // Ya no estaba: no vuelve a la lista
-        setAviso({ intent: 'error', texto: ALERTA_YA_NO_EXISTE })
+        mostrarAviso({ intent: 'error', texto: ALERTA_YA_NO_EXISTE })
         retry()
         recargar()
         return
       }
       setEliminadas((anteriores) => sinElemento(anteriores, alerta.id))
       mostrar(alerta.id)
-      setAviso({ intent: 'error', texto: ERROR_AL_ELIMINAR })
+      mostrarAviso({ intent: 'error', texto: ERROR_AL_ELIMINAR })
     }
   }
 
@@ -1046,12 +1051,12 @@ export default function AlertsPage() {
     try {
       const respuesta = await markAlertAsRead(alerta.id)
       setLeidas((anteriores) => new Set(anteriores).add(alerta.id))
-      setAviso({ intent: 'success', texto: respuesta?.mensaje ?? ALERTA_LEIDA, detalle: alerta.producto.nombre, alerta })
+      mostrarAviso({ intent: 'success', texto: respuesta?.mensaje ?? ALERTA_LEIDA, detalle: alerta.producto.nombre, alerta })
       recargar()
       return true
     } catch (error) {
       const yaNoExiste = error?.code === 'ALERT_NOT_FOUND'
-      setAviso({ intent: 'error', texto: yaNoExiste ? ALERTA_YA_NO_EXISTE : ERROR_AL_MARCAR, alerta })
+      mostrarAviso({ intent: 'error', texto: yaNoExiste ? ALERTA_YA_NO_EXISTE : ERROR_AL_MARCAR, alerta })
       if (yaNoExiste) {
         retry()
         recargar()
@@ -1070,10 +1075,10 @@ export default function AlertsPage() {
     try {
       const respuesta = await markAllAlertsAsRead()
       setLeidas((anteriores) => new Set([...anteriores, ...alertas.map((alerta) => alerta.id)]))
-      setAviso({ intent: 'success', texto: respuesta?.mensaje ?? ALERTAS_LEIDAS, detalle: 'Ya estás al día' })
+      mostrarAviso({ intent: 'success', texto: respuesta?.mensaje ?? ALERTAS_LEIDAS, detalle: 'Ya estás al día' })
       recargar()
     } catch {
-      setAviso({ intent: 'error', texto: ERROR_AL_MARCAR_TODAS })
+      mostrarAviso({ intent: 'error', texto: ERROR_AL_MARCAR_TODAS })
     } finally {
       setMarcandoTodas(false)
     }
@@ -1104,7 +1109,7 @@ export default function AlertsPage() {
           aviso de eliminar flota abajo a la derecha, pero se anuncia desde aquí. Mientras se puede deshacer, la cuenta
           se para con el foco dentro, así que nunca caduca con el foco en «Deshacer» */}
       <div aria-live="polite" className={styles.toastStack}>
-        {aviso && <AvisoAlerta key={aviso.id} aviso={aviso} onCerrar={() => setAvisoActual(null)} />}
+        {aviso && <AvisoAlerta key={aviso.id} aviso={aviso} onCerrar={() => setAviso(null)} />}
         {eliminando && (
           <AvisoEliminada
             key={eliminando.alerta.id}

@@ -1,6 +1,6 @@
 
 import PropTypes from 'prop-types'
-import { useCallback, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Button, Text, makeStyles, mergeClasses, tokens } from '@fluentui/react-components'
 import {
   ArrowLeft20Regular,
@@ -135,22 +135,9 @@ const useStyles = makeStyles({
     animationTimingFunction: 'linear',
     animationIterationCount: 'infinite',
 
-    // Pausar automáticamente al pasar el ratón.
-    ':hover': {
-      animationPlayState: 'paused',
-    },
-
-    // Pausar mientras el usuario interactúa con el carrusel mediante teclado.
-    ':focus-within': {
-      animationPlayState: 'paused',
-    },
-
     '@media (prefers-reduced-motion: reduce)': {
       animationName: 'none',
     },
-  },
-  paused: {
-    animationPlayState: 'paused',
   },
   staticRow: {
     animationName: 'none',
@@ -310,6 +297,58 @@ function obtenerTarjetas(activeTab, ofertas, products, copias) {
   }
 
   return crearTarjetas(products)
+}
+
+// Las tarjetas repetidas se pueden pulsar con el ratón o el dedo, pero no reciben el foco: ni con el tabulador ni al
+// pulsarlas. Se hace desde un efecto porque las tarjetas cambian sus controles (p. ej. al añadir al carrito).
+function useRepetidasSinFoco(listRef, activa) {
+  useEffect(() => {
+    const lista = listRef.current
+    if (!activa || !lista) return undefined
+
+    const quitarDelTabulador = () =>
+      lista
+        .querySelectorAll('li[aria-hidden="true"] a, li[aria-hidden="true"] button')
+        .forEach((control) => control.setAttribute('tabindex', '-1'))
+    const evitarFoco = (evento) => {
+      if (evento.target.closest('li[aria-hidden="true"]')) evento.preventDefault()
+    }
+
+    quitarDelTabulador()
+    const observador = new MutationObserver(quitarDelTabulador)
+    observador.observe(lista, { childList: true, subtree: true })
+    lista.addEventListener('mousedown', evitarFoco)
+
+    return () => {
+      observador.disconnect()
+      lista.removeEventListener('mousedown', evitarFoco)
+    }
+  }, [listRef, activa])
+}
+
+// La cinta se para con el ratón encima o con el foco del teclado dentro. Un clic también deja el foco en el botón
+// pulsado, pero no debe dejarla parada: por eso solo cuenta el foco visible.
+function usePausaPorInteraccion(viewportRef, activa) {
+  const [conRaton, setConRaton] = useState(false)
+  const [conTeclado, setConTeclado] = useState(false)
+
+  useEffect(() => {
+    const zona = viewportRef.current
+    if (!activa || !zona) return undefined
+
+    const escuchas = {
+      pointerenter: () => setConRaton(true),
+      pointerleave: () => setConRaton(false),
+      focusin: (evento) => setConTeclado(evento.target.matches(':focus-visible')),
+      focusout: () => setConTeclado(false),
+    }
+    const entradas = Object.entries(escuchas)
+    entradas.forEach(([tipo, escucha]) => zona.addEventListener(tipo, escucha))
+
+    return () => entradas.forEach(([tipo, escucha]) => zona.removeEventListener(tipo, escucha))
+  }, [viewportRef, activa])
+
+  return activa && (conRaton || conTeclado)
 }
 
 // -----------------------------------------------------------------------------
@@ -477,8 +516,8 @@ function OfferProductList({
       className={mergeClasses(
         styles.row,
         activeTab !== 'ofertas' && styles.staticRow,
-        paused && styles.paused,
       )}
+      style={{ animationPlayState: paused ? 'paused' : 'running' }}
     >
       {cards.map(({ product, copy, half }, index) => {
         const repeated = half > 0 || copy > 0
@@ -488,7 +527,6 @@ function OfferProductList({
             key={`${half}-${copy}-${product.id}`}
             className={styles.item}
             aria-hidden={repeated ? true : undefined}
-            inert={repeated}
           >
             <ProductCard
               product={product}
@@ -724,7 +762,10 @@ export default function OffersStrip({
 
   const hasLoop = activeTab === 'ofertas' && offers.length >= MINIMO_OFERTAS
 
-  const paused = pausedByUser
+  const interactuando = usePausaPorInteraccion(viewportRef, activeTab === 'ofertas')
+  useRepetidasSinFoco(listRef, hasLoop)
+
+  const paused = pausedByUser || interactuando
   const copies = calcularCopias(offers, hasLoop)
 
   const cards = obtenerTarjetas(
