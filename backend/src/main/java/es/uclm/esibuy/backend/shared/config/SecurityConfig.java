@@ -11,7 +11,9 @@ import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.context.SecurityContextHolderFilter;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
@@ -110,10 +112,13 @@ public class SecurityConfig {
 
         @Bean
         SecurityFilterChain securityFilterChain(HttpSecurity http,
+                        MongoTemplate mongoTemplate,
+                        ObjectMapper objectMapper,
                         @Value("${esibuy.cookies.secure:true}") boolean cookieSecure,
                         @Value("${esibuy.cookies.same-site:Strict}") String cookieSameSite) {
                 http
-                                .addFilterBefore(new DuracionAbsolutaSesionFilter(), SecurityContextHolderFilter.class)
+                                .addFilterBefore(new DuracionAbsolutaSesionFilter(), AuthorizationFilter.class)
+                                .addFilterBefore(new RateLimitFilter(mongoTemplate, objectMapper), AuthorizationFilter.class)
                                 .cors(Customizer.withDefaults())
                                 .authorizeHttpRequests(auth -> auth
                                                 .requestMatchers(HttpMethod.POST, RUTA_REGISTRO, RUTA_REGISTRO_VENDEDOR,
