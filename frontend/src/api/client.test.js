@@ -32,6 +32,18 @@ describe('request', () => {
     })
   })
 
+  it('request_con429 conserva el encabezado Retry-After', async () => {
+    server.use(http.post('/api/auth/login', () => new HttpResponse(null, {
+      status: 429,
+      headers: { 'Retry-After': '120' },
+    })))
+
+    await expect(request('/api/auth/login', { method: 'POST', body: {} })).rejects.toMatchObject({
+      status: 429,
+      retryAfter: 120,
+    })
+  })
+
   it('request_conRespuesta204_devuelveNull', async () => {
     server.use(http.post('/api/auth/logout', () => new HttpResponse(null, { status: 204 })))
 

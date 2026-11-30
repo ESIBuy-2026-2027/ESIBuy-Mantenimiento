@@ -213,6 +213,19 @@ describe('Login (HU2): paso 1, credenciales', () => {
     expect(await screen.findByText(/demasiados intentos/i)).toBeInTheDocument()
   })
 
+  it('login_429_muestraElTiempoDeEsperaIndicadoPorElBackend', async () => {
+    server.use(http.post('/api/auth/login', () => new HttpResponse(null, {
+      status: 429,
+      headers: { 'Retry-After': '120' },
+    })))
+    const user = userEvent.setup()
+    renderApp('/login')
+
+    await escribirCredenciales(user, 'admin@esibuy.test', CLAVE)
+
+    expect(await screen.findByText(/vuelve a intentarlo dentro de 2 minutos/i)).toBeInTheDocument()
+  })
+
   it('login_conErrorDeServidor_muestraMensajeDeConexionSinDetallesInternos', async () => {
     server.use(
       http.post('/api/auth/login', () =>

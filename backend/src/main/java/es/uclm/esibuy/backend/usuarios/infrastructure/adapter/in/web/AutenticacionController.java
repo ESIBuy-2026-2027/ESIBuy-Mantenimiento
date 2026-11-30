@@ -25,6 +25,7 @@ import es.uclm.esibuy.backend.usuarios.application.port.in.VerificarCodigoAuthen
 import es.uclm.esibuy.backend.usuarios.application.port.in.VerificarCodigoEmailCommand;
 import es.uclm.esibuy.backend.usuarios.domain.exception.CodigoInvalidoException;
 import es.uclm.esibuy.backend.usuarios.domain.model.Usuario;
+import es.uclm.esibuy.backend.shared.config.DuracionAbsolutaSesionFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -142,6 +143,7 @@ public class AutenticacionController {
         sesion.removeAttribute(CODIGO_EMAIL_VERIFICADO);
         sesion.removeAttribute(AUTHENTICATOR_DIRECTO_PENDIENTE);
         peticion.changeSessionId();
+        sesion.setAttribute(DuracionAbsolutaSesionFilter.ATRIBUTO_INICIO_SESION, java.time.Instant.now());
 
         Authentication credenciales = UsernamePasswordAuthenticationToken.authenticated(
                 usuario.getEmail().valor(), null,
