@@ -4,8 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button, Text, makeStyles, mergeClasses, tokens } from '@fluentui/react-components'
 import { Bookmark20Filled, Bookmark20Regular, Heart20Filled, Heart20Regular } from '@fluentui/react-icons'
-import LinkButton from '../../components/LinkButton'
-import { getProductDetailPath, getProductReviewPath } from '../../routes/paths'
+import { getProductDetailPath } from '../../routes/paths'
 import { catalogProductPropType } from '../../utils/propTypes'
 import { formatRating, resolveImageUrl } from '../../utils/format'
 import CartControls from '../cart/CartControls'
@@ -77,6 +76,27 @@ const useStyles = makeStyles({
     lineHeight: tokens.lineHeightBase200,
     boxShadow: tokens.shadow4,
   },
+  rankingBadge: {
+    position: 'absolute',
+    top: tokens.spacingVerticalM,
+    left: tokens.spacingHorizontalM,
+    zIndex: 1,
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minWidth: '36px',
+    height: '32px',
+    padding: `0 ${tokens.spacingHorizontalS}`,
+    borderRadius: tokens.borderRadiusCircular,
+    backgroundColor: '#8f3d0c',
+    color: '#ffffff',
+    fontSize: tokens.fontSizeBase300,
+    fontWeight: tokens.fontWeightBold,
+    boxShadow: tokens.shadow4,
+  },
+  rankingBadgeFirst: {
+    backgroundColor: '#9A6700',
+  },
   image: {
     display: 'block',
     width: '100%',
@@ -126,6 +146,12 @@ const useStyles = makeStyles({
     gap: tokens.spacingHorizontalXS,
     marginTop: 'auto',
     paddingTop: tokens.spacingVerticalXS,
+  },
+  highlightedRating: {
+    alignSelf: 'flex-start',
+    padding: `${tokens.spacingVerticalXXS} ${tokens.spacingHorizontalS}`,
+    borderRadius: tokens.borderRadiusCircular,
+    backgroundColor: '#FFF3CD',
   },
   footer: {
     display: 'flex',
@@ -196,6 +222,8 @@ export default function ProductCard({
   inList = false,
   onSaveToList,
   offerStyle = false,
+  rankBadge,
+  highlightRating = false,
 }) {
   const styles = useStyles()
 
@@ -268,7 +296,11 @@ export default function ProductCard({
             </span>
           )}
 
-          {product.descuento && (
+          {rankBadge ? (
+            <span className={mergeClasses(styles.rankingBadge, rankBadge === 1 && styles.rankingBadgeFirst)}>
+              #{rankBadge}
+            </span>
+          ) : product.descuento && (
             <span className={styles.discountBadge}>
               {`OFERTA · -${product.descuento.porcentaje}%`}
             </span>
@@ -284,7 +316,7 @@ export default function ProductCard({
             {product.nombre}
           </Text>
 
-          <span className={styles.rating}>
+          <span className={mergeClasses(styles.rating, highlightRating && styles.highlightedRating)}>
             {rated ? (
               <>
                 <span>
@@ -357,15 +389,6 @@ export default function ProductCard({
 
         <CartControls product={product} />
 
-        <LinkButton
-          to={getProductReviewPath(product.id)}
-          appearance="secondary"
-          size="small"
-          aria-label={`Valorar ${product.nombre}`}
-        >
-          Valorar producto
-        </LinkButton>
-
         {favoriteError && (
           <Text role="alert" size={200} className={styles.error}>
             {favoriteError}
@@ -385,4 +408,6 @@ ProductCard.propTypes = {
   inList: PropTypes.bool,
   onSaveToList: PropTypes.func,
   offerStyle: PropTypes.bool,
+  rankBadge: PropTypes.number,
+  highlightRating: PropTypes.bool,
 }

@@ -430,7 +430,8 @@ export default function CartWidget() {
           aria-expanded={open}
           onClick={() => setOpenPath(open ? null : pathname)}
         >
-          {/* Solo el icono y el número (AB#531): el nombre accesible sigue diciendo cuántos productos hay */}
+          {/* El nombre acompaña al icono y al contador de productos. */}
+          <span>Carrito</span>
           {status === 'ready' && count > 0 && <span className={styles.countInline}>({count})</span>}
         </Button>
       </div>

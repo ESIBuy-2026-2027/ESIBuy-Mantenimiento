@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useDebouncedValue } from './useDebouncedValue'
 
 export function useListFilters() {
+  const [searchParams] = useSearchParams()
   const [search, setSearch] = useState('')
-  const [category, setCategory] = useState('')
+  const [category, setCategory] = useState(() => searchParams.get('category') ?? '')
   const [status, setStatus] = useState('')
   const [sort, setSort] = useState('')
   const [minPrice, setMinPrice] = useState('0')

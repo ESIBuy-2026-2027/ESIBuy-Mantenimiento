@@ -12,6 +12,12 @@ export const useCheckoutStyles = makeStyles({
     gap: tokens.spacingVerticalXL,
     padding: `${tokens.spacingVerticalXL} ${tokens.spacingHorizontalL} ${tokens.spacingVerticalXXXL}`,
   },
+  donePage: {
+    maxWidth: '900px',
+  },
+  doneTitle: {
+    textAlign: 'center',
+  },
   heading: {
     display: 'flex',
     flexDirection: 'column',
@@ -150,7 +156,20 @@ export const useCheckoutStyles = makeStyles({
   done: {
     display: 'flex',
     flexDirection: 'column',
+    alignItems: 'center',
     gap: tokens.spacingVerticalL,
+  },
+  doneActions: {
+    display: 'flex',
+    justifyContent: 'center',
+    flexWrap: 'wrap',
+    gap: tokens.spacingHorizontalL,
+    width: '100%',
+  },
+  formCenter: {
+    display: 'flex',
+    justifyContent: 'center',
+    width: '100%',
   },
   vendorList: {
     display: 'flex',

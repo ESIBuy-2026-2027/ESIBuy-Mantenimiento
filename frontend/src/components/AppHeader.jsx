@@ -17,7 +17,7 @@ import {
   ArrowExit20Regular,
   Bookmark20Regular,
   BoxMultiple20Regular,
-  ChartMultiple20Regular,
+  DataBarVertical20Regular,
   ChatWarning20Regular,
   Crown20Regular,
   Grid20Regular,
@@ -92,12 +92,23 @@ const useStyles = makeStyles({
     },
   },
   logo: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: tokens.spacingHorizontalS,
     flexShrink: 0,
     color: tokens.colorNeutralForeground1,
     textDecorationLine: 'none',
     fontSize: tokens.fontSizeBase500,
     fontWeight: tokens.fontWeightBold,
     ':hover': { color: tokens.colorBrandForeground1 },
+  },
+  logoIcon: {
+    display: 'block',
+    width: '34px',
+    height: '34px',
+    flexShrink: 0,
+    objectFit: 'contain',
+    [MOVIL_ESTRECHO]: { width: '30px', height: '30px' },
   },
   logoAccent: {
     color: tokens.colorBrandForeground1,
@@ -440,7 +451,9 @@ function AlertsBell() {
         className={mergeClasses(styles.item, styles.navAction, styles.bell, active && styles.navActionActive)}
         aria-current={active ? 'page' : undefined}
         aria-describedby={sinLeer > 0 ? descripcion : undefined}
-      />
+      >
+        <span>Mis alertas</span>
+      </LinkButton>
       {sinLeer > 0 && (
         <span id={descripcion} className={styles.srOnly}>
           {textoSinLeer(sinLeer)}
@@ -455,8 +468,16 @@ function ClientMenu({ compact, onSignOut, disabled }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   // «Mis alertas» ya no está en el menú: se llega por la campanita de la cabecera (AB#531)
-  const profileSectionActive = [PATHS.PROFILE, PATHS.ORDERS, PATHS.INCIDENTS].includes(pathname)
+  const profileSectionActive = [
+    PATHS.FAVORITES,
+    PATHS.WISHLIST,
+    PATHS.ORDERS,
+    PATHS.INCIDENTS,
+    PATHS.PROFILE,
+  ].includes(pathname)
   const enlaces = [
+    [PATHS.FAVORITES, <Heart20Regular />, 'Favoritos'],
+    [PATHS.WISHLIST, <Bookmark20Regular />, 'Listas de deseos'],
     [PATHS.ORDERS, <Receipt20Regular />, 'Mis pedidos'],
     [PATHS.INCIDENTS, <ChatWarning20Regular />, 'Incidencias'],
     [PATHS.PROFILE, <Person20Regular />, 'Mi perfil'],
@@ -526,20 +547,13 @@ function UserActions({ rol, onSignOut, disabled }) {
           <NavLink to={PATHS.SELLER_ORDERS} icon={<Receipt20Regular />} compact={compact}>
             Mis pedidos
           </NavLink>
-          <NavLink to={PATHS.SELLER_STATISTICS} icon={<ChartMultiple20Regular />} compact={compact}>
+          <NavLink to={PATHS.SELLER_STATISTICS} icon={<DataBarVertical20Regular />} compact={compact}>
             Mis estadísticas
           </NavLink>
         </>
       )}
-      {/* Los favoritos (HU14) y las listas de deseos (PBI 534) permanecen visibles en la cabecera, por separado */}
       {esCliente && (
         <div className={styles.clientLinks}>
-          <NavLink to={PATHS.FAVORITES} icon={<Heart20Regular />} compact={compact}>
-            Favoritos
-          </NavLink>
-          <NavLink to={PATHS.WISHLIST} icon={<Bookmark20Regular />} compact={compact}>
-            Listas de deseos
-          </NavLink>
           <CartWidget />
           <AlertsBell />
         </div>
@@ -594,8 +608,9 @@ export default function AppHeader() {
   return (
     <header className={styles.header}>
       {/* Con sesión, el logotipo lleva al inicio del rol (el mismo que tras el login); sin sesión, a la home (HU30) */}
-      <Link to={user ? getHomePath(user.rol) : PATHS.HOME} className={styles.logo}>
-        ESI<span className={styles.logoAccent}>Buy</span>
+      <Link to={user ? getHomePath(user.rol) : PATHS.HOME} className={styles.logo} aria-label="ESIBuy">
+        <img src="/images/esibuy-cart-icon.svg" alt="" aria-hidden="true" className={styles.logoIcon} />
+        <span>ESI<span className={styles.logoAccent}>Buy</span></span>
       </Link>
       <nav
         className={mergeClasses(

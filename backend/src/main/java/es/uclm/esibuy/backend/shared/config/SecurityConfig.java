@@ -99,6 +99,8 @@ public class SecurityConfig {
         private static final String RUTAS_CATALOGO = "/api/products/**";
         // Consulta pública y de solo lectura de los productos destacados de la portada.
         private static final String RUTA_PRODUCTOS_DESTACADOS = "/api/products/featured";
+        // Ranking público de los productos disponibles con más ventas.
+        private static final String RUTA_PRODUCTOS_MAS_VENDIDOS = "/api/products/mas-vendidos";
         // Valorar un producto (HU13): solo el CLIENTE, y solo esta ruta, no cualquier
         // POST bajo /api/products
         private static final String RUTA_VALORACIONES = "/api/products/*/valoraciones";
@@ -127,6 +129,7 @@ public class SecurityConfig {
                                                 .requestMatchers(RUTAS_CLIENTE).hasRole(ROL_CLIENTE)
                                                 .requestMatchers(RUTAS_PERFIL).hasAnyRole(ROL_CLIENTE, ROL_VENDEDOR)
                                                 .requestMatchers(HttpMethod.GET, RUTA_PRODUCTOS_DESTACADOS).permitAll()
+                                                .requestMatchers(HttpMethod.GET, RUTA_PRODUCTOS_MAS_VENDIDOS).permitAll()
                                                 // Las imágenes de productos se muestran en el catálogo público y en la portada.
                                                 .requestMatchers(HttpMethod.GET, "/api/product-images/**").permitAll()
                                                 .requestMatchers(HttpMethod.GET, RUTAS_CATALOGO).hasRole(ROL_CLIENTE)

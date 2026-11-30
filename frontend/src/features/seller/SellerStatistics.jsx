@@ -23,16 +23,19 @@ import {
 import {
   ArrowTrending24Regular,
   ArrowTrendingDown24Regular,
-  ChartMultiple24Regular,
+  Box24Regular,
+  DataBarVertical24Regular,
   ShoppingBag24Regular,
   Star24Filled,
   ThumbDislike24Regular,
 } from '@fluentui/react-icons'
 import { getSellerStatistics } from '../../api/statistics'
 import EmptyState from '../../components/EmptyState'
+import LinkButton from '../../components/LinkButton'
 import { usePageStyles } from '../../components/pageStyles'
 import { useTableStyles } from '../../components/tableStyles'
 import { useApiQuery } from '../../hooks/useApiQuery'
+import { getSellerProductEditPath } from '../../routes/paths'
 import { formatPrice, formatRating } from '../../utils/format'
 
 const SIN_VALORACIONES = 'Sin valoraciones'
@@ -316,6 +319,12 @@ const useStyles = makeStyles({
     justifyContent: 'center',
     fontWeight: tokens.fontWeightSemibold,
   },
+  rankGold: { color: '#8A5A00', backgroundColor: '#FDE68A' },
+  rankSilver: { color: '#52525B', backgroundColor: '#E4E4E7' },
+  rankBronze: { color: '#8C4A20', backgroundColor: '#EFC3A2' },
+  rankNeedsWorkFirst: { color: '#991B1B', backgroundColor: '#FECACA' },
+  rankNeedsWorkSecond: { color: '#9A3412', backgroundColor: '#FED7AA' },
+  rankNeedsWorkThird: { color: '#854D0E', backgroundColor: '#FEF08A' },
   productThumb: {
     width: '44px',
     height: '44px',
@@ -351,13 +360,6 @@ const useStyles = makeStyles({
     color: tokens.colorNeutralForeground2,
     fontSize: tokens.fontSizeBase400,
     fontWeight: tokens.fontWeightSemibold,
-  },
-  topTen: {
-    color: ACCENT_ORANGE,
-    backgroundColor: '#FFF4EA',
-    borderRadius: tokens.borderRadiusCircular,
-    padding: `2px ${tokens.spacingHorizontalS}`,
-    fontSize: tokens.fontSizeBase200,
   },
   stockSummaryGrid: {
     display: 'grid',
@@ -500,7 +502,7 @@ function SalesTrendChart({ items }) {
     <div className={styles.chartCard} role="region" aria-label="Evolución de ventas">
       <div className={styles.chartHeader}>
         <div className={styles.chartTitleRow}>
-          <ChartMultiple24Regular style={{ color: ACCENT_ORANGE }} />
+          <DataBarVertical24Regular style={{ color: ACCENT_ORANGE }} />
           <Text weight="semibold">Evolución de ventas</Text>
         </div>
       </div>
@@ -641,17 +643,19 @@ RatingDistributionCard.propTypes = {
   total: PropTypes.number.isRequired,
 }
 
-function RankingBlock({ title, icon, muted = false, items, tipo, emptyTitle, emptyDescription }) {
+function RankingBlock({ title, icon, muted = false, items, tipo, favorable, emptyTitle, emptyDescription }) {
   const styles = useStyles()
   const [mostrarTodos, setMostrarTodos] = useState(false)
   const visible = mostrarTodos ? items : items.slice(0, 3)
+  const rankClasses = favorable
+    ? [styles.rankGold, styles.rankSilver, styles.rankBronze]
+    : [styles.rankNeedsWorkFirst, styles.rankNeedsWorkSecond, styles.rankNeedsWorkThird]
 
   return (
     <StatsBlock
       title={title}
       icon={icon}
       muted={muted}
-      aside={<span className={styles.topTen}>Top 10</span>}
     >
       {items.length > 0 ? (
         <>
@@ -664,7 +668,7 @@ function RankingBlock({ title, icon, muted = false, items, tipo, emptyTitle, emp
           <ol className={styles.rankingRows}>
             {visible.map((item, indice) => (
               <li key={item.id} className={styles.rankingRow}>
-                <span className={styles.rankNumber}>{indice + 1}</span>
+                <span className={`${styles.rankNumber} ${rankClasses[indice] ?? ''}`}>{indice + 1}</span>
                 {item.imagen ? (
                   <img className={styles.productThumb} src={item.imagen} alt="" loading="lazy" />
                 ) : (
@@ -711,6 +715,7 @@ RankingBlock.propTypes = {
   muted: PropTypes.bool,
   items: PropTypes.arrayOf(PropTypes.object).isRequired,
   tipo: PropTypes.oneOf(['ventas', 'valoraciones']).isRequired,
+  favorable: PropTypes.bool.isRequired,
   emptyTitle: PropTypes.string.isRequired,
   emptyDescription: PropTypes.string.isRequired,
 }
@@ -719,7 +724,7 @@ function SummaryBlock({ ventas, media, totalValoraciones }) {
   const styles = useStyles()
   const indicadores = [
     { etiqueta: 'Pedidos', valor: ventas.pedidos, icono: <ShoppingBag24Regular /> },
-    { etiqueta: 'Unidades vendidas', valor: ventas.unidadesVendidas, icono: <ShoppingBag24Regular /> },
+    { etiqueta: 'Unidades vendidas', valor: ventas.unidadesVendidas, icono: <Box24Regular /> },
     { etiqueta: 'Ingresos', valor: formatPrice(ventas.ingresos), icono: <ArrowTrending24Regular /> },
     {
       etiqueta: 'Valoración media',
@@ -745,7 +750,7 @@ function SummaryBlock({ ventas, media, totalValoraciones }) {
   )
 }
 
-function RankingTable({ label, rows }) {
+function RankingTable({ label, rows, showEditStock = false }) {
   const tableStyles = useTableStyles()
 
   return (
@@ -755,6 +760,7 @@ function RankingTable({ label, rows }) {
           <TableRow>
             <TableHeaderCell>Producto</TableHeaderCell>
             <TableHeaderCell>Stock</TableHeaderCell>
+            {showEditStock && <TableHeaderCell>Acciones</TableHeaderCell>}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -764,6 +770,13 @@ function RankingTable({ label, rows }) {
                 <Text weight="semibold">{producto.nombre}</Text>
               </TableCell>
               <TableCell>{producto.stock === 0 ? 'Sin stock' : `${producto.stock} unidades`}</TableCell>
+              {showEditStock && (
+                <TableCell>
+                  <LinkButton to={getSellerProductEditPath(producto.productoId)} appearance="subtle" size="small">
+                    Modificar stock
+                  </LinkButton>
+                </TableCell>
+              )}
             </TableRow>
           ))}
         </TableBody>
@@ -779,6 +792,7 @@ RankingTable.propTypes = {
     nombre: PropTypes.string.isRequired,
     stock: PropTypes.number.isRequired,
   })).isRequired,
+  showEditStock: PropTypes.bool,
 }
 
 function StockBlock({ stock }) {
@@ -794,6 +808,7 @@ function StockBlock({ stock }) {
       titulo: 'Productos con stock bajo',
       nombreTabla: 'Productos con stock bajo',
       productos: stock.productosConStockBajo,
+      showEditStock: true,
       vacio: 'No tienes productos con stock bajo.',
     },
     {
@@ -823,7 +838,11 @@ function StockBlock({ stock }) {
               <Badge>{alerta.productos.length}</Badge>
             </div>
             {alerta.productos.length > 0 ? (
-              <RankingTable label={alerta.nombreTabla} rows={alerta.productos} />
+              <RankingTable
+                label={alerta.nombreTabla}
+                rows={alerta.productos}
+                showEditStock={alerta.showEditStock}
+              />
             ) : (
               <Text>{alerta.vacio}</Text>
             )}
@@ -882,78 +901,82 @@ export default function SellerStatistics() {
 
       <section aria-labelledby={titleId} className={styles.dashboard}>
 
-          {failed && (
-            <MessageBar intent="error">
-              <MessageBarBody>No se han podido cargar tus estadísticas. Inténtalo de nuevo.</MessageBarBody>
-              <MessageBarActions>
-                <Button onClick={retry}>Reintentar</Button>
-              </MessageBarActions>
-            </MessageBar>
-          )}
+        {failed && (
+          <MessageBar intent="error">
+            <MessageBarBody>No se han podido cargar tus estadísticas. Inténtalo de nuevo.</MessageBarBody>
+            <MessageBarActions>
+              <Button onClick={retry}>Reintentar</Button>
+            </MessageBarActions>
+          </MessageBar>
+        )}
 
-          {!estadisticasActuales && !failed && <Spinner label="Cargando tus estadísticas…" />}
+        {!estadisticasActuales && !failed && <Spinner label="Cargando tus estadísticas…" />}
 
-          {estadisticasActuales && (
-            <>
-              <section role="region" aria-label="Panel de rendimiento">
-                <SummaryBlock
-                  ventas={estadisticasActuales.ventas}
-                  media={mediaGeneral}
-                  totalValoraciones={estadisticasActuales.valoraciones.total}
-                />
-              </section>
-              <div className={styles.chartGrid}>
-                <SalesTrendChart
-                  items={estadisticasActuales.ventas.evolucion}
-                />
-                <RatingDistributionCard
-                  items={estadisticasActuales.valoraciones.distribucion}
-                  total={estadisticasActuales.valoraciones.total}
-                />
-              </div>
+        {estadisticasActuales && (
+          <>
+            <section role="region" aria-label="Panel de rendimiento">
+              <SummaryBlock
+                ventas={estadisticasActuales.ventas}
+                media={mediaGeneral}
+                totalValoraciones={estadisticasActuales.valoraciones.total}
+              />
+            </section>
+            <div className={styles.chartGrid}>
+              <SalesTrendChart
+                items={estadisticasActuales.ventas.evolucion}
+              />
+              <RatingDistributionCard
+                items={estadisticasActuales.valoraciones.distribucion}
+                total={estadisticasActuales.valoraciones.total}
+              />
+            </div>
 
-              <div className={styles.rankingGrid} role="region" aria-label="Ventas">
-                <RankingBlock
-                  title="Top 10 más vendidos"
-                  icon={<ArrowTrending24Regular />}
-                  items={masVendidos}
-                  tipo="ventas"
-                  emptyTitle="Sin datos de ventas"
-                  emptyDescription="Aún no hay productos vendidos."
-                />
-                <RankingBlock
-                  title="Top 10 menos vendidos"
-                  icon={<ArrowTrendingDown24Regular />}
-                  muted
-                  items={menosVendidos}
-                  tipo="ventas"
-                  emptyTitle="Sin datos de ventas"
-                  emptyDescription="Aún no hay productos en tu inventario."
-                />
-              </div>
+            <div className={styles.rankingGrid} role="region" aria-label="Ventas">
+              <RankingBlock
+                title="Top 10 más vendidos"
+                icon={<ArrowTrending24Regular />}
+                items={masVendidos}
+                tipo="ventas"
+                favorable
+                emptyTitle="Sin datos de ventas"
+                emptyDescription="Aún no hay productos vendidos."
+              />
+              <RankingBlock
+                title="Top 10 menos vendidos"
+                icon={<ArrowTrendingDown24Regular />}
+                muted
+                items={menosVendidos}
+                tipo="ventas"
+                favorable={false}
+                emptyTitle="Sin datos de ventas"
+                emptyDescription="Aún no hay productos en tu inventario."
+              />
+            </div>
 
-              <div className={styles.rankingGrid} role="region" aria-label="Valoraciones">
-                <RankingBlock
-                  title="Top 10 mejor valorados"
-                  icon={<Star24Filled />}
-                  items={mejorValorados}
-                  tipo="valoraciones"
-                  emptyTitle="Sin valoraciones"
-                  emptyDescription="Aún no hay productos valorados."
-                />
-                <RankingBlock
-                  title="Top 10 peor valorados"
-                  icon={<ThumbDislike24Regular />}
-                  muted
-                  items={peorValorados}
-                  tipo="valoraciones"
-                  emptyTitle="Sin valoraciones"
-                  emptyDescription="Aún no hay productos valorados."
-                />
-              </div>
-              <StockBlock stock={estadisticasActuales.stock} />
-            </>
-          )}
+            <div className={styles.rankingGrid} role="region" aria-label="Valoraciones">
+              <RankingBlock
+                title="Top 10 mejor valorados"
+                icon={<Star24Filled />}
+                items={mejorValorados}
+                tipo="valoraciones"
+                favorable
+                emptyTitle="Sin valoraciones"
+                emptyDescription="Aún no hay productos valorados."
+              />
+              <RankingBlock
+                title="Top 10 peor valorados"
+                icon={<ThumbDislike24Regular />}
+                muted
+                items={peorValorados}
+                tipo="valoraciones"
+                favorable={false}
+                emptyTitle="Sin valoraciones"
+                emptyDescription="Aún no hay productos valorados."
+              />
+            </div>
+            <StockBlock stock={estadisticasActuales.stock} />
+          </>
+        )}
       </section>
     </main>
   )

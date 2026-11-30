@@ -276,14 +276,25 @@ describe('FavoritesPage (AB#528): categorías favoritas', () => {
     expect(screen.queryByRole('list', { name: 'Tus categorías favoritas' })).not.toBeInTheDocument()
   })
 
-  it('HU528-CP24: la pestaña Categorías muestra las favoritas por su nombre, en el orden en que se marcaron', async () => {
+  it('HU528-CP24: la pestaña Categorías muestra nombre y descripción de las favoritas, en el orden en que se marcaron', async () => {
     const user = userEvent.setup()
     conFavoritas('cat-2', 'cat-1')
     await abrirCategorias(user)
 
     expect(await screen.findByRole('list', { name: 'Tus categorías favoritas' })).toBeInTheDocument()
     expect(categorias()).toEqual(['Hogar', 'Tecnología'])
+    expect(screen.getByText('Hogar (Muebles, decoración y menaje.)')).toBeInTheDocument()
     expect(screen.queryByRole('list', { name: 'Tus favoritos' })).not.toBeInTheDocument()
+  })
+
+  it('HU528-CP24: al pulsar una categoría favorita abre Productos con su filtro', async () => {
+    const user = userEvent.setup()
+    conFavoritas('cat-2')
+    await abrirCategorias(user)
+
+    await user.click(await screen.findByRole('link', { name: 'Hogar' }))
+
+    expect(screen.getByTestId('ruta-actual')).toHaveTextContent('/products?category=cat-2')
   })
 
   it('HU528-CP24: se puede volver a la pestaña Productos', async () => {

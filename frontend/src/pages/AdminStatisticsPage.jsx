@@ -23,11 +23,14 @@ import {
 import {
   ArrowLeft20Regular,
   ArrowTrending24Regular,
+  Box24Regular,
   ChartMultiple24Regular,
   ShoppingBag24Regular,
   Star24Filled,
 } from '@fluentui/react-icons'
 import { getAdminStatistics } from '../api/statistics'
+import { getAdminSeller } from '../api/adminSellers'
+import { getUser } from '../api/users'
 import EmptyState from '../components/EmptyState'
 import LinkButton from '../components/LinkButton'
 import { usePageStyles } from '../components/pageStyles'
@@ -35,6 +38,7 @@ import { useTableStyles } from '../components/tableStyles'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { formatPrice, formatRating } from '../utils/format'
 import { PATHS } from '../routes/paths'
+import { UserAvatar } from '../features/account/AvatarSelector'
 
 const ACCENT_ORANGE = '#EA580C'
 const ACCENT_AMBER = '#D97706'
@@ -343,6 +347,9 @@ const useStyles = makeStyles({
     fontWeight: tokens.fontWeightSemibold,
     fontSize: tokens.fontSizeBase200,
   },
+  rankingHeaderSeller: {
+    gridTemplateColumns: '26px 48px minmax(130px, 1fr) minmax(160px, 1fr) minmax(180px, 1.2fr) minmax(150px, 1fr) auto',
+  },
   rankingHeadingRight: {
     textAlign: 'right',
   },
@@ -354,6 +361,9 @@ const useStyles = makeStyles({
     minWidth: 0,
     padding: tokens.spacingVerticalS,
     borderBottom: `1px solid ${tokens.colorNeutralStroke2}`,
+  },
+  rankingSellerRow: {
+    gridTemplateColumns: '26px 48px minmax(130px, 1fr) minmax(160px, 1fr) minmax(180px, 1.2fr) minmax(150px, 1fr) auto',
   },
   rankNumber: {
     width: '26px',
@@ -367,6 +377,18 @@ const useStyles = makeStyles({
     alignItems: 'center',
     justifyContent: 'center',
     fontWeight: tokens.fontWeightSemibold,
+  },
+  rankGold: {
+    color: '#8A5A00',
+    backgroundColor: '#FDE68A',
+  },
+  rankSilver: {
+    color: '#52525B',
+    backgroundColor: '#E4E4E7',
+  },
+  rankBronze: {
+    color: '#8C4A20',
+    backgroundColor: '#EFC3A2',
   },
   productThumb: {
     width: '44px',
@@ -401,13 +423,6 @@ const useStyles = makeStyles({
     color: tokens.colorNeutralForeground2,
     textAlign: 'right',
     whiteSpace: 'nowrap',
-  },
-  topTen: {
-    color: ACCENT_ORANGE,
-    backgroundColor: '#FFF4EA',
-    borderRadius: tokens.borderRadiusCircular,
-    padding: `2px ${tokens.spacingHorizontalS}`,
-    fontSize: tokens.fontSizeBase200,
   },
 })
 
@@ -446,7 +461,7 @@ function SummaryBlock({ ventas, valoracionMedia, totalValoraciones }) {
   const styles = useStyles()
   const indicadores = [
     { etiqueta: 'Pedidos', valor: ventas.pedidos, icono: <ShoppingBag24Regular /> },
-    { etiqueta: 'Unidades vendidas', valor: ventas.unidadesVendidas, icono: <ShoppingBag24Regular /> },
+    { etiqueta: 'Unidades vendidas', valor: ventas.unidadesVendidas, icono: <Box24Regular /> },
     { etiqueta: 'Ingresos', valor: formatPrice(ventas.ingresos), icono: <ArrowTrending24Regular /> },
     {
       etiqueta: 'Valoración media',
@@ -649,25 +664,43 @@ function RankingBlock({ title, icon, muted = false, items, kind, emptyTitle, emp
       icon={icon}
       muted={muted}
       className={wide ? styles.rankingWide : ''}
-      aside={<span className={styles.topTen}>Top 10</span>}
     >
       {items.length > 0 ? (
         <>
-          <div className={styles.rankingHeader} aria-hidden="true">
+          <div
+            className={`${styles.rankingHeader} ${kind === 'seller' ? styles.rankingHeaderSeller : ''}`}
+            aria-hidden="true"
+          >
             <span>#</span>
             <span />
             <span>{kind === 'seller' ? 'Vendedor' : 'Producto'}</span>
+            {kind === 'seller' && (
+              <>
+                <span>Titular</span>
+                <span>Correo</span>
+                <span>Categoría principal</span>
+              </>
+            )}
             <span className={styles.rankingHeadingRight}>{rightHeading}</span>
           </div>
           <ol className={styles.rankingRows}>
             {visible.map((item, indice) => (
-              <li key={itemId(item)} className={styles.rankingRow}>
-                <span className={styles.rankNumber}>{indice + 1}</span>
+              <li
+                key={itemId(item)}
+                className={`${styles.rankingRow} ${kind === 'seller' ? styles.rankingSellerRow : ''}`}
+              >
+                <span className={`${styles.rankNumber} ${[
+                  styles.rankGold,
+                  styles.rankSilver,
+                  styles.rankBronze,
+                ][indice] ?? ''}`}>{indice + 1}</span>
                 {isProduct && item.imagen ? (
                   <img className={styles.productThumb} src={item.imagen} alt="" loading="lazy" />
+                ) : kind === 'seller' ? (
+                  <UserAvatar value={item.avatar} name={item.nombreComercial} size={40} />
                 ) : (
                   <span className={styles.productFallback} aria-hidden="true">
-                    {isProduct ? <ShoppingBag24Regular /> : <Star24Filled />}
+                    <ShoppingBag24Regular />
                   </span>
                 )}
                 <div className={styles.rankingName} title={itemName(item)}>
@@ -678,6 +711,21 @@ function RankingBlock({ title, icon, muted = false, items, kind, emptyTitle, emp
                     </Text>
                   )}
                 </div>
+                {kind === 'seller' && (
+                  <Text size={200} className={styles.rankingSeller}>
+                    {item.nombreCompleto || '—'}
+                  </Text>
+                )}
+                {kind === 'seller' && (
+                  <Text size={200} className={styles.rankingSeller} title={item.email}>
+                    {item.email || '—'}
+                  </Text>
+                )}
+                {kind === 'seller' && (
+                  <Text size={200} className={styles.rankingSeller}>
+                    {item.categoriaPrincipal || 'Sin categoría'}
+                  </Text>
+                )}
                 <Text size={200} className={styles.rankingMetric}>{metric(item)}</Text>
               </li>
             ))}
@@ -819,7 +867,23 @@ StockBlock.propTypes = {
 export default function AdminStatisticsPage() {
   const pageStyles = usePageStyles()
   const styles = useStyles()
-  const fetcher = useCallback(() => getAdminStatistics(), [])
+  const fetcher = useCallback(async () => {
+    const statistics = await getAdminStatistics()
+    const sellers = await Promise.all(statistics.vendedoresMejorValorados.map(async (seller) => {
+      const [profile, user] = await Promise.all([
+        getAdminSeller(seller.vendedorId).catch(() => null),
+        getUser(seller.vendedorId).catch(() => null),
+      ])
+      return {
+        ...seller,
+        avatar: user?.avatar ?? seller.avatar,
+        nombreCompleto: [user?.nombre, user?.apellidos].filter(Boolean).join(' '),
+        email: user?.email,
+        categoriaPrincipal: profile?.categoriaPrincipal,
+      }
+    }))
+    return { ...statistics, vendedoresMejorValorados: sellers }
+  }, [])
   const { data, failed, retry } = useApiQuery(fetcher)
 
   return (
