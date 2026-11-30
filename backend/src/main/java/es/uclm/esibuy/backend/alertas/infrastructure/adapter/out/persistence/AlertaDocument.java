@@ -7,6 +7,7 @@ import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.index.CompoundIndexes;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
 import org.springframework.data.mongodb.core.mapping.FieldType;
@@ -14,10 +15,14 @@ import org.springframework.data.mongodb.core.mapping.FieldType;
 /**
  * Forma en que se guarda una alerta en MongoDB (colección alertas, AB#529). La validación la crea
  * InicializadorColecciones; el índice por cliente y fecha, que sirve para listar las de un cliente de la más reciente
- * a la más antigua, se declara aquí. Los precios van como Decimal128, como los de productos.
+ * a la más antigua, se declara aquí, igual que el índice por producto y tipo, que sirve para saber quién tiene ya la
+ * alerta de un producto nuevo (AB#530). Los precios van como Decimal128, como los de productos.
  */
 @Document(collection = "alertas")
-@CompoundIndex(name = "cliente_fecha", def = "{'clienteId': 1, 'fecha': -1}")
+@CompoundIndexes({
+        @CompoundIndex(name = "cliente_fecha", def = "{'clienteId': 1, 'fecha': -1}"),
+        @CompoundIndex(name = "producto_tipo", def = "{'productoId': 1, 'tipo': 1}")
+})
 public class AlertaDocument {
 
     @Id
@@ -33,6 +38,7 @@ public class AlertaDocument {
     private BigDecimal precioAnterior;
     @Field(targetType = FieldType.DECIMAL128)
     private BigDecimal precioNuevo;
+    private String categoriaId;
     @CreatedDate
     private Instant createdAt;
     @LastModifiedDate
@@ -58,6 +64,8 @@ public class AlertaDocument {
     public void setPrecioAnterior(BigDecimal precioAnterior) { this.precioAnterior = precioAnterior; }
     public BigDecimal getPrecioNuevo() { return precioNuevo; }
     public void setPrecioNuevo(BigDecimal precioNuevo) { this.precioNuevo = precioNuevo; }
+    public String getCategoriaId() { return categoriaId; }
+    public void setCategoriaId(String categoriaId) { this.categoriaId = categoriaId; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }

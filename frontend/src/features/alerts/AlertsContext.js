@@ -4,6 +4,8 @@ import { createContext } from 'react'
 export const AlertsContext = createContext({
   alertas: [],
   sinLeer: 0,
+  marcarLeida: () => {},
+  marcarTodasLeidas: () => {},
   recargar: () => {},
   ocultar: () => {},
   mostrar: () => {},

@@ -28,7 +28,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import es.uclm.esibuy.backend.alertas.application.port.in.CambioProducto;
 import es.uclm.esibuy.backend.alertas.application.port.in.CambioProducto.Situacion;
+import es.uclm.esibuy.backend.alertas.application.port.in.ProductoNuevo;
 import es.uclm.esibuy.backend.alertas.application.port.out.AlertaRepositoryPort;
+import es.uclm.esibuy.backend.alertas.application.port.out.CategoriasFavoritasPort;
 import es.uclm.esibuy.backend.alertas.application.port.out.FavoritosPort;
 import es.uclm.esibuy.backend.alertas.application.port.out.TiposClientePort;
 import es.uclm.esibuy.backend.alertas.domain.model.Alerta;
@@ -36,7 +38,8 @@ import es.uclm.esibuy.backend.alertas.domain.model.TipoAlerta;
 
 // Generación de las alertas de los productos favoritos (AB#529) cuando cambia un producto: una por cada cliente que
 // lo tiene en favoritos. Los puertos de salida son dobles de prueba (Mockito): sin MongoDB ni Spring.
-// PENDIENTE DE CONFIRMAR CON EL EQUIPO: casos HU529-CP05 a CP08, propuestos.
+// También las de los productos nuevos de una categoría favorita (AB#530), cuando se activa un producto.
+// PENDIENTE DE CONFIRMAR CON EL EQUIPO: casos HU529-CP05 a CP08 y HU530-CP02 a CP05, propuestos.
 @ExtendWith(MockitoExtension.class)
 class GeneracionAlertasServiceTest {
 
@@ -44,6 +47,9 @@ class GeneracionAlertasServiceTest {
     private static final BigDecimal CIEN = new BigDecimal("100.00");
     private static final BigDecimal OCHENTA = new BigDecimal("80.00");
     private static final BigDecimal NOVENTA = new BigDecimal("90.00");
+    // Producto nuevo de una categoría favorita (AB#530): lo activa el vendedor v-1 en la categoría cat-1
+    private static final ProductoNuevo NUEVO = new ProductoNuevo("p-1", "Teclado", "https://img.test/p.png", "cat-1",
+            "v-1");
 
     @Mock
     private AlertaRepositoryPort alertaRepository;
@@ -51,6 +57,8 @@ class GeneracionAlertasServiceTest {
     private FavoritosPort favoritos;
     @Mock
     private TiposClientePort tiposCliente;
+    @Mock
+    private CategoriasFavoritasPort categoriasFavoritas;
     @Captor
     private ArgumentCaptor<List<Alerta>> guardadas;
 
@@ -58,7 +66,7 @@ class GeneracionAlertasServiceTest {
 
     @BeforeEach
     void preparar() {
-        servicio = new GeneracionAlertasService(alertaRepository, favoritos, tiposCliente,
+        servicio = new GeneracionAlertasService(alertaRepository, favoritos, tiposCliente, categoriasFavoritas,
                 Clock.fixed(AHORA, ZoneOffset.UTC));
     }
 
@@ -158,5 +166,63 @@ class GeneracionAlertasServiceTest {
 
         verify(alertaRepository, never()).guardarTodas(anyList());
         verify(tiposCliente, never()).premiumEntre(any());
+    }
+
+    @Test
+    @DisplayName("HU530-CP02: al activarse un producto, cada cliente con su categoría como favorita recibe una alerta de producto nuevo")
+    void unProductoNuevoAvisaACadaClienteConLaCategoriaFavorita() {
+        when(categoriasFavoritas.clientesConCategoriaFavorita("cat-1")).thenReturn(List.of("c-1", "c-2"));
+        when(alertaRepository.clientesConAlerta("p-1", TipoAlerta.PRODUCTO_NUEVO)).thenReturn(Set.of());
+
+        servicio.notificarProductoNuevo(NUEVO);
+
+        List<Alerta> alertas = alertasGuardadas();
+        assertEquals(List.of("c-1", "c-2"), alertas.stream().map(Alerta::getClienteId).toList());
+        Alerta alerta = alertas.get(0);
+        assertAll(
+                () -> assertEquals(TipoAlerta.PRODUCTO_NUEVO, alerta.getTipo()),
+                () -> assertEquals("p-1", alerta.getProductoId()),
+                () -> assertEquals(AHORA, alerta.getFecha()),
+                () -> assertFalse(alerta.isLeida()),
+                () -> assertEquals("Teclado", alerta.getDetalle().nombreProducto()),
+                () -> assertEquals("https://img.test/p.png", alerta.getDetalle().imagenProducto()),
+                () -> assertEquals("cat-1", alerta.getDetalle().categoriaId()));
+        verifyNoInteractions(favoritos, tiposCliente);
+    }
+
+    @Test
+    @DisplayName("HU530-CP03: el vendedor del producto no recibe la alerta de su propio producto nuevo")
+    void elVendedorNoRecibeLaAlertaDeSuProducto() {
+        when(categoriasFavoritas.clientesConCategoriaFavorita("cat-1")).thenReturn(List.of("v-1", "c-1"));
+        when(alertaRepository.clientesConAlerta("p-1", TipoAlerta.PRODUCTO_NUEVO)).thenReturn(Set.of());
+
+        servicio.notificarProductoNuevo(NUEVO);
+
+        assertEquals(List.of("c-1"), alertasGuardadas().stream().map(Alerta::getClienteId).toList());
+    }
+
+    @Test
+    @DisplayName("HU530-CP04: no se duplican: quien ya tiene la alerta de ese producto nuevo no recibe otra y cada cliente recibe una sola")
+    void noSeDuplicanLasAlertasDeProductoNuevo() {
+        when(categoriasFavoritas.clientesConCategoriaFavorita("cat-1")).thenReturn(List.of("c-1", "c-2", "c-2"));
+        when(alertaRepository.clientesConAlerta("p-1", TipoAlerta.PRODUCTO_NUEVO)).thenReturn(Set.of("c-1"));
+
+        servicio.notificarProductoNuevo(NUEVO);
+
+        assertEquals(List.of("c-2"), alertasGuardadas().stream().map(Alerta::getClienteId).toList());
+    }
+
+    @Test
+    @DisplayName("HU530-CP05: si nadie tiene la categoría como favorita o todos tienen ya la alerta, no se guarda ninguna")
+    void sinClientesNuevosNoSeGuardaNada() {
+        when(categoriasFavoritas.clientesConCategoriaFavorita("cat-1")).thenReturn(List.of());
+        servicio.notificarProductoNuevo(NUEVO);
+        verify(alertaRepository, never()).clientesConAlerta(any(), any());
+
+        when(categoriasFavoritas.clientesConCategoriaFavorita("cat-1")).thenReturn(List.of("c-1"));
+        when(alertaRepository.clientesConAlerta("p-1", TipoAlerta.PRODUCTO_NUEVO)).thenReturn(Set.of("c-1"));
+        servicio.notificarProductoNuevo(NUEVO);
+
+        verify(alertaRepository, never()).guardarTodas(anyList());
     }
 }

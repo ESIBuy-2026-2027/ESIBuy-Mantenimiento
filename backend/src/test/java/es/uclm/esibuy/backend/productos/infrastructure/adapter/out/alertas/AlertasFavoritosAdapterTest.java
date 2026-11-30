@@ -20,6 +20,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import es.uclm.esibuy.backend.alertas.application.port.in.CambioProducto;
 import es.uclm.esibuy.backend.alertas.application.port.in.GeneracionAlertasUseCase;
+import es.uclm.esibuy.backend.alertas.application.port.in.ProductoNuevo;
 import es.uclm.esibuy.backend.productos.domain.model.DatosProducto;
 import es.uclm.esibuy.backend.productos.domain.model.Descuento;
 import es.uclm.esibuy.backend.productos.domain.model.Producto;
@@ -63,6 +64,28 @@ class AlertasFavoritosAdapterTest {
         Producto producto = producto(new BigDecimal("100.00"), 1, Descuento.sinDescuento());
 
         assertDoesNotThrow(() -> new AlertasFavoritosAdapter(generacionAlertas).notificarCambio(producto, producto));
+    }
+
+    // Producto nuevo (AB#530). PENDIENTE DE CONFIRMAR CON EL EQUIPO: caso HU530-CP12, propuesto.
+    @Test
+    @DisplayName("HU530-CP12: al activarse un producto envía a las alertas su id, nombre, imagen, categoría y vendedor")
+    void traduceElProductoActivado() {
+        new AlertasFavoritosAdapter(generacionAlertas)
+                .notificarActivacion(producto(new BigDecimal("100.00"), 0, Descuento.sinDescuento()));
+
+        ArgumentCaptor<ProductoNuevo> captor = ArgumentCaptor.forClass(ProductoNuevo.class);
+        verify(generacionAlertas).notificarProductoNuevo(captor.capture());
+        assertEquals(new ProductoNuevo("p-1", "Teclado", "https://img.test/teclado.png", "cat-1", "v-1"),
+                captor.getValue());
+    }
+
+    @Test
+    @DisplayName("HU530-CP12: si generar las alertas de producto nuevo falla, el error no llega al vendedor")
+    void unFalloDeLasAlertasDeProductoNuevoNoSePropaga() {
+        doThrow(new IllegalStateException("MongoDB no responde")).when(generacionAlertas).notificarProductoNuevo(any());
+        Producto producto = producto(new BigDecimal("100.00"), 1, Descuento.sinDescuento());
+
+        assertDoesNotThrow(() -> new AlertasFavoritosAdapter(generacionAlertas).notificarActivacion(producto));
     }
 
     private static Producto producto(BigDecimal precio, int stock, Descuento descuentoPremium) {

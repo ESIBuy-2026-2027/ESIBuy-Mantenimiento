@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '../mocks/server'
-import { deleteAlert, getAlerts, markAlertAsRead } from './alerts'
+import { deleteAlert, getAlerts, markAlertAsRead, markAllAlertsAsRead } from './alerts'
 
 describe('getAlerts', () => {
   it('HU529-CP25: pide GET /api/customer/alerts y devuelve el mensaje y las alertas del cliente', async () => {
@@ -97,5 +97,32 @@ describe('deleteAlert', () => {
     )
 
     await expect(deleteAlert('a-9')).rejects.toMatchObject({ status: 404, code: 'ALERT_NOT_FOUND' })
+  })
+})
+
+// Marcar todas como leídas desde la campanita o «Mis alertas» (AB#530). PENDIENTE DE CONFIRMAR CON EL EQUIPO: caso
+// HU530-CP28, propuesto.
+describe('markAllAlertsAsRead', () => {
+  it('HU530-CP28: pide PATCH /api/customer/alerts/read y devuelve el mensaje y cuántas ha marcado', async () => {
+    const peticion = {}
+    server.use(
+      http.patch('/api/customer/alerts/read', ({ request }) => {
+        peticion.metodo = request.method
+        return HttpResponse.json({ mensaje: 'Alertas marcadas como leídas', marcadas: 2 })
+      }),
+    )
+
+    const respuesta = await markAllAlertsAsRead()
+
+    expect(peticion.metodo).toBe('PATCH')
+    expect(respuesta).toEqual({ mensaje: 'Alertas marcadas como leídas', marcadas: 2 })
+  })
+
+  it('HU530-CP28: un 403 llega como error con su estado y su código', async () => {
+    server.use(
+      http.patch('/api/customer/alerts/read', () => HttpResponse.json({ code: 'ACCESS_DENIED' }, { status: 403 })),
+    )
+
+    await expect(markAllAlertsAsRead()).rejects.toMatchObject({ status: 403, code: 'ACCESS_DENIED' })
   })
 })

@@ -81,7 +81,7 @@ describe('AlertsLoginNotice', () => {
     // Las alertas ya han llegado: la campanita lleva su número (AB#531), pero ni suena ni sale la notificación
     expect(await screen.findByTestId('contador-alertas')).toBeInTheDocument()
     expect(screen.queryByText(AVISO)).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Mis alertas' }).querySelector('[data-sonando]')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Mis alertas' }).querySelector('[data-sonando]')).toBeNull()
   })
 })
 
@@ -97,7 +97,7 @@ describe('AlertsLoginNotice · alerta destacada', () => {
     expect(within(notificacion).getByText(/74,90/)).toBeInTheDocument()
     expect(within(notificacion).getByText(/89,50/).closest('del')).not.toBeNull()
     expect(within(notificacion).getByRole('img', { name: 'Teclado mecánico' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Mis alertas' }).querySelector('[data-sonando="true"]')).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Mis alertas' }).querySelector('[data-sonando="true"]')).not.toBeNull()
   })
 
   it('HU531-CP12: con varias sin leer destaca la más reciente y dice cuántas más hay; las leídas no cuentan', async () => {
@@ -137,6 +137,27 @@ describe('AlertsLoginNotice · alerta destacada', () => {
 
     expect(within(notificacion).getByText('¡Novedad!')).toBeInTheDocument()
     expect(within(notificacion).getByText('¡Nuevo en tu categoría favorita!')).toBeInTheDocument()
+  })
+
+  // Producto nuevo con su categoría y su precio actual (AB#530). PENDIENTE DE CONFIRMAR CON EL EQUIPO: caso HU530-CP23.
+  it('HU530-CP23: un producto nuevo dice en qué categoría favorita es nuevo y su precio actual', async () => {
+    server.use(
+      http.get(URL_ALERTAS, () =>
+        HttpResponse.json({
+          mensaje: 'Alertas consultadas correctamente',
+          alertas: [
+            {
+              ...alerta('a-1', 'PRODUCTO_NUEVO', false, { id: 'p-4', nombre: 'Auriculares', precioActual: 59.9 }),
+              categoria: { id: 'cat-7', nombre: 'Periféricos' },
+            },
+          ],
+        }),
+      ),
+    )
+    const notificacion = await abrirNotificacion()
+
+    expect(within(notificacion).getByText('¡Nuevo en Periféricos!')).toBeInTheDocument()
+    expect(within(notificacion).getByText(/59,90/)).toBeInTheDocument()
   })
 
   it('HU531-CP12: con el ratón encima la cuenta se para, y al quitarlo termina de contar', async () => {

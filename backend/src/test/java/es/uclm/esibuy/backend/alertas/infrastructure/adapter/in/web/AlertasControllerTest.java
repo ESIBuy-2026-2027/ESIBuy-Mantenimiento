@@ -1,5 +1,6 @@
 package es.uclm.esibuy.backend.alertas.infrastructure.adapter.in.web;
 
+import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -26,6 +27,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import es.uclm.esibuy.backend.alertas.application.port.in.AlertaConsultada;
 import es.uclm.esibuy.backend.alertas.application.port.in.ConsultaAlertasUseCase;
 import es.uclm.esibuy.backend.alertas.application.port.in.GestionAlertasUseCase;
 import es.uclm.esibuy.backend.alertas.domain.exception.AlertaNoEncontradaException;
@@ -45,6 +47,7 @@ class AlertasControllerTest {
     private static final String URL = "/api/customer/alerts";
     private static final String URL_LEIDA = URL + "/a-1/read";
     private static final String URL_ALERTA = URL + "/a-1";
+    private static final String URL_TODAS_LEIDAS = URL + "/read";
     private static final String CLIENTE = "cliente@esibuy.test";
     private static final Instant HOY = Instant.parse("2026-11-26T10:00:00Z");
 
@@ -61,10 +64,11 @@ class AlertasControllerTest {
     @DisplayName("HU529-CP17: el cliente en sesión recibe 200 con un mensaje de éxito y sus alertas, con el producto de cada una")
     void elClienteRecibeSusAlertas() throws Exception {
         when(consultaAlertas.consultar(CLIENTE)).thenReturn(List.of(
-                new Alerta("a-2", "c-1", "p-2", TipoAlerta.BAJADA_PRECIO, HOY, false,
+                new AlertaConsultada(new Alerta("a-2", "c-1", "p-2", TipoAlerta.BAJADA_PRECIO, HOY, false,
                         new DetalleAlerta("Ratón", "https://img.test/p.png", new BigDecimal("20.00"), new BigDecimal("15.50"))),
-                new Alerta("a-1", "c-1", "p-1", TipoAlerta.DISPONIBILIDAD, HOY, true,
-                        new DetalleAlerta("Teclado", "https://img.test/p.png", null, null))));
+                        null, null),
+                new AlertaConsultada(new Alerta("a-1", "c-1", "p-1", TipoAlerta.DISPONIBILIDAD, HOY, true,
+                        new DetalleAlerta("Teclado", "https://img.test/p.png", null, null)), null, null)));
 
         mockMvc.perform(get(URL).with(user(CLIENTE).roles("CLIENTE")))
                 .andExpect(status().isOk())
@@ -92,6 +96,35 @@ class AlertasControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.mensaje").value("No tienes alertas"))
                 .andExpect(jsonPath("$.alertas.length()").value(0));
+    }
+
+    // Producto nuevo (AB#530). PENDIENTE DE CONFIRMAR CON EL EQUIPO: caso HU530-CP20, propuesto.
+    @Test
+    @DisplayName("HU530-CP20: una alerta de producto nuevo llega con el precio actual del producto y su categoría (id y nombre)")
+    void unProductoNuevoLlegaConPrecioActualYCategoria() throws Exception {
+        when(consultaAlertas.consultar(CLIENTE)).thenReturn(List.of(
+                new AlertaConsultada(new Alerta("a-3", "c-1", "p-3", TipoAlerta.PRODUCTO_NUEVO, HOY, false,
+                        new DetalleAlerta("Teclado", "", null, null, "cat-1")), new BigDecimal("59.90"), "Periféricos")));
+
+        mockMvc.perform(get(URL).with(user(CLIENTE).roles("CLIENTE")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.alertas[0].tipo").value("PRODUCTO_NUEVO"))
+                .andExpect(jsonPath("$.alertas[0].producto.precioActual").value(59.90))
+                .andExpect(jsonPath("$.alertas[0].categoria.id").value("cat-1"))
+                .andExpect(jsonPath("$.alertas[0].categoria.nombre").value("Periféricos"));
+    }
+
+    @Test
+    @DisplayName("HU530-CP20: sin precio actual ni categoría activa, la alerta llega con los dos a null")
+    void sinPrecioNiCategoriaLleganANull() throws Exception {
+        when(consultaAlertas.consultar(CLIENTE)).thenReturn(List.of(
+                new AlertaConsultada(new Alerta("a-3", "c-1", "p-3", TipoAlerta.PRODUCTO_NUEVO, HOY, false,
+                        new DetalleAlerta("Teclado", "", null, null, "cat-1")), null, null)));
+
+        mockMvc.perform(get(URL).with(user(CLIENTE).roles("CLIENTE")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.alertas[0].producto.precioActual").value(nullValue()))
+                .andExpect(jsonPath("$.alertas[0].categoria").value(nullValue()));
     }
 
     @Test
@@ -156,6 +189,28 @@ class AlertasControllerTest {
     }
 
     // Eliminar (AB#532). PENDIENTE DE CONFIRMAR CON EL EQUIPO: casos HU532-CP04 y CP05, propuestos.
+    // Marcar todas como leídas (AB#530). PENDIENTE DE CONFIRMAR CON EL EQUIPO: caso HU530-CP27, propuesto.
+    @Test
+    @DisplayName("HU530-CP27: el cliente marca todas sus alertas como leídas: 200 con un mensaje de éxito y cuántas se han marcado")
+    void elClienteMarcaTodasComoLeidas() throws Exception {
+        when(gestionAlertas.marcarTodasComoLeidas(CLIENTE)).thenReturn(2L);
+
+        mockMvc.perform(patch(URL_TODAS_LEIDAS).with(csrf()).with(user(CLIENTE).roles("CLIENTE")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mensaje").value("Alertas marcadas como leídas"))
+                .andExpect(jsonPath("$.marcadas").value(2));
+    }
+
+    @Test
+    @DisplayName("HU530-CP27: sin sesión (401) o sin ser cliente (403 ACCESS_DENIED) no se marcan todas como leídas")
+    void sinSesionOSinSerClienteNoSeMarcanTodas() throws Exception {
+        mockMvc.perform(patch(URL_TODAS_LEIDAS).with(csrf())).andExpect(status().isUnauthorized());
+        mockMvc.perform(patch(URL_TODAS_LEIDAS).with(csrf()).with(user(CLIENTE).roles("VENDEDOR")))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
+        verifyNoInteractions(gestionAlertas);
+    }
+
     @Test
     @DisplayName("HU532-CP04: el cliente elimina una alerta suya: 200 con un mensaje de éxito")
     void elClienteEliminaUnaAlerta() throws Exception {

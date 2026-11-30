@@ -4,10 +4,12 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import es.uclm.esibuy.backend.categorias.application.port.in.ConsultaCategoriasUseCase;
+import es.uclm.esibuy.backend.preferencias.application.port.in.CategoriasFavoritasUseCase;
 import es.uclm.esibuy.backend.preferencias.application.port.in.GestionPreferenciasUseCase;
 import es.uclm.esibuy.backend.preferencias.application.port.out.CategoriasPort;
 import es.uclm.esibuy.backend.preferencias.application.port.out.ClienteEnSesionPort;
 import es.uclm.esibuy.backend.preferencias.application.port.out.PreferenciasRepositoryPort;
+import es.uclm.esibuy.backend.preferencias.application.service.CategoriasFavoritasService;
 import es.uclm.esibuy.backend.preferencias.application.service.GestionPreferenciasService;
 import es.uclm.esibuy.backend.preferencias.infrastructure.adapter.out.categorias.CategoriasAdapter;
 import es.uclm.esibuy.backend.preferencias.infrastructure.adapter.out.persistence.PreferenciasDocumentMapper;
@@ -43,5 +45,10 @@ public class PreferenciasConfig {
             ClienteEnSesionPort preferenciasClienteEnSesionPort, CategoriasPort preferenciasCategoriasPort) {
         return new GestionPreferenciasService(preferenciasRepositoryPort, preferenciasClienteEnSesionPort,
                 preferenciasCategoriasPort);
+    }
+
+    @Bean
+    CategoriasFavoritasUseCase categoriasFavoritasUseCase(PreferenciasRepositoryPort preferenciasRepositoryPort) {
+        return new CategoriasFavoritasService(preferenciasRepositoryPort);
     }
 }

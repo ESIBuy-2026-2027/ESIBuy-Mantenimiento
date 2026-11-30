@@ -30,9 +30,13 @@ import es.uclm.esibuy.backend.alertas.application.port.in.CambioProducto.Situaci
 import es.uclm.esibuy.backend.alertas.application.port.in.ConsultaAlertasUseCase;
 import es.uclm.esibuy.backend.alertas.application.port.in.GeneracionAlertasUseCase;
 import es.uclm.esibuy.backend.alertas.application.port.in.GestionAlertasUseCase;
+import es.uclm.esibuy.backend.alertas.application.port.in.ProductoNuevo;
 import es.uclm.esibuy.backend.alertas.application.port.out.AlertaRepositoryPort;
+import es.uclm.esibuy.backend.alertas.application.port.out.CategoriasFavoritasPort;
+import es.uclm.esibuy.backend.alertas.application.port.out.CategoriasPort;
 import es.uclm.esibuy.backend.alertas.application.port.out.ClienteEnSesionPort;
 import es.uclm.esibuy.backend.alertas.application.port.out.FavoritosPort;
+import es.uclm.esibuy.backend.alertas.application.port.out.ProductosPort;
 import es.uclm.esibuy.backend.alertas.application.port.out.TiposClientePort;
 import es.uclm.esibuy.backend.alertas.domain.model.Alerta;
 import es.uclm.esibuy.backend.alertas.domain.model.TipoAlerta;
@@ -48,6 +52,8 @@ class SeguridadAlertasServiceTest {
     private static final String CLIENTE = "cliente@esibuy.test";
     private static final CambioProducto SIN_CAMBIOS = new CambioProducto("p-1", "Teclado", "https://img.test/p.png",
             new Situacion(BigDecimal.TEN, BigDecimal.TEN, true), new Situacion(BigDecimal.TEN, BigDecimal.TEN, true));
+    private static final ProductoNuevo NUEVO = new ProductoNuevo("p-1", "Teclado", "https://img.test/p.png", "cat-1",
+            "v-1");
 
     @Configuration
     @EnableMethodSecurity
@@ -73,14 +79,31 @@ class SeguridadAlertasServiceTest {
         }
 
         @Bean
-        ConsultaAlertasUseCase consulta(AlertaRepositoryPort repositorio, ClienteEnSesionPort sesion) {
-            return new ConsultaAlertasService(repositorio, sesion);
+        CategoriasFavoritasPort categoriasFavoritas() {
+            return mock(CategoriasFavoritasPort.class);
+        }
+
+        @Bean
+        ProductosPort productos() {
+            return mock(ProductosPort.class);
+        }
+
+        @Bean
+        CategoriasPort categorias() {
+            return mock(CategoriasPort.class);
+        }
+
+        @Bean
+        ConsultaAlertasUseCase consulta(AlertaRepositoryPort repositorio, ClienteEnSesionPort sesion,
+                TiposClientePort tipos, ProductosPort productos, CategoriasPort categorias) {
+            return new ConsultaAlertasService(repositorio, sesion, tipos, productos, categorias);
         }
 
         @Bean
         GeneracionAlertasUseCase generacion(AlertaRepositoryPort repositorio, FavoritosPort favoritos,
-                TiposClientePort tipos) {
-            return new GeneracionAlertasService(repositorio, favoritos, tipos, Clock.systemUTC());
+                TiposClientePort tipos, CategoriasFavoritasPort categoriasFavoritas) {
+            return new GeneracionAlertasService(repositorio, favoritos, tipos, categoriasFavoritas,
+                    Clock.systemUTC());
         }
 
         @Bean
@@ -165,6 +188,39 @@ class SeguridadAlertasServiceTest {
         assertThrows(AccessDeniedException.class, () -> generacion.notificarCambio(SIN_CAMBIOS));
     }
 
+    // Producto nuevo de una categoría favorita (AB#530): solo lo genera el vendedor al activar su producto.
+    // PENDIENTE DE CONFIRMAR CON EL EQUIPO: caso HU530-CP06, propuesto.
+    @Test
+    @WithMockUser(username = "vendedor@esibuy.test", roles = "VENDEDOR")
+    @DisplayName("HU530-CP06: un vendedor genera las alertas de producto nuevo al activar su producto")
+    void unVendedorGeneraAlertasDeProductoNuevo() {
+        assertDoesNotThrow(() -> generacion.notificarProductoNuevo(NUEVO));
+    }
+
+    @Test
+    @WithMockUser(username = CLIENTE, roles = "CLIENTE")
+    @DisplayName("HU530-CP06: un cliente no genera alertas de producto nuevo")
+    void unClienteNoGeneraAlertasDeProductoNuevo() {
+        assertThrows(AccessDeniedException.class, () -> generacion.notificarProductoNuevo(NUEVO));
+        verifyNoInteractions(alertaRepository);
+    }
+
+    @Test
+    @WithMockUser(username = "admin@esibuy.test", roles = "ADMINISTRADOR")
+    @DisplayName("HU530-CP06: un administrador no genera alertas de producto nuevo")
+    void unAdministradorNoGeneraAlertasDeProductoNuevo() {
+        assertThrows(AccessDeniedException.class, () -> generacion.notificarProductoNuevo(NUEVO));
+        verifyNoInteractions(alertaRepository);
+    }
+
+    @Test
+    @DisplayName("HU530-CP06: sin sesión no se generan alertas de producto nuevo")
+    void sinSesionNoSeGeneranAlertasDeProductoNuevo() {
+        assertThrows(AuthenticationCredentialsNotFoundException.class,
+                () -> generacion.notificarProductoNuevo(NUEVO));
+        verifyNoInteractions(alertaRepository);
+    }
+
     // Marcar como leídas (AB#531). PENDIENTE DE CONFIRMAR CON EL EQUIPO: caso HU531-CP03, propuesto.
     @Test
     @WithMockUser(username = CLIENTE, roles = "CLIENTE")
@@ -205,6 +261,47 @@ class SeguridadAlertasServiceTest {
     @DisplayName("HU531-CP03: sin sesión no se marcan alertas como leídas")
     void sinSesionNoSeMarcan() {
         assertThrows(AuthenticationCredentialsNotFoundException.class, () -> gestion.marcarComoLeida(CLIENTE, "a-1"));
+    }
+
+    // Marcar todas como leídas (AB#530). PENDIENTE DE CONFIRMAR CON EL EQUIPO: caso HU530-CP25, propuesto.
+    @Test
+    @WithMockUser(username = CLIENTE, roles = "CLIENTE")
+    @DisplayName("HU530-CP25: el cliente marca todas sus alertas como leídas con su propio correo")
+    void elClienteMarcaTodasLasSuyas() {
+        when(clienteEnSesion.idPorCorreo(CLIENTE)).thenReturn("c-1");
+
+        assertDoesNotThrow(() -> gestion.marcarTodasComoLeidas(CLIENTE));
+    }
+
+    @Test
+    @WithMockUser(username = CLIENTE, roles = "CLIENTE")
+    @DisplayName("HU530-CP25: un cliente no puede marcar como leídas todas las alertas de otro cliente")
+    void unClienteNoMarcaTodasLasDeOtro() {
+        assertThrows(AccessDeniedException.class, () -> gestion.marcarTodasComoLeidas("otro@esibuy.test"));
+        verifyNoInteractions(clienteEnSesion, alertaRepository);
+    }
+
+    @Test
+    @WithMockUser(username = CLIENTE, roles = "VENDEDOR")
+    @DisplayName("HU530-CP25: un vendedor no marca todas las alertas como leídas, aunque use el mismo correo")
+    void unVendedorNoMarcaTodas() {
+        assertThrows(AccessDeniedException.class, () -> gestion.marcarTodasComoLeidas(CLIENTE));
+        verifyNoInteractions(clienteEnSesion, alertaRepository);
+    }
+
+    @Test
+    @WithMockUser(username = CLIENTE, roles = "ADMINISTRADOR")
+    @DisplayName("HU530-CP25: un administrador no marca todas las alertas como leídas")
+    void unAdministradorNoMarcaTodas() {
+        assertThrows(AccessDeniedException.class, () -> gestion.marcarTodasComoLeidas(CLIENTE));
+        verifyNoInteractions(clienteEnSesion, alertaRepository);
+    }
+
+    @Test
+    @DisplayName("HU530-CP25: sin sesión no se marcan todas las alertas como leídas")
+    void sinSesionNoSeMarcanTodas() {
+        assertThrows(AuthenticationCredentialsNotFoundException.class, () -> gestion.marcarTodasComoLeidas(CLIENTE));
+        verifyNoInteractions(clienteEnSesion, alertaRepository);
     }
 
     // Eliminar (AB#532). PENDIENTE DE CONFIRMAR CON EL EQUIPO: caso HU532-CP02, propuesto.

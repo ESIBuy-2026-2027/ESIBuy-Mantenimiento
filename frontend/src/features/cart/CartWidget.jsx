@@ -19,6 +19,7 @@ import {
   Dismiss20Regular,
 } from '@fluentui/react-icons'
 import LinkButton from '../../components/LinkButton'
+import { useDesplegableUnico } from '../../hooks/useDesplegableUnico'
 import { PATHS, getProductDetailPath } from '../../routes/paths'
 import { formatPrice, resolveImageUrl } from '../../utils/format'
 import QuantityStepper from './QuantityStepper'
@@ -300,6 +301,8 @@ export default function CartWidget() {
   const [error, setError] = useState('')
   const panel = useRef(null)
   const button = useRef(null)
+  // Si se abre la campanita de alertas, el carrito se cierra (AB#530)
+  useDesplegableUnico('carrito', open, () => setOpenPath(null))
 
   // Al abrir el panel, el foco pasa a él (para que Escape lo cierre); al cerrarlo, vuelve al botón.
   // Al abrir el panel, el foco pasa a él. Escape cierra el panel y devuelve el foco al botón.

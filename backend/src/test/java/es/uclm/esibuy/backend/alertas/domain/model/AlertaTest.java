@@ -88,6 +88,25 @@ class AlertaTest {
                 () -> assertNull(alerta.getDetalle().precioNuevo()));
     }
 
+    // Producto nuevo de una categoría favorita (AB#530). PENDIENTE DE CONFIRMAR CON EL EQUIPO: caso HU530-CP01.
+    @Test
+    @DisplayName("HU530-CP01: una alerta de producto nuevo es nueva (no leída) y guarda el producto, su nombre, su imagen y su categoría, sin precios")
+    void unaAlertaDeProductoNuevoNoLlevaPrecios() {
+        Alerta alerta = Alerta.productoNuevo("c-1", "p-1", "Teclado", "https://img.test/p.png", "cat-1", AHORA);
+
+        assertAll(
+                () -> assertEquals(TipoAlerta.PRODUCTO_NUEVO, alerta.getTipo()),
+                () -> assertEquals("c-1", alerta.getClienteId()),
+                () -> assertEquals("p-1", alerta.getProductoId()),
+                () -> assertEquals(AHORA, alerta.getFecha()),
+                () -> assertFalse(alerta.isLeida()),
+                () -> assertEquals("Teclado", alerta.getDetalle().nombreProducto()),
+                () -> assertEquals("https://img.test/p.png", alerta.getDetalle().imagenProducto()),
+                () -> assertEquals("cat-1", alerta.getDetalle().categoriaId()),
+                () -> assertNull(alerta.getDetalle().precioAnterior()),
+                () -> assertNull(alerta.getDetalle().precioNuevo()));
+    }
+
     @Test
     @DisplayName("HU529-CP04: una alerta sin cliente, sin producto, sin tipo o sin fecha no es válida")
     void unaAlertaSinSusDatosObligatoriosNoEsValida() {

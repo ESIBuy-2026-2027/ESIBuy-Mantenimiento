@@ -57,6 +57,20 @@ public class Alerta {
     }
 
     /**
+     * Un producto se ha activado en una categoría favorita del cliente (AB#530): nuevo en el catálogo. Guarda la
+     * categoría por la que se avisó; su nombre y el precio se leen al consultar, para que estén al día.
+     */
+    public static Alerta productoNuevo(String clienteId, String productoId, String nombreProducto,
+            String imagenProducto, String categoriaId, Instant fecha) {
+        return new Alerta(null, clienteId, productoId, TipoAlerta.PRODUCTO_NUEVO, fecha, false,
+                new DetalleAlerta(nombreProducto, imagenProducto, null, null, categoriaId));
+    }
+
+    public boolean esDeProductoNuevo() {
+        return tipo == TipoAlerta.PRODUCTO_NUEVO;
+    }
+
+    /**
      * La misma alerta, ya leída (AB#531): sigue en la lista del cliente, pero deja de ser nueva. Si ya estaba leída,
      * se devuelve tal cual.
      */

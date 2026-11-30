@@ -210,7 +210,7 @@ describe('AlertsPage · lectura de alertas', () => {
   it('HU531-CP09: al marcarla como leída, la campanita de la cabecera deja de avisar', async () => {
     const user = userEvent.setup()
     const { lista } = await abrirMisAlertasConEstado()
-    const campanita = screen.getByRole('link', { name: 'Mis alertas' })
+    const campanita = screen.getByRole('button', { name: 'Mis alertas' })
     await waitFor(() => expect(campanita).toHaveAccessibleDescription('Tienes 1 alerta sin leer'))
 
     await user.click(within(lista).getByRole('button', { name: /Marcar como leída/ }))
@@ -315,7 +315,7 @@ describe('AlertsPage · eliminar alertas', () => {
   it('HU532-CP08: si era no leída, el contador de la página y la campanita se actualizan al momento', async () => {
     const user = userEvent.setup()
     const { estado } = await abrirMisAlertasConEstado()
-    const campanita = screen.getByRole('link', { name: 'Mis alertas' })
+    const campanita = screen.getByRole('button', { name: 'Mis alertas' })
     await waitFor(() => expect(campanita).toHaveAccessibleDescription('Tienes 1 alerta sin leer'))
 
     await user.click(eliminarBoton('Auriculares inalámbricos'))
@@ -331,7 +331,7 @@ describe('AlertsPage · eliminar alertas', () => {
   it('HU532-CP09: «Deshacer» la devuelve a la lista sin eliminarla en el servidor y con el foco en su «Eliminar»', async () => {
     const user = userEvent.setup()
     const { estado, lista } = await abrirMisAlertasConEstado()
-    const campanita = screen.getByRole('link', { name: 'Mis alertas' })
+    const campanita = screen.getByRole('button', { name: 'Mis alertas' })
 
     await user.click(eliminarBoton('Auriculares inalámbricos'))
     await user.click(within(avisoEliminada()).getByRole('button', { name: 'Deshacer' }))
@@ -410,5 +410,152 @@ describe('AlertsPage · eliminar alertas', () => {
     expect(await screen.findByText('Esa alerta ya no existe. Hemos actualizado tu lista.')).toBeInTheDocument()
     expect(within(screen.getByRole('list', { name: 'Tus alertas' })).getAllByRole('listitem')).toHaveLength(1)
     expect(screen.queryByText('Ratón ergonómico')).not.toBeInTheDocument()
+  })
+})
+
+// Alertas de producto nuevo de una categoría favorita (AB#530): el backend las da con el precio actual que paga el
+// cliente (`producto.precioActual`, null si ya no está disponible) y su categoría (`categoria`, null si ya no está
+// activa). PENDIENTE DE CONFIRMAR CON EL EQUIPO: caso HU530-CP22, propuesto.
+const productoNuevo = ({ precioActual = 59.9, categoria = { id: 'cat-7', nombre: 'Periféricos' } } = {}) => ({
+  mensaje: 'Alertas consultadas correctamente',
+  alertas: [
+    {
+      id: 'a-9',
+      tipo: 'PRODUCTO_NUEVO',
+      fecha: '2026-11-30T10:00:00Z',
+      leida: false,
+      producto: { id: 'p-9', nombre: 'Teclado RGB', imagen: '', precioAnterior: null, precioNuevo: null, precioActual },
+      categoria,
+    },
+  ],
+})
+
+describe('AlertsPage · productos nuevos', () => {
+  it('HU530-CP22: una alerta de producto nuevo muestra su etiqueta, su precio actual y «Nuevo en» su categoría, enlazada al catálogo filtrado', async () => {
+    await abrirMisAlertas(productoNuevo())
+
+    const alerta = within(await screen.findByRole('list', { name: 'Tus alertas' })).getByRole('listitem')
+    expect(within(alerta).getByText('¡Novedad!')).toBeInTheDocument()
+    expect(within(alerta).getByText('Nueva')).toBeInTheDocument()
+    expect(within(alerta).getByText(/59,90/)).toBeInTheDocument()
+    expect(within(alerta).getByText(/Nuevo en/)).toBeInTheDocument()
+    expect(within(alerta).getByRole('link', { name: 'Ver más productos de Periféricos' })).toHaveAttribute(
+      'href',
+      '/products?category=cat-7',
+    )
+    expect(within(alerta).getByRole('link', { name: 'Ver Teclado RGB' })).toHaveAttribute('href', '/products/p-9')
+  })
+
+  it('HU530-CP22: si el producto ya no está disponible lo dice sin precio, y si su categoría ya no está activa no la enlaza', async () => {
+    await abrirMisAlertas(productoNuevo({ precioActual: null, categoria: null }))
+
+    const alerta = within(await screen.findByRole('list', { name: 'Tus alertas' })).getByRole('listitem')
+    expect(within(alerta).getByText('Ya no está disponible')).toBeInTheDocument()
+    expect(within(alerta).queryByText(/€/)).not.toBeInTheDocument()
+    expect(within(alerta).getByText('Nuevo en una de tus categorías favoritas')).toBeInTheDocument()
+    expect(within(alerta).queryByRole('link', { name: /Ver más productos de/ })).not.toBeInTheDocument()
+  })
+
+  it('HU530-CP22: al pulsar la categoría se abre el catálogo filtrado por ella', async () => {
+    const user = userEvent.setup()
+    await abrirMisAlertas(productoNuevo({ categoria: { id: 'cat-2', nombre: 'Hogar' } }))
+
+    await user.click(await screen.findByRole('link', { name: 'Ver más productos de Hogar' }))
+
+    await esperarRuta('/products')
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: /categoría/i })).toHaveValue('Hogar'),
+    )
+  })
+})
+
+// Aviso flotante al marcar como leída y «Marcar todas como leídas» (AB#530): el mismo aviso premium que al eliminar,
+// abajo a la derecha, que se va solo (la cuenta se para con el ratón encima). PENDIENTE DE CONFIRMAR CON EL EQUIPO:
+// casos HU530-CP29 a CP31, propuestos.
+const PLAZO_AVISO_MS = 4000
+const aviso = (nombre) => screen.queryByRole('group', { name: nombre })
+
+function servidorConMarcarTodas() {
+  const estado = servidorConEstado()
+  estado.todas = 0
+  server.use(
+    http.patch(`${URL_ALERTAS}/read`, () => {
+      estado.todas += 1
+      const marcadas = estado.alertas.filter((alerta) => !alerta.leida).length
+      estado.alertas.forEach((alerta) => {
+        alerta.leida = true
+      })
+      return HttpResponse.json({ mensaje: 'Alertas marcadas como leídas', marcadas })
+    }),
+  )
+  return estado
+}
+
+describe('AlertsPage · aviso de leída y marcar todas', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('HU530-CP29: al marcarla como leída sale un aviso flotante con la foto del producto y su nombre, que se va solo', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    const { lista } = await abrirMisAlertasConEstado()
+
+    await user.click(within(lista).getByRole('button', { name: /Marcar como leída/ }))
+
+    const flotante = await screen.findByRole('group', { name: 'Alerta marcada como leída' })
+    expect(within(flotante).getByText('Auriculares inalámbricos')).toBeInTheDocument()
+    expect(within(flotante).getByRole('presentation')).toHaveAttribute('src', 'https://tienda.test/auriculares.png')
+    expect(within(flotante).getByTestId('tiempo-aviso-alerta')).toBeInTheDocument()
+
+    await pasar(PLAZO_AVISO_MS + 100)
+    await waitFor(() => expect(aviso('Alerta marcada como leída')).not.toBeInTheDocument())
+  })
+
+  it('HU530-CP29: si no se puede marcar, el aviso flotante es de error y con el ratón encima no se va', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    const { lista } = await abrirMisAlertasConEstado()
+    server.use(http.patch(`${URL_ALERTAS}/:id/read`, () => new HttpResponse(null, { status: 500 })))
+
+    await user.click(within(lista).getByRole('button', { name: /Marcar como leída/ }))
+
+    const texto = 'No se ha podido marcar la alerta como leída. Inténtalo de nuevo.'
+    const flotante = await screen.findByRole('group', { name: texto })
+    await user.hover(flotante)
+    await pasar(PLAZO_AVISO_MS + 100)
+    expect(aviso(texto)).toBeInTheDocument()
+    expect(within(screen.getByRole('main')).queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('HU530-CP30: «Marcar todas como leídas» las marca todas de una vez, quita el contador y lo confirma con el aviso flotante', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    const estado = servidorConMarcarTodas()
+    await abrirSesionPorApi('cliente@esibuy.test')
+    renderApp('/alerts')
+    const lista = await screen.findByRole('list', { name: 'Tus alertas' })
+
+    await user.click(screen.getByRole('button', { name: 'Marcar todas como leídas' }))
+
+    expect(await screen.findByRole('group', { name: 'Alertas marcadas como leídas' })).toBeInTheDocument()
+    expect(estado.todas).toBe(1)
+    expect(within(lista).queryByText('Nueva')).not.toBeInTheDocument()
+    expect(within(screen.getByRole('main')).queryByText(/sin leer/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Marcar todas como leídas' })).not.toBeInTheDocument()
+  })
+
+  it('HU530-CP31: al llegar desde la campanita con una alerta elegida, esa alerta se resalta y recibe el foco', async () => {
+    servidorConEstado()
+    await abrirSesionPorApi('cliente@esibuy.test')
+    renderApp({ pathname: '/alerts', state: { destacada: 'a-1' } })
+
+    const lista = await screen.findByRole('list', { name: 'Tus alertas' })
+    const [, elegida] = within(lista).getAllByRole('listitem')
+    const enlace = within(elegida).getByRole('link', { name: 'Ratón ergonómico' })
+    await waitFor(() => expect(enlace).toHaveFocus())
+    expect(within(elegida).getByRole('article')).toHaveAttribute('data-destacada', 'true')
+    expect(within(lista).getAllByRole('listitem')[0].querySelector('[data-destacada]')).toBeNull()
   })
 })

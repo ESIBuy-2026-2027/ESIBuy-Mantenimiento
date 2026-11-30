@@ -4,14 +4,25 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.mongodb.repository.Query;
+import org.springframework.data.mongodb.repository.Update;
 
 public interface AlertaMongoRepository extends MongoRepository<AlertaDocument, String> {
 
     // Usa el índice cliente_fecha de AlertaDocument
     List<AlertaDocument> findByClienteIdOrderByFechaDesc(String clienteId);
 
+    // Usa el índice producto_tipo de AlertaDocument (AB#530)
+    List<AlertaDocument> findByProductoIdAndTipo(String productoId, String tipo);
+
     // Por id y cliente a la vez: una alerta de otro cliente no se encuentra (AB#531)
     Optional<AlertaDocument> findByIdAndClienteId(String id, String clienteId);
+
+    // Marca como leídas las no leídas del cliente en una sola operación (AB#530); la fecha de modificación se pone a
+    // mano porque la auditoría de Spring Data solo actúa al guardar documentos. Devuelve cuántas ha cambiado
+    @Query("{ 'clienteId': ?0, 'leida': false }")
+    @Update("{ '$set': { 'leida': true }, '$currentDate': { 'updatedAt': true } }")
+    long marcarLeidasPorCliente(String clienteId);
 
     // Borra por id y cliente en una sola consulta: una alerta de otro cliente no se borra (AB#532). Devuelve cuántas
     // ha borrado (0 o 1)

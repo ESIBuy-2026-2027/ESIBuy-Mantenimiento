@@ -539,24 +539,28 @@ describe('AppHeader (HU45): acceso a ESIBuy Premium', () => {
     expect(menu.queryByRole('menuitem', { name: 'Mis alertas' })).not.toBeInTheDocument()
   })
 
+  // Desde AB#530 la campanita abre un desplegable con las últimas alertas; a «Mis alertas» se llega desde él
   it('HU531-CP11: el cliente tiene una campanita en la cabecera que lleva a «Mis alertas»', async () => {
     const user = userEvent.setup()
     await abrirSesionPorApi('cliente@esibuy.test')
     renderApp('/products')
 
-    const nav = await screen.findByRole('navigation', { name: 'Cuenta' })
-    await user.click(within(nav).getByRole('link', { name: 'Mis alertas' }))
+    // Se espera a que la cabecera haya cargado las alertas (la campanita ya avisa) antes de pulsarla
+    const campanita = await screen.findByRole('button', { name: 'Mis alertas' })
+    await waitFor(() => expect(campanita).toHaveAccessibleDescription(/sin leer/))
+    await user.click(screen.getByRole('button', { name: 'Mis alertas' }))
+    const panel = await screen.findByRole('dialog', { name: 'Alertas' })
+    await user.click(within(panel).getByRole('link', { name: /Ver todas las alertas/ }))
 
     await esperarRuta('/alerts')
     expect(await screen.findByRole('heading', { level: 1, name: 'Mis alertas' })).toBeInTheDocument()
-    expect(within(nav).getByRole('link', { name: 'Mis alertas' })).toHaveAttribute('aria-current', 'page')
   })
 
   it('HU531-CP11: con alertas sin leer, la campanita lleva su número y lo anuncia sin cambiar su nombre; el botón de la cuenta no lleva indicador', async () => {
     await abrirSesionPorApi('cliente@esibuy.test')
     renderApp('/products')
 
-    const campanita = await screen.findByRole('link', { name: 'Mis alertas' })
+    const campanita = await screen.findByRole('button', { name: 'Mis alertas' })
     expect(await within(campanita).findByTestId('contador-alertas')).toHaveTextContent('1')
     expect(campanita).toHaveAccessibleDescription('Tienes 1 alerta sin leer')
     const perfil = screen.getByRole('button', { name: 'Mi perfil' })
@@ -575,7 +579,7 @@ describe('AppHeader (HU45): acceso a ESIBuy Premium', () => {
     await abrirSesionPorApi('cliente@esibuy.test')
     renderApp('/products')
 
-    const campanita = await screen.findByRole('link', { name: 'Mis alertas' })
+    const campanita = await screen.findByRole('button', { name: 'Mis alertas' })
     expect(await within(campanita).findByTestId('contador-alertas')).toHaveTextContent('9+')
     expect(campanita).toHaveAccessibleDescription('Tienes 12 alertas sin leer')
   })
@@ -585,7 +589,7 @@ describe('AppHeader (HU45): acceso a ESIBuy Premium', () => {
     await abrirSesionPorApi('cliente@esibuy.test')
     renderApp('/products')
 
-    const campanita = await screen.findByRole('link', { name: 'Mis alertas' })
+    const campanita = await screen.findByRole('button', { name: 'Mis alertas' })
     await waitFor(() => expect(within(campanita).queryByTestId('contador-alertas')).not.toBeInTheDocument())
     expect(campanita).not.toHaveAccessibleDescription(/sin leer/)
   })
@@ -595,7 +599,7 @@ describe('AppHeader (HU45): acceso a ESIBuy Premium', () => {
     renderApp('/seller/products')
 
     await screen.findByRole('button', { name: /cerrar sesión/i })
-    expect(screen.queryByRole('link', { name: 'Mis alertas' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Mis alertas' })).not.toBeInTheDocument()
   })
 
   it('HU45-CP27: el vendedor, el administrador y quien no tiene sesión no ven el botón Premium', async () => {

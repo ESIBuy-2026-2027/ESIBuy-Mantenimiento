@@ -12,29 +12,58 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import es.uclm.esibuy.backend.alertas.application.port.in.CambioProducto;
 import es.uclm.esibuy.backend.alertas.application.port.in.CambioProducto.Situacion;
 import es.uclm.esibuy.backend.alertas.application.port.in.GeneracionAlertasUseCase;
+import es.uclm.esibuy.backend.alertas.application.port.in.ProductoNuevo;
 import es.uclm.esibuy.backend.alertas.application.port.out.AlertaRepositoryPort;
+import es.uclm.esibuy.backend.alertas.application.port.out.CategoriasFavoritasPort;
 import es.uclm.esibuy.backend.alertas.application.port.out.FavoritosPort;
 import es.uclm.esibuy.backend.alertas.application.port.out.TiposClientePort;
 import es.uclm.esibuy.backend.alertas.domain.model.Alerta;
+import es.uclm.esibuy.backend.alertas.domain.model.TipoAlerta;
 import es.uclm.esibuy.backend.shared.seguridad.Permisos;
 
 /**
  * Genera las alertas de los productos favoritos (AB#529) en el momento en que cambia el producto: una por cada cliente
  * que lo tiene en favoritos. La bajada de precio se mira con el precio que paga cada cliente (estándar o premium).
+ * También las de producto nuevo (AB#530) cuando se activa un producto: una por cada cliente con su categoría como
+ * favorita.
  */
 public class GeneracionAlertasService implements GeneracionAlertasUseCase {
 
     private final AlertaRepositoryPort alertaRepository;
     private final FavoritosPort favoritos;
     private final TiposClientePort tiposCliente;
+    private final CategoriasFavoritasPort categoriasFavoritas;
     private final Clock reloj;
 
     public GeneracionAlertasService(AlertaRepositoryPort alertaRepository, FavoritosPort favoritos,
-            TiposClientePort tiposCliente, Clock reloj) {
+            TiposClientePort tiposCliente, CategoriasFavoritasPort categoriasFavoritas, Clock reloj) {
         this.alertaRepository = alertaRepository;
         this.favoritos = favoritos;
         this.tiposCliente = tiposCliente;
+        this.categoriasFavoritas = categoriasFavoritas;
         this.reloj = reloj;
+    }
+
+    // Solo lo genera el vendedor: al crear su producto activo o al activarlo después
+    @PreAuthorize(Permisos.SOLO_VENDEDOR)
+    @Override
+    public void notificarProductoNuevo(ProductoNuevo producto) {
+        List<String> clientes = categoriasFavoritas.clientesConCategoriaFavorita(producto.categoriaId());
+        if (clientes.isEmpty()) {
+            return;
+        }
+        // Si el producto se activa otra vez, quien ya tiene su alerta de producto nuevo no recibe otra
+        Set<String> yaAvisados = alertaRepository.clientesConAlerta(producto.productoId(), TipoAlerta.PRODUCTO_NUEVO);
+        Instant ahora = Instant.now(reloj);
+        List<Alerta> alertas = clientes.stream()
+                .distinct()
+                .filter(clienteId -> !clienteId.equals(producto.vendedorId()) && !yaAvisados.contains(clienteId))
+                .map(clienteId -> Alerta.productoNuevo(clienteId, producto.productoId(), producto.nombreProducto(),
+                        producto.imagenProducto(), producto.categoriaId(), ahora))
+                .toList();
+        if (!alertas.isEmpty()) {
+            alertaRepository.guardarTodas(alertas);
+        }
     }
 
     // Lo genera el vendedor al modificar o activar su producto, o el cliente al cancelar un pedido (repone stock)

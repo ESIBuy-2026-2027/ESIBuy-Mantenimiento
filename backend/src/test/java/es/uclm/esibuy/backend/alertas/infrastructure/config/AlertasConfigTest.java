@@ -14,14 +14,20 @@ import es.uclm.esibuy.backend.alertas.application.port.in.ConsultaAlertasUseCase
 import es.uclm.esibuy.backend.alertas.application.port.in.GeneracionAlertasUseCase;
 import es.uclm.esibuy.backend.alertas.application.port.in.GestionAlertasUseCase;
 import es.uclm.esibuy.backend.alertas.application.port.out.AlertaRepositoryPort;
+import es.uclm.esibuy.backend.alertas.application.port.out.CategoriasFavoritasPort;
+import es.uclm.esibuy.backend.alertas.application.port.out.CategoriasPort;
 import es.uclm.esibuy.backend.alertas.application.port.out.ClienteEnSesionPort;
 import es.uclm.esibuy.backend.alertas.application.port.out.FavoritosPort;
+import es.uclm.esibuy.backend.alertas.application.port.out.ProductosPort;
 import es.uclm.esibuy.backend.alertas.application.port.out.TiposClientePort;
 import es.uclm.esibuy.backend.alertas.application.service.ConsultaAlertasService;
 import es.uclm.esibuy.backend.alertas.application.service.GeneracionAlertasService;
 import es.uclm.esibuy.backend.alertas.application.service.GestionAlertasService;
+import es.uclm.esibuy.backend.alertas.infrastructure.adapter.out.categorias.CategoriasAdapter;
 import es.uclm.esibuy.backend.alertas.infrastructure.adapter.out.deseos.FavoritosAdapter;
+import es.uclm.esibuy.backend.alertas.infrastructure.adapter.out.productos.ProductosAdapter;
 import es.uclm.esibuy.backend.alertas.infrastructure.adapter.out.persistence.AlertaMongoAdapter;
+import es.uclm.esibuy.backend.alertas.infrastructure.adapter.out.preferencias.CategoriasFavoritasAdapter;
 import es.uclm.esibuy.backend.alertas.infrastructure.adapter.out.usuarios.ClienteEnSesionAdapter;
 import es.uclm.esibuy.backend.alertas.infrastructure.adapter.out.usuarios.TiposClienteAdapter;
 
@@ -44,5 +50,8 @@ class AlertasConfigTest {
         assertInstanceOf(FavoritosAdapter.class, contexto.getBean(FavoritosPort.class));
         assertInstanceOf(TiposClienteAdapter.class, contexto.getBean(TiposClientePort.class));
         assertInstanceOf(ClienteEnSesionAdapter.class, contexto.getBean(ClienteEnSesionPort.class));
+        assertInstanceOf(CategoriasFavoritasAdapter.class, contexto.getBean(CategoriasFavoritasPort.class));
+        assertInstanceOf(ProductosAdapter.class, contexto.getBean(ProductosPort.class));
+        assertInstanceOf(CategoriasAdapter.class, contexto.getBean(CategoriasPort.class));
     }
 }

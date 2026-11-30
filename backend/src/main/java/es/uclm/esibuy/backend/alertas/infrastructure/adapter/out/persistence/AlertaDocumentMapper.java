@@ -19,6 +19,7 @@ public class AlertaDocumentMapper {
         documento.setImagenProducto(alerta.getDetalle().imagenProducto());
         documento.setPrecioAnterior(alerta.getDetalle().precioAnterior());
         documento.setPrecioNuevo(alerta.getDetalle().precioNuevo());
+        documento.setCategoriaId(alerta.getDetalle().categoriaId());
         return documento;
     }
 
@@ -26,6 +27,6 @@ public class AlertaDocumentMapper {
         return new Alerta(documento.getId(), documento.getClienteId(), documento.getProductoId(),
                 TipoAlerta.valueOf(documento.getTipo()), documento.getFecha(), documento.isLeida(),
                 new DetalleAlerta(documento.getNombreProducto(), documento.getImagenProducto(),
-                        documento.getPrecioAnterior(), documento.getPrecioNuevo()));
+                        documento.getPrecioAnterior(), documento.getPrecioNuevo(), documento.getCategoriaId()));
     }
 }

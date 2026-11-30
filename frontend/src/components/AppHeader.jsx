@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import {
   Button,
   CounterBadge,
@@ -27,6 +27,8 @@ import {
   Receipt20Regular,
 } from '@fluentui/react-icons'
 import AlertsLoginNotice from '../features/alerts/AlertsLoginNotice'
+import AlertsPanel from '../features/alerts/AlertsPanel'
+import { useDesplegableUnico } from '../hooks/useDesplegableUnico'
 import { textoSinLeer } from '../features/alerts/alertsText'
 import { useAlerts } from '../features/alerts/useAlerts'
 import { useAvisoTrasIniciarSesion } from '../features/alerts/useAvisoTrasIniciarSesion'
@@ -257,6 +259,38 @@ const useStyles = makeStyles({
     paddingLeft: tokens.spacingHorizontalS,
     paddingRight: tokens.spacingHorizontalS,
   },
+  bellWrapper: { display: 'inline-flex' },
+  // Desplegable de la campanita (AB#530): el mismo panel que el del carrito (CartWidget), en el mismo sitio
+  alertsSurface: {
+    position: 'fixed',
+    top: '72px',
+    right: tokens.spacingHorizontalL,
+    [MOVIL]: {
+      top: 'calc(64px + env(safe-area-inset-top, 0px))',
+      left: tokens.spacingHorizontalS,
+      right: tokens.spacingHorizontalS,
+      width: 'auto',
+      maxHeight: 'calc(100dvh - 88px)',
+    },
+    zIndex: 1200,
+    display: 'flex',
+    flexDirection: 'column',
+    width: 'min(400px, calc(100vw - 32px))',
+    maxHeight: 'min(72vh, 580px)',
+    backgroundColor: tokens.colorNeutralBackground1,
+    border: '1px solid #F3C39F',
+    borderRadius: tokens.borderRadiusXLarge,
+    boxShadow: tokens.shadow64,
+    overflow: 'hidden',
+    outlineStyle: 'none',
+    animationName: {
+      from: { opacity: 0, transform: 'translateY(12px) scale(0.98)' },
+      to: { opacity: 1, transform: 'translateY(0) scale(1)' },
+    },
+    animationDuration: tokens.durationNormal,
+    animationTimingFunction: tokens.curveDecelerateMid,
+    '@media (prefers-reduced-motion: reduce)': { animationName: 'none' },
+  },
   bellIcon: {
     position: 'relative',
     display: 'inline-flex',
@@ -414,46 +448,82 @@ function PremiumAwarePersonIcon() {
   )
 }
 
-// Campanita de las alertas (AB#531), que lleva a «Mis alertas». Con alertas sin leer lleva su número (9+ a partir de
-// diez); el número no cambia el nombre accesible: lo anuncia la descripción. Sustituye al punto que AB#529 ponía en el
-// botón de la cuenta. Al iniciar sesión con alertas sin leer suena, mientras sale la notificación de AlertsLoginNotice.
+// Campanita de las alertas (AB#531). Con alertas sin leer lleva su número (9+ a partir de diez); el número no cambia el
+// nombre accesible: lo anuncia la descripción. Sustituye al punto que AB#529 ponía en el botón de la cuenta. Al iniciar
+// sesión con alertas sin leer suena, mientras sale la notificación de AlertsLoginNotice. Desde AB#530 no lleva directa
+// a «Mis alertas»: abre un desplegable con las últimas (AlertsPanel), desde el que se llega a la página completa.
 function AlertsBell() {
   const styles = useStyles()
   const { pathname } = useLocation()
   const { sinLeer } = useAlerts()
   const sonando = useAvisoTrasIniciarSesion()
   const descripcion = useId()
+  const idPanel = useId()
+  // Como el del carrito: abierto en la página en la que se abrió (al cambiar de página se cierra), en el mismo sitio y
+  // con la misma estética. Es propio y no el Popover de Fluent: con él en la cabecera, aunque estuviera cerrado, dejaba
+  // de abrirse el diálogo de listas de deseos de las ofertas repetidas del catálogo
+  const [openPath, setOpenPath] = useState(null)
+  const abierto = openPath === pathname
+  const boton = useRef(null)
   const active = pathname === PATHS.ALERTS
+
+  const cerrar = (devolverFoco) => {
+    setOpenPath(null)
+    if (devolverFoco) boton.current?.focus()
+  }
+  // Si se abre el carrito, la campanita se cierra, y al revés
+  useDesplegableUnico('alertas', abierto, () => setOpenPath(null))
 
   return (
     <>
-      <LinkButton
-        to={PATHS.ALERTS}
-        appearance="subtle"
-        icon={
-          <span className={styles.bellIcon} data-sonando={sonando ? 'true' : undefined}>
-            <Alert20Regular aria-hidden="true" className={sonando ? styles.bellRinging : undefined} />
-            {sinLeer > 0 && (
-              <CounterBadge
-                count={sinLeer}
-                overflowCount={9}
-                size="small"
-                color="danger"
-                className={mergeClasses(styles.bellBadge, sonando && styles.bellBadgePulse)}
-                aria-hidden="true"
-                data-testid="contador-alertas"
-              />
-            )}
-          </span>
-        }
-        aria-label="Mis alertas"
-        title="Mis alertas"
-        className={mergeClasses(styles.item, styles.navAction, styles.bell, active && styles.navActionActive)}
-        aria-current={active ? 'page' : undefined}
-        aria-describedby={sinLeer > 0 ? descripcion : undefined}
-      >
-        <span>Mis alertas</span>
-      </LinkButton>
+      <span className={styles.bellWrapper}>
+        <Button
+          ref={boton}
+          appearance="subtle"
+          onClick={() => setOpenPath(abierto ? null : pathname)}
+          aria-haspopup="dialog"
+          aria-expanded={abierto}
+          aria-controls={abierto ? idPanel : undefined}
+          icon={
+            <span className={styles.bellIcon} data-sonando={sonando ? 'true' : undefined}>
+              <Alert20Regular aria-hidden="true" className={sonando ? styles.bellRinging : undefined} />
+              {sinLeer > 0 && (
+                <CounterBadge
+                  count={sinLeer}
+                  overflowCount={9}
+                  size="small"
+                  color="danger"
+                  className={mergeClasses(styles.bellBadge, sonando && styles.bellBadgePulse)}
+                  aria-hidden="true"
+                  data-testid="contador-alertas"
+                />
+              )}
+            </span>
+          }
+          aria-label="Mis alertas"
+          title="Mis alertas"
+          className={mergeClasses(styles.item, styles.navAction, styles.bell, (active || abierto) && styles.navActionActive)}
+          aria-describedby={sinLeer > 0 ? descripcion : undefined}
+        >
+          <span>Mis alertas</span>
+        </Button>
+        {abierto && (
+          <div
+            id={idPanel}
+            role="dialog"
+            aria-label="Alertas"
+            className={styles.alertsSurface}
+            onKeyDown={(evento) => {
+              if (evento.key === 'Escape') {
+                evento.stopPropagation()
+                cerrar(true)
+              }
+            }}
+          >
+            <AlertsPanel onCerrar={cerrar} />
+          </div>
+        )}
+      </span>
       {sinLeer > 0 && (
         <span id={descripcion} className={styles.srOnly}>
           {textoSinLeer(sinLeer)}

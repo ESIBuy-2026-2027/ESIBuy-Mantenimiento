@@ -68,7 +68,19 @@ public class GestionProductosService implements GestionProductosUseCase {
         if (productoRepository.existePorVendedorYNombre(vendedorId, producto.getNombre())) {
             throw new ProductoDuplicadoException();
         }
-        return productoRepository.guardar(conImagenAnalizada(producto));
+        Producto guardado = productoRepository.guardar(conImagenAnalizada(producto));
+        // Alertas de las categorías favoritas (AB#530): un producto creado activo es nuevo en el catálogo
+        if (guardado.isDisponible()) {
+            alertas.notificarActivacion(guardado);
+        }
+        return guardado;
+    }
+
+    // Decisión del equipo (AB#530): se avisa de producto nuevo cada vez que se activa, recién creado o no
+    private void avisarSiSeHaActivado(Producto antes, Producto despues) {
+        if (!antes.isDisponible() && despues.isDisponible()) {
+            alertas.notificarActivacion(despues);
+        }
     }
 
 
@@ -155,6 +167,8 @@ public class GestionProductosService implements GestionProductosUseCase {
         Producto guardado = productoRepository.guardar(cambiaLaImagen ? conImagenAnalizada(modificado) : modificado);
         // Alertas de los favoritos (AB#529): bajada de precio o vuelta a estar disponible
         alertas.notificarCambio(actual, guardado);
+        // Editar no avisa de producto nuevo, salvo que la edición active el producto (AB#530)
+        avisarSiSeHaActivado(actual, guardado);
         return guardado;
     }
 
@@ -174,6 +188,8 @@ public class GestionProductosService implements GestionProductosUseCase {
         Producto guardado = productoRepository.guardar(propio.conDisponibilidad(disponible));
         // Alertas de los favoritos (AB#529): un producto activado puede volver a estar disponible
         alertas.notificarCambio(propio, guardado);
+        // Y de las categorías favoritas (AB#530): un producto activado es nuevo en el catálogo
+        avisarSiSeHaActivado(propio, guardado);
         return guardado;
     }
 }

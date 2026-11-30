@@ -414,7 +414,8 @@ final class ColeccionesEsiBuy {
         // 16. alertas: lo que el cliente ve en su cuenta al iniciar sesión, sin correo (AB#529). Genérica para las
         // historias de alertas: tipo (bajada de precio y disponibilidad de un favorito, AB#529; producto nuevo de una
         // categoría favorita, AB#530), cliente, producto, fecha y si está leída (AB#531). Con los datos del producto
-        // en ese momento, opcionales. El índice por cliente y fecha lo declara AlertaDocument.
+        // en ese momento, opcionales, y la categoría por la que se avisó de un producto nuevo (AB#530). Los índices por
+        // cliente y fecha y por producto y tipo los declara AlertaDocument.
         private static Coleccion alertas() {
                 return new Coleccion("alertas", esquema(List.of(CLIENTE_ID, PRODUCTO_ID, "tipo", FECHA, "leida"),
                                 textoNoVacio(CLIENTE_ID),
@@ -425,7 +426,8 @@ final class ColeccionesEsiBuy {
                                 string("nombreProducto"),
                                 string("imagenProducto"),
                                 importe("precioAnterior"),
-                                importe("precioNuevo")),
+                                importe("precioNuevo"),
+                                string(CATEGORIA_ID)),
                                 List.of());
         }
 

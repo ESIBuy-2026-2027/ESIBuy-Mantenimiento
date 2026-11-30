@@ -21,6 +21,7 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
+import es.uclm.esibuy.backend.preferencias.application.port.in.CategoriasFavoritasUseCase;
 import es.uclm.esibuy.backend.preferencias.application.port.in.GestionPreferenciasUseCase;
 import es.uclm.esibuy.backend.preferencias.application.port.out.CategoriasPort;
 import es.uclm.esibuy.backend.preferencias.application.port.out.ClienteEnSesionPort;
@@ -60,6 +61,11 @@ class SeguridadPreferenciasServiceTest {
                 ClienteEnSesionPort sesion, CategoriasPort categorias) {
             return new GestionPreferenciasService(repositorio, sesion, categorias);
         }
+
+        @Bean
+        CategoriasFavoritasUseCase categoriasFavoritas(PreferenciasRepositoryPort repositorio) {
+            return new CategoriasFavoritasService(repositorio);
+        }
     }
 
     @Autowired
@@ -70,6 +76,8 @@ class SeguridadPreferenciasServiceTest {
     private CategoriasPort categorias;
     @Autowired
     private GestionPreferenciasUseCase gestionPreferencias;
+    @Autowired
+    private CategoriasFavoritasUseCase categoriasFavoritas;
 
     @BeforeEach
     void limpiarDobles() {
@@ -193,5 +201,38 @@ class SeguridadPreferenciasServiceTest {
     void sinSesionNoSeEliminanLasPreferencias() {
         assertThrows(AuthenticationCredentialsNotFoundException.class, () -> gestionPreferencias.eliminar(CLIENTE));
         verifyNoInteractions(preferenciasRepository, clienteEnSesion, categorias);
+    }
+
+    // Clientes con una categoría favorita (AB#530): solo los consulta el vendedor al activar su producto, para las
+    // alertas de producto nuevo. PENDIENTE DE CONFIRMAR CON EL EQUIPO: caso HU530-CP10, propuesto.
+    @Test
+    @WithMockUser(username = "vendedor@esibuy.test", roles = "VENDEDOR")
+    @DisplayName("HU530-CP10: un vendedor consulta qué clientes tienen una categoría como favorita al activar su producto")
+    void unVendedorConsultaLosClientesDeUnaCategoria() {
+        assertDoesNotThrow(() -> categoriasFavoritas.clientesConCategoriaFavorita(CATEGORIA));
+    }
+
+    @Test
+    @WithMockUser(username = CLIENTE, roles = "CLIENTE")
+    @DisplayName("HU530-CP10: un cliente no consulta qué clientes tienen una categoría como favorita")
+    void unClienteNoConsultaLosClientesDeUnaCategoria() {
+        assertThrows(AccessDeniedException.class, () -> categoriasFavoritas.clientesConCategoriaFavorita(CATEGORIA));
+        verifyNoInteractions(preferenciasRepository);
+    }
+
+    @Test
+    @WithMockUser(username = "admin@esibuy.test", roles = "ADMINISTRADOR")
+    @DisplayName("HU530-CP10: un administrador no consulta qué clientes tienen una categoría como favorita")
+    void unAdministradorNoConsultaLosClientesDeUnaCategoria() {
+        assertThrows(AccessDeniedException.class, () -> categoriasFavoritas.clientesConCategoriaFavorita(CATEGORIA));
+        verifyNoInteractions(preferenciasRepository);
+    }
+
+    @Test
+    @DisplayName("HU530-CP10: sin sesión no se consulta qué clientes tienen una categoría como favorita")
+    void sinSesionNoSeConsultanLosClientesDeUnaCategoria() {
+        assertThrows(AuthenticationCredentialsNotFoundException.class,
+                () -> categoriasFavoritas.clientesConCategoriaFavorita(CATEGORIA));
+        verifyNoInteractions(preferenciasRepository);
     }
 }

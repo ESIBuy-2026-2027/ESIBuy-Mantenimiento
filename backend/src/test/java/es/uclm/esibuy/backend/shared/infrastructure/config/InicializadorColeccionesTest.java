@@ -336,6 +336,21 @@ class InicializadorColeccionesTest {
         assertEquals("{\"clienteId\": 1, \"fecha\": -1}", claveDelIndice(indices, "cliente_fecha"));
     }
 
+    // Producto nuevo (AB#530). PENDIENTE DE CONFIRMAR CON EL EQUIPO: caso HU530-CP17, propuesto.
+    @Test
+    @DisplayName("HU530-CP17: la colección alertas admite la categoría de un producto nuevo como texto y rechaza otro tipo de dato")
+    void alertasAdmiteLaCategoriaDeUnProductoNuevo() {
+        acepta(ALERTAS, alerta("c-1", "PRODUCTO_NUEVO").append("categoriaId", "cat-1"));
+        rechaza(VALIDACION, ALERTAS, alerta("c-1", "PRODUCTO_NUEVO").append("categoriaId", 7));
+    }
+
+    @Test
+    @DisplayName("HU530-CP17: alertas tiene el índice por producto y tipo, para no repetir la alerta de un producto nuevo")
+    void alertasTieneElIndicePorProductoYTipo() {
+        List<Document> indices = mongoTemplate.getCollection(ALERTAS).listIndexes().into(new ArrayList<>());
+        assertEquals("{\"productoId\": 1, \"tipo\": 1}", claveDelIndice(indices, "producto_tipo"));
+    }
+
     @Test
     @DisplayName("HU529-CP19: listas_deseos tiene el índice por producto, para buscar quién lo tiene en favoritos")
     void listasDeseosTieneElIndicePorProducto() {

@@ -177,5 +177,11 @@ class GestionPreferenciasServiceTest {
         public void eliminarPorCliente(String clienteId) {
             guardadas.removeIf(p -> p.getClienteId().equals(clienteId));
         }
+
+        @Override
+        public List<String> clientesConCategoria(String categoriaId) {
+            return guardadas.stream().filter(p -> p.getCategorias().contains(categoriaId))
+                    .map(Preferencias::getClienteId).toList();
+        }
     }
 }
