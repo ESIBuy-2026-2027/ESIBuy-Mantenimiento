@@ -15,3 +15,9 @@ export function getAlerts() {
 export function markAlertAsRead(id) {
   return request(`/api/customer/alerts/${encodeURIComponent(id)}/read`, { method: 'PATCH' })
 }
+
+// Elimina una alerta del cliente en sesión (AB#532): desaparece de su lista, leída o no. Responde { mensaje }. 404
+// (`code: ALERT_NOT_FOUND`) si no existe o es de otro cliente, 401 sin sesión y 403 (`code: ACCESS_DENIED`) con otro rol.
+export function deleteAlert(id) {
+  return request(`/api/customer/alerts/${encodeURIComponent(id)}`, { method: 'DELETE' })
+}

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '../mocks/server'
-import { getAlerts, markAlertAsRead } from './alerts'
+import { deleteAlert, getAlerts, markAlertAsRead } from './alerts'
 
 describe('getAlerts', () => {
   it('HU529-CP25: pide GET /api/customer/alerts y devuelve el mensaje y las alertas del cliente', async () => {
@@ -68,5 +68,34 @@ describe('markAlertAsRead', () => {
     )
 
     await expect(markAlertAsRead('a-9')).rejects.toMatchObject({ status: 404, code: 'ALERT_NOT_FOUND' })
+  })
+})
+
+// PENDIENTE DE CONFIRMAR CON EL EQUIPO: caso HU532-CP06, propuesto.
+describe('deleteAlert', () => {
+  it('HU532-CP06: pide DELETE /api/customer/alerts/{id} y devuelve el mensaje de éxito', async () => {
+    const peticion = {}
+    server.use(
+      http.delete('/api/customer/alerts/:id', ({ request, params }) => {
+        peticion.metodo = request.method
+        peticion.id = params.id
+        return HttpResponse.json({ mensaje: 'Alerta eliminada' })
+      }),
+    )
+
+    const respuesta = await deleteAlert('a-1')
+
+    expect(peticion).toEqual({ metodo: 'DELETE', id: 'a-1' })
+    expect(respuesta).toEqual({ mensaje: 'Alerta eliminada' })
+  })
+
+  it('HU532-CP06: un 404 llega como error con su estado y el código ALERT_NOT_FOUND', async () => {
+    server.use(
+      http.delete('/api/customer/alerts/:id', () =>
+        HttpResponse.json({ mensaje: 'La alerta no existe', code: 'ALERT_NOT_FOUND' }, { status: 404 }),
+      ),
+    )
+
+    await expect(deleteAlert('a-9')).rejects.toMatchObject({ status: 404, code: 'ALERT_NOT_FOUND' })
   })
 })
