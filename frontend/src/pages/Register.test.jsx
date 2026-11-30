@@ -82,8 +82,8 @@ describe('Register', () => {
     renderRegister()
 
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument()
-    expect(screen.getByText(/cliente/i)).toBeInTheDocument()
-    expect(screen.getByText(/vendedor/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^cliente/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^vendedor/i })).toBeInTheDocument()
   })
 
   it('register_alElegirCliente_muestraFormularioDeCliente', async () => {
@@ -691,7 +691,8 @@ describe('Register', () => {
     expect(screen.getByLabelText(/correo electrónico/i)).toBeRequired()
     expect(screen.getByLabelText(/^contraseña/i)).toBeRequired()
     expect(screen.getByLabelText(/^repetir contraseña/i)).toBeRequired()
-    expect(screen.getByLabelText(/tipo/i)).toBeRequired()
+    // El tipo de cliente no se puede dejar vacío: Estándar viene elegido por defecto
+    expect(screen.getByRole('button', { name: /^estándar/i })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByLabelText(/teléfono/i)).not.toBeRequired()
   })
 
