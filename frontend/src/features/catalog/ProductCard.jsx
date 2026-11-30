@@ -7,7 +7,7 @@ import { Bookmark20Filled, Bookmark20Regular, Heart20Filled, Heart20Regular } fr
 import LinkButton from '../../components/LinkButton'
 import { getProductDetailPath, getProductReviewPath } from '../../routes/paths'
 import { catalogProductPropType } from '../../utils/propTypes'
-import { formatRating } from '../../utils/format'
+import { formatRating, resolveImageUrl } from '../../utils/format'
 import CartControls from '../cart/CartControls'
 import PriceBlock from './PriceBlock'
 import RatingStars from './RatingStars'
@@ -254,7 +254,7 @@ export default function ProductCard({
             <img
               ref={imageRef}
               className={styles.image}
-              src={product.imagen}
+              src={resolveImageUrl(product.imagen)}
               alt={product.nombre}
               loading="lazy"
             />

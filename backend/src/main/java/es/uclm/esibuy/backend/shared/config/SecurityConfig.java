@@ -1,15 +1,22 @@
 package es.uclm.esibuy.backend.shared.config;
 
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import es.uclm.esibuy.backend.shared.error.ManejadorAccesoDenegado;
 
@@ -99,8 +106,11 @@ public class SecurityConfig {
         private static final String RUTAS_SEGURIDAD = "/api/seguridad/**";
 
         @Bean
-        SecurityFilterChain securityFilterChain(HttpSecurity http) {
+        SecurityFilterChain securityFilterChain(HttpSecurity http,
+                        @Value("${esibuy.cookies.secure:true}") boolean cookieSecure,
+                        @Value("${esibuy.cookies.same-site:Strict}") String cookieSameSite) {
                 http
+                                .cors(Customizer.withDefaults())
                                 .authorizeHttpRequests(auth -> auth
                                                 .requestMatchers(HttpMethod.POST, RUTA_REGISTRO, RUTA_REGISTRO_VENDEDOR,
                                                                 RUTA_LOGIN, RUTA_CODIGO_EMAIL,
@@ -138,14 +148,41 @@ public class SecurityConfig {
                                 // HttpOnly=false is required for that flow; Secure and SameSite=Strict
                                 // limit transport and cross-site exposure. JSESSIONID remains HttpOnly.
                                 .csrf(csrf -> csrf
-                                                .spa()
-                                                .csrfTokenRepository(repositorioTokenCsrf()));
+                                .spa()
+                                .ignoringRequestMatchers(request -> {
+                                        String origin = request.getHeader("Origin");
+                                        String clientHeader = request.getHeader("X-App-Client");
+                                        boolean isValidMobileOrigin = origin == null
+                                                || "http://localhost".equals(origin)
+                                                || "https://localhost".equals(origin)
+                                                || "capacitor://localhost".equals(origin);
+                                        return isValidMobileOrigin && "esibuy-mobile".equals(clientHeader);
+                                })
+                                .csrfTokenRepository(repositorioTokenCsrf(cookieSecure, cookieSameSite))
+                                );
                 return http.build();
         }
 
-        private static CookieCsrfTokenRepository repositorioTokenCsrf() {
+        @Bean
+        CorsConfigurationSource corsConfigurationSource() {
+                CorsConfiguration config = new CorsConfiguration();
+                config.setAllowedOriginPatterns(List.of(
+                                "capacitor://localhost",
+                                "http://localhost",
+                                "https://localhost",
+                                "http://localhost:*",
+                                "https://localhost:*"));
+                config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+                config.setAllowedHeaders(List.of("*"));
+                config.setAllowCredentials(true);
+                UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+                source.registerCorsConfiguration("/**", config);
+                return source;
+        }
+
+        private static CookieCsrfTokenRepository repositorioTokenCsrf(boolean secure, String sameSite) {
                 CookieCsrfTokenRepository repositorio = CookieCsrfTokenRepository.withHttpOnlyFalse();
-                repositorio.setCookieCustomizer(cookie -> cookie.secure(true).sameSite("Strict"));
+                repositorio.setCookieCustomizer(cookie -> cookie.secure(secure).sameSite(sameSite));
                 return repositorio;
         }
 

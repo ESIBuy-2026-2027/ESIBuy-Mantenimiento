@@ -1,3 +1,5 @@
+import { Capacitor } from '@capacitor/core';
+
 const BASE_URL = import.meta.env.VITE_API_URL ?? ''
 
 // `code` identifica el error y `detail` es el mensaje del servidor, si lo trae (por ejemplo, qué producto se ha quedado
@@ -60,6 +62,9 @@ function construirCabeceras(method, body) {
   const tokenCsrf = METODOS_SIN_CSRF.has(method) ? null : leerTokenCsrf()
   if (tokenCsrf) {
     headers[CABECERA_CSRF] = tokenCsrf
+  }
+  if (Capacitor.isNativePlatform()) {
+    headers['X-App-Client'] = 'esibuy-mobile';
   }
   return Object.keys(headers).length > 0 ? headers : undefined
 }

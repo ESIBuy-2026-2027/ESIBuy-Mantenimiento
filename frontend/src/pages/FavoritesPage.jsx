@@ -25,7 +25,7 @@ import { usePageStyles } from '../components/pageStyles'
 import FavoriteCategoriesList from '../features/catalog/FavoriteCategoriesList'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { PATHS, getProductDetailPath } from '../routes/paths'
-import { formatDate, formatPrice } from '../utils/format'
+import { formatDate, formatPrice, resolveImageUrl } from '../utils/format'
 
 const useStyles = makeStyles({
   panel: {
@@ -118,7 +118,7 @@ function FavoriteItem({ item, removing, onRemove }) {
     <Card className={mergeClasses(styles.item, !item.disponible && styles.unavailable)}>
       <div className={styles.media}>
         {item.imagen ? (
-          <img className={styles.image} src={item.imagen} alt={item.nombre} loading="lazy" />
+          <img className={styles.image} src={resolveImageUrl(item.imagen)} alt={item.nombre} loading="lazy" />
         ) : (
           <span className={styles.placeholder}>
             <img
