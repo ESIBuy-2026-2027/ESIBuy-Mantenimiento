@@ -5,12 +5,14 @@ import org.slf4j.LoggerFactory;
 
 import es.uclm.esibuy.backend.alertas.application.port.in.CambioProducto;
 import es.uclm.esibuy.backend.alertas.application.port.in.GeneracionAlertasUseCase;
+import es.uclm.esibuy.backend.alertas.application.port.in.ProductoNuevo;
 import es.uclm.esibuy.backend.productos.application.port.out.AlertasFavoritosPort;
 import es.uclm.esibuy.backend.productos.domain.model.Producto;
 
 /**
- * Adaptador de salida que avisa al módulo de alertas por su puerto de entrada (AB#529), sin pasarle el dominio de
- * productos: le envía el precio que paga un cliente estándar y uno premium, y si se puede comprar.
+ * Adaptador de salida que avisa al módulo de alertas por su puerto de entrada (AB#529 y AB#530), sin pasarle el
+ * dominio de productos: le envía el precio que paga un cliente estándar y uno premium, y si se puede comprar; o, si el
+ * producto se acaba de activar, su categoría y su vendedor.
  *
  * <p>El cambio del producto ya está guardado cuando se llama: si generar las alertas falla, se deja en el log y no se
  * propaga, para que el vendedor (o el cliente que cancela un pedido) no reciba un error por algo que sí ha hecho.
@@ -23,6 +25,16 @@ public class AlertasFavoritosAdapter implements AlertasFavoritosPort {
 
     public AlertasFavoritosAdapter(GeneracionAlertasUseCase generacionAlertas) {
         this.generacionAlertas = generacionAlertas;
+    }
+
+    @Override
+    public void notificarActivacion(Producto activado) {
+        try {
+            generacionAlertas.notificarProductoNuevo(new ProductoNuevo(activado.getId(), activado.getNombre(),
+                    activado.getImagen(), activado.getCategoriaId(), activado.getVendedorId()));
+        } catch (RuntimeException e) {
+            LOG.warn("No se han podido generar las alertas de producto nuevo del producto {}", activado.getId(), e);
+        }
     }
 
     @Override

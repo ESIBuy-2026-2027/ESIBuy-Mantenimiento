@@ -540,6 +540,108 @@ class GestionProductosServiceTest {
         verify(alertas, never()).notificarCambio(any(), any());
     }
 
+    // Alertas de producto nuevo (AB#530): se avisa cada vez que el producto se activa, al crearlo activo o después.
+    // PENDIENTE DE CONFIRMAR CON EL EQUIPO: casos HU530-CP13 a CP15, propuestos.
+    @Test
+    @DisplayName("HU530-CP13: crear un producto activo avisa a las alertas de producto nuevo con el producto guardado")
+    void crearUnProductoActivoAvisaDeProductoNuevo() {
+        Producto conId = producto("p-9", "v-1");
+        when(usuarioEnSesion.idPorCorreo(CORREO)).thenReturn("v-1");
+        when(productoRepository.guardar(any(Producto.class))).thenReturn(conId);
+
+        servicio.crear(alta(true));
+
+        verify(alertas).notificarActivacion(conId);
+    }
+
+    @Test
+    @DisplayName("HU530-CP13: crear un producto inactivo no avisa de producto nuevo")
+    void crearUnProductoInactivoNoAvisa() {
+        when(usuarioEnSesion.idPorCorreo(CORREO)).thenReturn("v-1");
+        when(productoRepository.guardar(any(Producto.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
+
+        servicio.crear(alta(false));
+
+        verify(alertas, never()).notificarActivacion(any());
+    }
+
+    @Test
+    @DisplayName("HU530-CP13: si el alta no se guarda (p. ej. un nombre repetido), no se avisa de producto nuevo")
+    void unAltaRechazadaNoAvisa() {
+        when(usuarioEnSesion.idPorCorreo(CORREO)).thenReturn("v-1");
+        when(productoRepository.existePorVendedorYNombre("v-1", "Teclado mecánico")).thenReturn(true);
+
+        assertThrows(ProductoDuplicadoException.class, () -> servicio.crear(alta(true)));
+
+        verify(alertas, never()).notificarActivacion(any());
+    }
+
+    @Test
+    @DisplayName("HU530-CP14: activar un producto que estaba inactivo avisa de producto nuevo, aunque no se acabe de crear")
+    void activarUnProductoInactivoAvisaDeProductoNuevo() {
+        Producto inactivo = producto("p-9", "v-1").conDisponibilidad(false);
+        when(usuarioEnSesion.idPorCorreo(CORREO)).thenReturn("v-1");
+        when(productoRepository.buscarPorId("p-9")).thenReturn(Optional.of(inactivo));
+        when(productoRepository.guardar(any(Producto.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
+
+        Producto guardado = servicio.cambiarDisponibilidadMiProducto(CORREO, "p-9", true);
+
+        verify(alertas).notificarActivacion(guardado);
+    }
+
+    @Test
+    @DisplayName("HU530-CP14: desactivar un producto o activar uno que ya estaba activo no avisa de producto nuevo")
+    void desactivarOActivarUnoYaActivoNoAvisa() {
+        when(usuarioEnSesion.idPorCorreo(CORREO)).thenReturn("v-1");
+        when(productoRepository.buscarPorId("p-9")).thenReturn(Optional.of(producto("p-9", "v-1")));
+        when(productoRepository.guardar(any(Producto.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
+
+        servicio.cambiarDisponibilidadMiProducto(CORREO, "p-9", true);
+        servicio.cambiarDisponibilidadMiProducto(CORREO, "p-9", false);
+
+        verify(alertas, never()).notificarActivacion(any());
+    }
+
+    @Test
+    @DisplayName("HU530-CP15: editar un producto activo (cambiarle el precio o la categoría) no avisa de producto nuevo")
+    void editarUnProductoActivoNoAvisaDeProductoNuevo() {
+        when(usuarioEnSesion.idPorCorreo(CORREO)).thenReturn("v-1");
+        when(productoRepository.buscarPorId("p-9")).thenReturn(Optional.of(producto("p-9", "v-1")));
+        when(productoRepository.guardar(any(Producto.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
+
+        Producto guardado = servicio.modificarMiProducto(edicion(true));
+
+        assertEquals("cat-2", guardado.getCategoriaId());
+        assertEquals(new BigDecimal("59.90"), guardado.getPrecio());
+        verify(alertas, never()).notificarActivacion(any());
+    }
+
+    @Test
+    @DisplayName("HU530-CP15: editar un producto inactivo sin activarlo no avisa de producto nuevo")
+    void editarUnProductoInactivoSinActivarloNoAvisa() {
+        when(usuarioEnSesion.idPorCorreo(CORREO)).thenReturn("v-1");
+        when(productoRepository.buscarPorId("p-9"))
+                .thenReturn(Optional.of(producto("p-9", "v-1").conDisponibilidad(false)));
+        when(productoRepository.guardar(any(Producto.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
+
+        servicio.modificarMiProducto(edicion(false));
+
+        verify(alertas, never()).notificarActivacion(any());
+    }
+
+    @Test
+    @DisplayName("HU530-CP15: editar un producto inactivo marcándolo como disponible lo activa y avisa de producto nuevo")
+    void editarUnProductoInactivoActivandoloAvisa() {
+        when(usuarioEnSesion.idPorCorreo(CORREO)).thenReturn("v-1");
+        when(productoRepository.buscarPorId("p-9"))
+                .thenReturn(Optional.of(producto("p-9", "v-1").conDisponibilidad(false)));
+        when(productoRepository.guardar(any(Producto.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
+
+        Producto guardado = servicio.modificarMiProducto(edicion(true));
+
+        verify(alertas).notificarActivacion(guardado);
+    }
+
     private Producto productoGuardado() {
         ArgumentCaptor<Producto> captor = ArgumentCaptor.forClass(Producto.class);
         verify(productoRepository).guardar(captor.capture());
@@ -569,6 +671,17 @@ class GestionProductosServiceTest {
         return new CrearProductoCommand(CORREO, "Teclado mecánico", "Con cable", precio, stock, categoriaId,
                 "https://esibuy.test/teclado.png", true, new Descuento(true, new BigDecimal("10")),
                 Descuento.sinDescuento());
+    }
+
+    private static CrearProductoCommand alta(boolean disponible) {
+        return new CrearProductoCommand(CORREO, "Teclado mecánico", "Con cable", new BigDecimal("89.50"), 12, "cat-1",
+                "", disponible, Descuento.sinDescuento(), Descuento.sinDescuento());
+    }
+
+    // Edición de p-9 con otro precio y otra categoría (cat-1 a cat-2), con el mismo nombre y sin imagen
+    private static ModificarProductoCommand edicion(boolean disponible) {
+        return new ModificarProductoCommand(CORREO, "p-9", "Teclado mecánico", "Con cable", new BigDecimal("59.90"), 12,
+                "cat-2", "", disponible, Descuento.sinDescuento(), Descuento.sinDescuento());
     }
 
     private static ModificarProductoCommand modificacion(String productoId, String nombre, BigDecimal precio) {
