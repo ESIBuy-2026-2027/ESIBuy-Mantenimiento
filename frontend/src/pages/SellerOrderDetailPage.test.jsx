@@ -22,7 +22,7 @@ describe('SellerOrderDetailPage', () => {
     await abrirSesionPorApi('vendedor@esibuy.test')
     renderApp('/seller/orders/o-201')
 
-    await user.click(await screen.findByRole('button', { name: 'Marcar como preparando' }))
+    await user.click(await screen.findByRole('button', { name: 'Preparar pedido' }))
 
     expect(await screen.findByText('Estado del pedido actualizado.')).toBeInTheDocument()
     expect(screen.getAllByText('Preparando').length).toBeGreaterThan(0)
