@@ -22,7 +22,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import jakarta.annotation.PostConstruct;
 import jakarta.servlet.ReadListener;
 import jakarta.servlet.ServletInputStream;
 import jakarta.servlet.ServletException;
@@ -32,7 +31,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.io.ByteArrayOutputStream;
-import java.util.concurrent.TimeUnit;
 
 /**
  * Límites distribuidos de autenticación respaldados por MongoDB.
@@ -54,10 +52,6 @@ public class RateLimitFilter extends OncePerRequestFilter {
     public RateLimitFilter(MongoTemplate mongo, ObjectMapper json) {
         this.mongo = mongo;
         this.json = json;
-    }
-
-    @PostConstruct
-    void crearIndiceExpiracion() {
         mongo.indexOps(COLECCION).ensureIndex(
                 new Index().on("expiresAt", Sort.Direction.ASC).expire(Duration.ZERO));
     }
