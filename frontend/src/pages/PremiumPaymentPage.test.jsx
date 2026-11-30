@@ -42,7 +42,7 @@ describe('PremiumPaymentPage (HU45): paso a Premium del cliente Estándar', () =
       await esperarRuta('/premium')
       const confirmacion = await screen.findByText('¡Bienvenido a ESIBuy Premium! Ya disfrutas de sus ventajas.')
       expect(confirmacion.closest('[aria-live]')).toHaveAttribute('aria-live', 'polite')
-      expect(screen.getByRole('heading', { level: 2, name: /ya eres esibuy premium/i })).toBeInTheDocument()
+      expect(screen.getByText('MIEMBRO ESIBUY PREMIUM')).toBeInTheDocument()
       expect(screen.queryByRole('link', { name: /hazte premium/i })).not.toBeInTheDocument()
       expect(peticiones).toEqual(['POST'])
     } finally {
@@ -53,9 +53,11 @@ describe('PremiumPaymentPage (HU45): paso a Premium del cliente Estándar', () =
   it('HU45-CP32: tras hacerse Premium, su perfil lo muestra sin recargar', async () => {
     const user = await abrirPasarelaDesdePremium()
     await user.click(screen.getByRole('button', { name: /simular pago/i }))
-    await screen.findByRole('heading', { level: 2, name: /ya eres esibuy premium/i })
+    await screen.findByText('MIEMBRO ESIBUY PREMIUM')
 
-    await user.click(screen.getByRole('link', { name: /mi perfil/i }))
+    // El perfil del cliente se abre desde el desplegable «Mi perfil» de la cabecera
+    await user.click(screen.getByRole('button', { name: 'Mi perfil' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Mi perfil' }))
 
     expect(await screen.findByLabelText('Tipo de cliente')).toHaveValue('Premium')
   })
@@ -80,7 +82,7 @@ describe('PremiumPaymentPage (HU45): paso a Premium del cliente Estándar', () =
     renderApp('/premium/pago')
 
     await esperarRuta('/premium')
-    expect(await screen.findByRole('heading', { level: 2, name: /ya eres esibuy premium/i })).toBeInTheDocument()
+    expect(await screen.findByText('MIEMBRO ESIBUY PREMIUM')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /simular pago/i })).not.toBeInTheDocument()
   })
 
@@ -110,7 +112,8 @@ describe('PremiumPaymentPage (HU45): paso a Premium del cliente Estándar', () =
 
     await esperarRuta('/premium')
     expect(await screen.findByText('Ya eras cliente ESIBuy Premium: no hacía falta pagar.')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 2, name: /ya eres esibuy premium/i })).toBeInTheDocument()
+    // El distintivo sale cuando la vista vuelve a cargar el perfil, ya como Premium
+    expect(await screen.findByText('MIEMBRO ESIBUY PREMIUM')).toBeInTheDocument()
     expect(screen.queryByText('Texto del backend')).not.toBeInTheDocument()
   })
 

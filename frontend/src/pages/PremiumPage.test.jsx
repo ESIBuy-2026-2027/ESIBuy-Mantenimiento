@@ -53,7 +53,7 @@ describe('PremiumPage (HU45): ventajas de ESIBuy Premium', () => {
   it('HU45-CP31: el cliente Premium ve que ya es ESIBuy Premium y no se le ofrece la pasarela', async () => {
     await abrirPremium('cliente@esibuy.test')
 
-    expect(await screen.findByRole('heading', { level: 2, name: /ya eres esibuy premium/i })).toBeInTheDocument()
+    expect(await screen.findByText('MIEMBRO ESIBUY PREMIUM')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /hazte premium/i })).not.toBeInTheDocument()
   })
 
@@ -62,7 +62,7 @@ describe('PremiumPage (HU45): ventajas de ESIBuy Premium', () => {
 
     const enlace = await screen.findByRole('link', { name: /hazte premium/i })
     expect(enlace).toHaveAttribute('href', '/premium/pago')
-    expect(screen.queryByRole('heading', { name: /ya eres esibuy premium/i })).not.toBeInTheDocument()
+    expect(screen.queryByText('MIEMBRO ESIBUY PREMIUM')).not.toBeInTheDocument()
   })
 
   it('CLI-02: el cliente Estándar no ve opciones para cancelar Premium', async () => {
@@ -80,7 +80,7 @@ describe('PremiumPage (HU45): ventajas de ESIBuy Premium', () => {
 
     await usuario.click(screen.getByRole('button', { name: /no, mantener premium/i }))
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: /ya eres esibuy premium/i })).toBeInTheDocument()
+    expect(screen.getByText('MIEMBRO ESIBUY PREMIUM')).toBeInTheDocument()
   })
 
   it('CLI-02: continuar muestra una segunda confirmación con las ventajas que perderá', async () => {
@@ -137,6 +137,6 @@ describe('PremiumPage (HU45): ventajas de ESIBuy Premium', () => {
     await usuario.click(await screen.findByRole('button', { name: /mantener premium/i }))
 
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: /ya eres esibuy premium/i })).toBeInTheDocument()
+    expect(screen.getByText('MIEMBRO ESIBUY PREMIUM')).toBeInTheDocument()
   })
 })
