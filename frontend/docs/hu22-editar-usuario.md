@@ -118,7 +118,7 @@ Todas las rutas son relativas a `frontend/src/`.
 | Campo | Regla |
 |---|---|
 | Nombre y apellidos | Obligatorios, máximo 30 caracteres |
-| DNI (cliente y vendedor) | Obligatorio, 8 números y una letra. Único entre las cuentas del mismo rol: un cliente y un vendedor pueden tener el mismo DNI |
+| DNI (cliente y vendedor) | Obligatorio, sin restricción de formato. Único entre las cuentas del mismo rol: un cliente y un vendedor pueden tener el mismo DNI |
 | Teléfono (cliente y vendedor) | Opcional; si se rellena, 9 números |
 | Fecha de nacimiento (cliente) | Obligatoria y de una persona **mayor de edad** (un día antes de cumplir los 18 ya no vale) |
 | Tipo de cliente | Estándar o Premium |
