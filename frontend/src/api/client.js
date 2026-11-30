@@ -5,12 +5,13 @@ const BASE_URL = import.meta.env.VITE_API_URL ?? ''
 // `code` identifica el error y `detail` es el mensaje del servidor, si lo trae (por ejemplo, qué producto se ha quedado
 // sin stock).
 export class ApiError extends Error {
-  constructor(status, message, code = null, detail = null) {
+  constructor(status, message, code = null, detail = null, retryAfter = null) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.code = code
     this.detail = detail
+    this.retryAfter = retryAfter
   }
 }
 
@@ -106,7 +107,9 @@ export async function request(path, { method = 'GET', body } = {}) {
   if (!response.ok) {
     if (response.status === 401) avisoDe401?.()
     const { code, detail } = await readErrorBody(response)
-    throw new ApiError(response.status, `Error ${response.status} en ${method} ${path}`, code, detail)
+    const retryAfterHeader = response.headers.get('Retry-After')
+    const retryAfter = retryAfterHeader && /^\d+$/.test(retryAfterHeader) ? Number(retryAfterHeader) : null
+    throw new ApiError(response.status, `Error ${response.status} en ${method} ${path}`, code, detail, retryAfter)
   }
 
   // Una respuesta sin cuerpo (204, o un 201 como el del registro) no es un error: devuelve null
