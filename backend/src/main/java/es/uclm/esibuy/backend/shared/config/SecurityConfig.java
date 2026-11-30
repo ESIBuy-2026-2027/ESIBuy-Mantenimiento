@@ -3,6 +3,7 @@ package es.uclm.esibuy.backend.shared.config;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -112,13 +113,17 @@ public class SecurityConfig {
 
         @Bean
         SecurityFilterChain securityFilterChain(HttpSecurity http,
-                        MongoTemplate mongoTemplate,
-                        ObjectMapper objectMapper,
+                        ObjectProvider<MongoTemplate> mongoTemplateProvider,
+                        ObjectProvider<ObjectMapper> objectMapperProvider,
                         @Value("${esibuy.cookies.secure:true}") boolean cookieSecure,
                         @Value("${esibuy.cookies.same-site:Strict}") String cookieSameSite) {
+                http.addFilterBefore(new DuracionAbsolutaSesionFilter(), AuthorizationFilter.class);
+                MongoTemplate mongoTemplate = mongoTemplateProvider.getIfAvailable();
+                ObjectMapper objectMapper = objectMapperProvider.getIfAvailable();
+                if (mongoTemplate != null && objectMapper != null) {
+                        http.addFilterBefore(new RateLimitFilter(mongoTemplate, objectMapper), AuthorizationFilter.class);
+                }
                 http
-                                .addFilterBefore(new DuracionAbsolutaSesionFilter(), AuthorizationFilter.class)
-                                .addFilterBefore(new RateLimitFilter(mongoTemplate, objectMapper), AuthorizationFilter.class)
                                 .cors(Customizer.withDefaults())
                                 .authorizeHttpRequests(auth -> auth
                                                 .requestMatchers(HttpMethod.POST, RUTA_REGISTRO, RUTA_REGISTRO_VENDEDOR,
