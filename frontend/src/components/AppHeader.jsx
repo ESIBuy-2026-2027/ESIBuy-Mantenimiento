@@ -556,14 +556,14 @@ function AlertsBell() {
         </Button>
 
         {abierto && (
-          <dialog
+          <section
             id={idPanel}
-            open
+            role="dialog"
             aria-label="Alertas"
             className={styles.alertsSurface}
           >
             <AlertsPanel onCerrar={cerrar} />
-          </dialog>
+          </section>
         )}
       </span>
 
