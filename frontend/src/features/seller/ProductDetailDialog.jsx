@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types'
-import { useCallback } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Button,
   Dialog,
@@ -106,6 +106,46 @@ function bottomProductFields(product) {
 
 // Ficha de un producto propio del vendedor (HU33), en solo lectura. El producto se pide al backend, que solo
 // devuelve los del vendedor en sesión; la categoría llega como identificador y se muestra con su nombre.
+function ProductPreview({ product, styles }) {
+  const [imageFailed, setImageFailed] = useState(false)
+  const imageRef = useRef(null)
+
+  useEffect(() => {
+    const image = imageRef.current
+    if (!image) return undefined
+
+    const handleError = () => setImageFailed(true)
+    image.addEventListener('error', handleError)
+
+    if (image.complete && image.naturalWidth === 0) {
+      handleError()
+    }
+
+    return () => image.removeEventListener('error', handleError)
+  }, [product.imagen])
+
+  const src = product.imagen && !imageFailed
+    ? product.imagen
+    : fallbackImage(product.nombre)
+
+  return (
+    <img
+      ref={imageRef}
+      className={styles.previewImage}
+      src={src}
+      alt={`Imagen de ${product.nombre}`}
+    />
+  )
+}
+
+ProductPreview.propTypes = {
+  product: PropTypes.shape({
+    imagen: PropTypes.string,
+    nombre: PropTypes.string.isRequired,
+  }).isRequired,
+  styles: PropTypes.objectOf(PropTypes.string).isRequired,
+}
+
 export default function ProductDetailDialog({ productId, onClose }) {
   const styles = useStyles()
   const fetcher = useCallback(() => getSellerProduct(productId), [productId])
@@ -147,15 +187,7 @@ export default function ProductDetailDialog({ productId, onClose }) {
               <>
                 <div className={styles.topLayout}>
                   <div className={styles.previewFrame}>
-                    <img
-                      className={styles.previewImage}
-                      src={product.imagen || fallbackImage(product.nombre)}
-                      alt={`Imagen de ${product.nombre}`}
-                      onError={(event) => {
-                        event.currentTarget.onerror = null
-                        event.currentTarget.src = fallbackImage(product.nombre)
-                      }}
-                    />
+                    <ProductPreview product={product} styles={styles} />
                   </div>
                   <div className={styles.sideFields}>
                     <ReadOnlyFields fields={sideProductFields(product, categoryName)} />

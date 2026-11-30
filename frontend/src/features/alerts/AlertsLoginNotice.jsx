@@ -209,8 +209,11 @@ export default function AlertsLoginNotice() {
   const mas = sinLeer - 1
 
   // Texto independiente para evitar la expresión ternaria anidada en el JSX
-  const resumenAlertas =
-    mas > 0 ? `+${mas} ${mas === 1 ? 'alerta más' : 'alertas más'} sin leer` : textoSinLeer(sinLeer)
+  let resumenAlertas = textoSinLeer(sinLeer)
+  if (mas > 0) {
+    const etiquetaAlerta = mas === 1 ? 'alerta más' : 'alertas más'
+    resumenAlertas = `+${mas} ${etiquetaAlerta} sin leer`
+  }
 
   return (
     <div

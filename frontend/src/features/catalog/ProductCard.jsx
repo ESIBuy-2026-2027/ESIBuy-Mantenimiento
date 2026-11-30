@@ -260,11 +260,13 @@ function ProductMedia({ product, offerStyle, rankBadge }) {
         >
           #{rankBadge}
         </span>
-      ) : product.descuento ? (
-        <span className={styles.discountBadge}>
-          {`OFERTA · -${product.descuento.porcentaje}%`}
-        </span>
-      ) : null}
+      ) : (
+        product.descuento && (
+          <span className={styles.discountBadge}>
+            {`OFERTA · -${product.descuento.porcentaje}%`}
+          </span>
+        )
+      )}
     </span>
   )
 }

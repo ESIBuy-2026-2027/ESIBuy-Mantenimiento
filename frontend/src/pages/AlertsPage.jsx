@@ -968,14 +968,6 @@ export default function AlertsPage() {
   const [marcandoTodas, setMarcandoTodas] = useState(false)
   // Aviso flotante de marcar como leída(s) o de error (AB#530); `id` lo vuelve a montar con su plazo entero
   const [aviso, setAviso] = useState(null)
-  const siguienteAviso = useRef(0)
-  const mostrarAviso = (nuevo) => {
-    siguienteAviso.current += 1
-    setAviso({
-      ...nuevo,
-      id: siguienteAviso.current,
-    })
-  }
   // Las que se eliminan en esta visita (aún deshacibles o ya eliminadas); `pendiente` es la que se puede deshacer y
   // `eliminando`, la que enseña el aviso flotante
   const [eliminadas, setEliminadas] = useState(() => new Set())
