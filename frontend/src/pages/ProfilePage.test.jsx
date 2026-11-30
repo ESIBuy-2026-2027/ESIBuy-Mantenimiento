@@ -81,10 +81,13 @@ describe('ProfilePage (HU4): datos del perfil', () => {
   })
 
   it('HU4-CP09: si el perfil no carga, avisa sin detalles internos y permite reintentar', async () => {
+    // El perfil falla hasta que se reintenta. No vale con fallar una sola vez: la cabecera también pide el perfil
+    // (para la corona Premium) y podría llevarse ella el error.
+    let perfilCaido = true
     server.use(
-      http.get('/api/perfil', () => HttpResponse.json({ message: 'MongoTimeoutException' }, { status: 500 }), {
-        once: true,
-      }),
+      http.get('/api/perfil', () =>
+        perfilCaido ? HttpResponse.json({ message: 'MongoTimeoutException' }, { status: 500 }) : undefined,
+      ),
     )
     const user = userEvent.setup()
     await abrirSesionPorApi('cliente@esibuy.test')
@@ -93,6 +96,7 @@ describe('ProfilePage (HU4): datos del perfil', () => {
     const aviso = await screen.findByText(/no se ha podido cargar tu perfil/i)
     expect(screen.queryByText(/mongotimeout/i)).not.toBeInTheDocument()
     expect(aviso).toBeInTheDocument()
+    perfilCaido = false
     await user.click(screen.getByRole('button', { name: /reintentar/i }))
 
     expect(await screen.findByLabelText('Nombre')).toHaveValue('Carlos')
@@ -111,13 +115,14 @@ describe('ProfilePage (AB#528): sin categorías favoritas', () => {
 
 // Nora (nuevo@esibuy.test) es cliente Estándar en el mock y Carlos (cliente@esibuy.test), Premium
 describe('ProfilePage (HU45): ESIBuy Premium', () => {
-  it('HU45-CP28: el cliente Estándar tiene en su perfil el botón Hazte Premium, que lleva a la vista Premium', async () => {
+  // Premium va integrado en el perfil (9e81bb01): su botón lleva directamente a la pasarela de pago
+  it('HU45-CP28: el cliente Estándar tiene en su perfil el botón Hazte Premium, que lleva a la pasarela de pago', async () => {
     const user = userEvent.setup()
     await abrirPerfil('nuevo@esibuy.test')
 
     const main = screen.getByRole('main')
-    const enlace = screen.getByRole('link', { name: /hazte premium/i })
-    expect(enlace).toHaveAttribute('href', '/premium')
+    const enlace = await screen.findByRole('link', { name: /hazte premium/i })
+    expect(enlace).toHaveAttribute('href', '/premium/pago')
     expect(screen.getByRole('heading', { level: 2, name: 'Da el salto a ESIBuy Premium' })).toBeInTheDocument()
     expect(screen.getByText('Al hacerte Premium, obtendrás las siguientes ventajas:')).toBeInTheDocument()
     expect(main.querySelector('h2')).toHaveTextContent('Da el salto a ESIBuy Premium')
@@ -128,14 +133,14 @@ describe('ProfilePage (HU45): ESIBuy Premium', () => {
     expect(screen.getByRole('button', { name: /añadir método de pago/i })).toBeInTheDocument()
     await user.click(enlace)
 
-    await waitFor(() => expect(screen.getByTestId('ruta-actual')).toHaveTextContent(/^\/premium$/))
+    await waitFor(() => expect(screen.getByTestId('ruta-actual')).toHaveTextContent(/^\/premium\/pago$/))
   })
 
   it('HU45-CP28: el cliente Premium ve el distintivo Premium en vez del botón', async () => {
     await abrirPerfil('cliente@esibuy.test')
 
-    expect(screen.getByText('MIEMBRO ESIBUY PREMIUM')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Ya eres ESIBuy Premium' })).toBeInTheDocument()
+    expect(await screen.findByText('MIEMBRO ESIBUY PREMIUM')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'ESIBuy Premium' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /cancelar mi suscripción/i })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Ventajas de ESIBuy Premium' })).not.toBeInTheDocument()
     expect(screen.getByRole('list', { name: 'Ventajas de ESIBuy Premium' })).toBeInTheDocument()
@@ -285,7 +290,8 @@ describe('ProfilePage (HU25): confirmar la eliminación de la cuenta del cliente
       ),
     )
     expect(screen.getByTestId('ruta-actual')).toHaveTextContent(/^\/profile$/)
-    expect(screen.getByRole('button', { name: /cerrar sesión/i, hidden: true })).toBeInTheDocument()
+    // La cabecera sigue con los accesos del cliente (su desplegable, con «Cerrar sesión» dentro)
+    expect(screen.getByRole('button', { name: 'Mi perfil', hidden: true })).toBeInTheDocument()
     expect(screen.queryByText('Tu cuenta se ha eliminado.')).not.toBeInTheDocument()
   })
 
@@ -496,7 +502,11 @@ describe('ProfilePage (HU45): cambios sin guardar', () => {
     await user.type(nombre(), texto)
   }
 
-  const irA = (user, enlace) => user.click(screen.getByRole('link', { name: enlace }))
+  // Los accesos del cliente están en el desplegable «Mi perfil» de la cabecera
+  const irA = async (user, destino) => {
+    await user.click(screen.getByRole('button', { name: 'Mi perfil' }))
+    await user.click(await screen.findByRole('menuitem', { name: destino }))
+  }
 
   // El evento que lanza el navegador al cerrar o recargar la pestaña; si se cancela, el navegador pregunta antes
   const cerrarLaPestana = () => {
