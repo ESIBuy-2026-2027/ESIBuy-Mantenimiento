@@ -10,6 +10,7 @@ import {
   Spinner,
   Text,
   Title2,
+  useFieldControlProps_unstable,
 } from '@fluentui/react-components'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { requestPasswordRecovery, resetPassword } from '../api/auth'
@@ -82,6 +83,9 @@ const useCodeInputStyles = makeStyles({
 function VerificationCodeInput({ value, onChange }) {
   const styles = useCodeInputStyles()
   const [focused, setFocused] = useState(false)
+  // El input está dentro de un div, así que el Field no le llega solo: con esto recibe su id (la etiqueta del Field
+  // le da el nombre accesible), el aria-describedby del mensaje de error y el aria-invalid.
+  const fieldProps = useFieldControlProps_unstable({}, { supportsLabelFor: true })
 
   return (
     <div className={`${styles.container} ${focused ? styles.focused : ''}`}>
@@ -95,10 +99,11 @@ function VerificationCodeInput({ value, onChange }) {
         </span>
       ))}
       <input
+        {...fieldProps}
         className={styles.input}
         type="text"
         value={value}
-        onChange={(event) => onChange(event.target.value.replace(/\\D/g, '').slice(0, CODE_LENGTH))}
+        onChange={(event) => onChange(event.target.value.replace(/\D/g, '').slice(0, CODE_LENGTH))}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         inputMode="numeric"
@@ -106,7 +111,6 @@ function VerificationCodeInput({ value, onChange }) {
         pattern="[0-9]*"
         maxLength={CODE_LENGTH}
         autoFocus
-        aria-label="Código de verificación de seis dígitos"
       />
     </div>
   )
