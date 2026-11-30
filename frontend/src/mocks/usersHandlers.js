@@ -164,8 +164,8 @@ const hayTexto = (valor) => typeof valor === 'string' && valor.trim() !== ''
 // El backend real también valida: lo mínimo que el formulario ya comprueba, según el rol de la cuenta.
 function datosValidos(rol, datos) {
   if (!hayTexto(datos.nombre) || !hayTexto(datos.apellidos)) return false
-  // El DNI es obligatorio, pero no se restringe a un formato concreto. El teléfono sigue siendo opcional.
-  const dniYTelefonoValidos = hayTexto(datos.dni) && (!datos.telefono || /^\d{9}$/.test(datos.telefono))
+  // El DNI y el teléfono (opcional) siguen las mismas reglas en el cliente y en el vendedor.
+  const dniYTelefonoValidos = /^\d{8}[A-Za-z]$/.test(datos.dni ?? '') && (!datos.telefono || /^\d{9}$/.test(datos.telefono))
   if (rol === 'CLIENTE') return dniYTelefonoValidos && esMayorDeEdadMock(datos.fechaNacimiento)
   if (rol === 'VENDEDOR') {
     return dniYTelefonoValidos && hayTexto(datos.nombreComercial) && CATEGORIAS.has(datos.categoriaPrincipalId)
