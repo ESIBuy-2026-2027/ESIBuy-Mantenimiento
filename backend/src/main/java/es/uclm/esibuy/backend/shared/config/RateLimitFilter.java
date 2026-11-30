@@ -19,8 +19,8 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 import jakarta.servlet.ReadListener;
 import jakarta.servlet.ServletInputStream;
@@ -47,9 +47,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private static final Duration OTP_DIA = Duration.ofDays(1);
 
     private final MongoTemplate mongo;
-    private final ObjectMapper json;
+    private final JsonMapper json;
 
-    public RateLimitFilter(MongoTemplate mongo, ObjectMapper json) {
+    public RateLimitFilter(MongoTemplate mongo, JsonMapper json) {
         this.mongo = mongo;
         this.json = json;
         mongo.indexOps(COLECCION).ensureIndex(
