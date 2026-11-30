@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button, Text, makeStyles, mergeClasses, tokens } from '@fluentui/react-components'
 import {
   AlertOn24Regular,
@@ -45,6 +45,7 @@ const useStyles = makeStyles({
     fontSize: tokens.fontSizeBase500,
     fontWeight: tokens.fontWeightBold,
     lineHeight: tokens.lineHeightBase500,
+    ':focus': { outlineStyle: 'none' },
   },
   status: { color: tokens.colorNeutralForeground3 },
   statusAlDia: { color: VERDE, fontWeight: tokens.fontWeightSemibold },
@@ -251,6 +252,13 @@ export default function AlertsPanel({ onCerrar }) {
   const { alertas, sinLeer, marcarLeida, marcarTodasLeidas, recargar } = useAlerts()
   const [ocupado, setOcupado] = useState(null)
   const [error, setError] = useState(null)
+  const titulo = useRef(null)
+
+  // Al abrirse, el foco entra en el desplegable (en su título), para que el lector de pantalla lo anuncie y se pueda
+  // recorrer con el teclado. Así no depende de cuándo lo mueva Fluent
+  useEffect(() => {
+    titulo.current?.focus()
+  }, [])
   const ultimas = alertas.slice(0, MAXIMO)
 
   const marcar = async (alerta) => {
@@ -298,7 +306,9 @@ export default function AlertsPanel({ onCerrar }) {
     <div className={styles.panel}>
       <div className={styles.header}>
         <div className={styles.heading}>
-          <h2 className={styles.title}>Alertas</h2>
+          <h2 ref={titulo} tabIndex={-1} className={styles.title}>
+            Alertas
+          </h2>
           {sinLeer > 0 ? (
             <Text size={200} className={styles.status}>
               {textoSinLeer(sinLeer)}
