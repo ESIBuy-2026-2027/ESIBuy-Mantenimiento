@@ -3,9 +3,8 @@ package es.uclm.esibuy.backend.alertas.application.port.in;
 import es.uclm.esibuy.backend.alertas.domain.model.Alerta;
 
 /**
- * Gestión de sus alertas por parte del cliente: marcarlas como leídas (AB#531). Las demás operaciones del cliente
- * sobre sus alertas (p. ej. eliminarlas, AB#532) se añaden aquí. Recibe el correo del cliente en sesión: solo toca
- * las suyas.
+ * Gestión de sus alertas por parte del cliente: marcarlas como leídas (AB#531) y eliminarlas (AB#532). Recibe el
+ * correo del cliente en sesión: solo toca las suyas.
  */
 public interface GestionAlertasUseCase {
 
@@ -14,4 +13,10 @@ public interface GestionAlertasUseCase {
      * igual. Si no existe o es de otro cliente, lanza AlertaNoEncontradaException.
      */
     Alerta marcarComoLeida(String emailCliente, String alertaId);
+
+    /**
+     * Elimina una alerta del cliente: desaparece de su lista, leída o no. Si no existe o es de otro cliente, lanza
+     * AlertaNoEncontradaException.
+     */
+    void eliminar(String emailCliente, String alertaId);
 }

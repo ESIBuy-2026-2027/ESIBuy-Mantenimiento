@@ -92,4 +92,22 @@ export const alertsHandlers = [
     )
     return HttpResponse.json({ mensaje: 'Alerta marcada como leída', alerta: leida })
   }),
+
+  // Eliminar (AB#532): como al marcarla, una alerta de otro cliente se responde igual que una que no existe
+  http.delete('/api/customer/alerts/:id', ({ params }) => {
+    const usuario = getUsuarioEnSesion()
+    if (!usuario) return new HttpResponse(null, { status: 401 })
+    if (usuario.rol !== 'CLIENTE') return HttpResponse.json({ code: 'ACCESS_DENIED' }, { status: 403 })
+
+    const suyas = alertas.get(usuario.id) ?? []
+    if (!suyas.some((candidata) => candidata.id === params.id)) {
+      return HttpResponse.json({ mensaje: 'La alerta no existe', code: 'ALERT_NOT_FOUND' }, { status: 404 })
+    }
+
+    alertas.set(
+      usuario.id,
+      suyas.filter((candidata) => candidata.id !== params.id),
+    )
+    return HttpResponse.json({ mensaje: 'Alerta eliminada' })
+  }),
 ]

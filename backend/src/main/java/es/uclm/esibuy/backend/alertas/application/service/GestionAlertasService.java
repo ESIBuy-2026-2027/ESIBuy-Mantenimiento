@@ -9,7 +9,7 @@ import es.uclm.esibuy.backend.alertas.domain.exception.AlertaNoEncontradaExcepti
 import es.uclm.esibuy.backend.alertas.domain.model.Alerta;
 import es.uclm.esibuy.backend.shared.seguridad.Permisos;
 
-/** Gestión de sus alertas por parte del cliente en sesión (AB#531). */
+/** Gestión de sus alertas por parte del cliente en sesión: marcarlas como leídas (AB#531) y eliminarlas (AB#532). */
 public class GestionAlertasService implements GestionAlertasUseCase {
 
     private final AlertaRepositoryPort alertaRepository;
@@ -30,5 +30,14 @@ public class GestionAlertasService implements GestionAlertasUseCase {
             return alerta;
         }
         return alertaRepository.guardar(alerta.marcarComoLeida());
+    }
+
+    // Igual que al marcarla: se borra por id y cliente a la vez, así que una alerta ajena no se encuentra
+    @PreAuthorize(Permisos.SOLO_CLIENTE_PROPIO)
+    @Override
+    public void eliminar(String emailCliente, String alertaId) {
+        if (!alertaRepository.eliminarPorIdYCliente(alertaId, clienteEnSesion.idPorCorreo(emailCliente))) {
+            throw new AlertaNoEncontradaException("La alerta no existe");
+        }
     }
 }

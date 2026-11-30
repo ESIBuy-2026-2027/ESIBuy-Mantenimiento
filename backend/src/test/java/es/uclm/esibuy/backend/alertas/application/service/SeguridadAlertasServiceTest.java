@@ -37,7 +37,8 @@ import es.uclm.esibuy.backend.alertas.application.port.out.TiposClientePort;
 import es.uclm.esibuy.backend.alertas.domain.model.Alerta;
 import es.uclm.esibuy.backend.alertas.domain.model.TipoAlerta;
 
-// Seguridad en la capa de negocio (R8): un cliente solo consulta y marca como leídas sus alertas (AB#531), y las alertas solo se generan desde un
+// Seguridad en la capa de negocio (R8): un cliente solo consulta, marca como leídas (AB#531) y elimina (AB#532) sus
+// alertas, y las alertas solo se generan desde un
 // cambio de producto hecho por un vendedor (modificar o activar) o por un cliente (cancelar un pedido repone stock).
 // Las anotaciones solo se evalúan con Spring: contexto mínimo (sin MongoDB) con los servicios reales y dobles.
 // PENDIENTE DE CONFIRMAR CON EL EQUIPO: caso HU529-CP10, propuesto.
@@ -204,5 +205,47 @@ class SeguridadAlertasServiceTest {
     @DisplayName("HU531-CP03: sin sesión no se marcan alertas como leídas")
     void sinSesionNoSeMarcan() {
         assertThrows(AuthenticationCredentialsNotFoundException.class, () -> gestion.marcarComoLeida(CLIENTE, "a-1"));
+    }
+
+    // Eliminar (AB#532). PENDIENTE DE CONFIRMAR CON EL EQUIPO: caso HU532-CP02, propuesto.
+    @Test
+    @WithMockUser(username = CLIENTE, roles = "CLIENTE")
+    @DisplayName("HU532-CP02: el cliente elimina una alerta propia")
+    void elClienteEliminaLaSuya() {
+        when(clienteEnSesion.idPorCorreo(CLIENTE)).thenReturn("c-1");
+        when(alertaRepository.eliminarPorIdYCliente("a-1", "c-1")).thenReturn(true);
+
+        assertDoesNotThrow(() -> gestion.eliminar(CLIENTE, "a-1"));
+    }
+
+    @Test
+    @WithMockUser(username = CLIENTE, roles = "CLIENTE")
+    @DisplayName("HU532-CP02: un cliente no puede eliminar las alertas de otro cliente")
+    void unClienteNoEliminaLasDeOtro() {
+        assertThrows(AccessDeniedException.class, () -> gestion.eliminar("otro@esibuy.test", "a-1"));
+        verifyNoInteractions(clienteEnSesion, alertaRepository);
+    }
+
+    @Test
+    @WithMockUser(username = CLIENTE, roles = "VENDEDOR")
+    @DisplayName("HU532-CP02: un vendedor no elimina alertas, aunque use el mismo correo")
+    void unVendedorNoEliminaAlertas() {
+        assertThrows(AccessDeniedException.class, () -> gestion.eliminar(CLIENTE, "a-1"));
+        verifyNoInteractions(clienteEnSesion, alertaRepository);
+    }
+
+    @Test
+    @WithMockUser(username = CLIENTE, roles = "ADMINISTRADOR")
+    @DisplayName("HU532-CP02: un administrador no elimina alertas")
+    void unAdministradorNoEliminaAlertas() {
+        assertThrows(AccessDeniedException.class, () -> gestion.eliminar(CLIENTE, "a-1"));
+        verifyNoInteractions(clienteEnSesion, alertaRepository);
+    }
+
+    @Test
+    @DisplayName("HU532-CP02: sin sesión no se eliminan alertas")
+    void sinSesionNoSeEliminan() {
+        assertThrows(AuthenticationCredentialsNotFoundException.class, () -> gestion.eliminar(CLIENTE, "a-1"));
+        verifyNoInteractions(clienteEnSesion, alertaRepository);
     }
 }

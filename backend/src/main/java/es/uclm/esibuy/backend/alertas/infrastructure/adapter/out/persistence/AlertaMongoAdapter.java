@@ -42,4 +42,9 @@ public class AlertaMongoAdapter implements AlertaRepositoryPort {
         }
         return mapper.aDominio(repository.save(documento));
     }
+
+    @Override
+    public boolean eliminarPorIdYCliente(String alertaId, String clienteId) {
+        return repository.deleteByIdAndClienteId(alertaId, clienteId) > 0;
+    }
 }

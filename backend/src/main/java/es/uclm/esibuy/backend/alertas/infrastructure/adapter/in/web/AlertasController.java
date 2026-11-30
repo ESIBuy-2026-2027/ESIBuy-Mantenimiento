@@ -1,6 +1,7 @@
 package es.uclm.esibuy.backend.alertas.infrastructure.adapter.in.web;
 
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -12,8 +13,8 @@ import es.uclm.esibuy.backend.alertas.application.port.in.GestionAlertasUseCase;
 
 /**
  * Adaptador de entrada web de las alertas del cliente: {@code GET /api/customer/alerts} devuelve las alertas de su
- * cuenta (AB#529) y {@code PATCH /api/customer/alerts/{id}/read} marca una como leída (AB#531). Recibe la petición y
- * delega en los puertos de entrada; el cliente sale siempre de la sesión. /api/customer/** solo lo usa un CLIENTE
+ * cuenta (AB#529), {@code PATCH /api/customer/alerts/{id}/read} marca una como leída (AB#531) y
+ * {@code DELETE /api/customer/alerts/{id}} la elimina (AB#532). Recibe la petición y delega en los puertos de entrada; el cliente sale siempre de la sesión. /api/customer/** solo lo usa un CLIENTE
  * (SecurityConfig): sin sesión 401 y con otro rol 403 ACCESS_DENIED. Una alerta ajena o inexistente, 404
  * ALERT_NOT_FOUND.
  */
@@ -37,5 +38,11 @@ public class AlertasController {
     @PatchMapping("/{id}/read")
     public AlertaLeidaResponse marcarComoLeida(@PathVariable String id, Authentication autenticado) {
         return AlertaLeidaResponse.de(gestionAlertas.marcarComoLeida(autenticado.getName(), id));
+    }
+
+    @DeleteMapping("/{id}")
+    public AlertaEliminadaResponse eliminar(@PathVariable String id, Authentication autenticado) {
+        gestionAlertas.eliminar(autenticado.getName(), id);
+        return AlertaEliminadaResponse.exito();
     }
 }
