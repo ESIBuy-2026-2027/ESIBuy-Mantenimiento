@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.when;
 
 import java.util.HashMap;
@@ -37,7 +36,7 @@ class RateLimitFilterTest {
         mongo = org.mockito.Mockito.mock(MongoTemplate.class);
         IndexOperations indices = org.mockito.Mockito.mock(IndexOperations.class);
         when(mongo.indexOps(anyString())).thenReturn(indices);
-        doNothing().when(indices).ensureIndex(any(Index.class));
+        when(indices.ensureIndex(any(Index.class))).thenReturn("expiresAt_1");
         when(mongo.findAndModify(any(Query.class), any(Update.class), any(FindAndModifyOptions.class),
                 eq(Document.class), eq("security_rate_limits"))).thenAnswer(invocacion -> {
                     Query query = invocacion.getArgument(0);
