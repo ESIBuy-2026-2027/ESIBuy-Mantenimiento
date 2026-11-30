@@ -23,7 +23,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockFilterChain;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 class RateLimitFilterTest {
 
@@ -44,7 +44,7 @@ class RateLimitFilterTest {
                     int cuenta = contadores.merge(id, 1, Integer::sum);
                     return new Document("_id", id).append("count", cuenta);
                 });
-        filter = new RateLimitFilter(mongo, new ObjectMapper());
+        filter = new RateLimitFilter(mongo, new JsonMapper());
     }
 
     @Test
