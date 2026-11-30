@@ -92,7 +92,7 @@ describe('Recuperación de contraseña (HU3): paso 1, pedir el código', () => {
     await pedirCodigo(user)
 
     expect(await screen.findByText(/has solicitado demasiados códigos/i)).toBeInTheDocument()
-    expect(screen.getByText(/volver a solicitarlo en 1 horas/i)).toBeInTheDocument()
+    expect(screen.getByText(/volver a solicitarlo en 1 hora/i)).toBeInTheDocument()
     expect(screen.queryByLabelText(/código recibido por correo/i)).not.toBeInTheDocument()
   })
 
