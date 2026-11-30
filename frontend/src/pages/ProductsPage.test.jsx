@@ -299,6 +299,16 @@ async function elegirCategoria(user, nombre) {
 }
 
 describe('ProductsPage (HU7): búsqueda, filtros y orden', () => {
+  it('HU7-CP04: aplica la categoría recibida en la URL y la muestra seleccionada', async () => {
+    const peticiones = capturarPeticiones()
+    await abrirSesionPorApi(CLIENTE)
+    renderApp('/products?category=cat-2')
+
+    const filtro = await screen.findByRole('combobox', { name: /categoría/i })
+    await waitFor(() => expect(ultima(peticiones).get('category')).toBe('cat-2'))
+    expect(filtro).toHaveValue('Hogar')
+  })
+
   it('HU7-CP06: por defecto pide diez productos ordenados por nombre de la A a la Z y sin filtros', async () => {
     const peticiones = capturarPeticiones()
     await abrirCatalogo()
