@@ -332,6 +332,21 @@ describe('AdminUsersPage (HU19): acciones en la tabla', () => {
     expect(await screen.findByText('Carla Moreno Gil', {}, { timeout: 3000 })).toBeInTheDocument()
   })
 
+  it('adminUsersPage_alEditarUnDniSinFormatoEspanol_loAceptaPorqueSoloEsObligatorio', async () => {
+    const user = userEvent.setup()
+    await abrirListado()
+    await buscar(user, 'carlos.moreno')
+
+    await user.click(screen.getByRole('button', { name: 'Editar a Carlos Moreno Gil' }))
+    const edicion = await screen.findByRole('dialog', { name: /editar usuario/i })
+    const dni = await within(edicion).findByLabelText('DNI')
+    await user.clear(dni)
+    await user.type(dni, 'AB-1234-X')
+    await user.click(within(edicion).getByRole('button', { name: /^guardar$/i }))
+
+    expect(await screen.findByText('Los cambios se han guardado.', undefined, { timeout: 3000 })).toBeInTheDocument()
+  })
+
   it('HU37-CP12: al eliminar a un administrador desde la tabla, la fila desaparece y avisa', async () => {
     const user = userEvent.setup()
     await abrirListado()
