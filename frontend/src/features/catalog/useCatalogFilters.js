@@ -1,9 +1,12 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useListFilters } from '../../hooks/useListFilters'
 
-// El catálogo añade valoración, stock, ofertas y orden a la búsqueda y categoría compartidas.
+// El catálogo añade valoración, stock, ofertas y orden a la búsqueda y categoría compartidas. Con `?categoria=<id>`
+// (p. ej. desde una alerta de producto nuevo, AB#530) arranca ya filtrado por esa categoría.
 export function useCatalogFilters() {
-  const base = useListFilters()
+  const [params] = useSearchParams()
+  const base = useListFilters({ initialCategory: params.get('categoria') ?? '' })
   const [minRating, setMinRating] = useState('')
   const [sort, setSort] = useState('nombre')
   const [order, setOrder] = useState('asc')

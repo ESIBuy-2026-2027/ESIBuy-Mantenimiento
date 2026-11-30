@@ -38,6 +38,9 @@ export const PATHS = {
 
 export const getProductDetailPath = (productId) => `/products/${encodeURIComponent(productId)}`
 
+// Catálogo ya filtrado por una categoría (AB#530: «Nuevo en <categoría>» de una alerta)
+export const getCatalogCategoryPath = (categoryId) => `${PATHS.PRODUCTS}?categoria=${encodeURIComponent(categoryId)}`
+
 export const getProductReviewPath = (productId) =>
   `${getProductDetailPath(productId)}#valoraciones-producto`
 
