@@ -57,4 +57,27 @@ class AlertaDocumentMapperTest {
         assertNull(documento.getPrecioAnterior());
         assertNull(documento.getPrecioNuevo());
     }
+
+    // Producto nuevo (AB#530). PENDIENTE DE CONFIRMAR CON EL EQUIPO: caso HU530-CP16, propuesto.
+    @Test
+    @DisplayName("HU530-CP16: una alerta de producto nuevo pasa a documento con su categoría y vuelve sin perder ningún dato")
+    void convierteUnProductoNuevoConSuCategoria() {
+        Alerta alerta = Alerta.productoNuevo("c-1", "p-1", "Teclado", "https://img.test/p.png", "cat-1", AHORA);
+
+        AlertaDocument documento = mapper.aDocumento(alerta);
+        Alerta leida = mapper.aDominio(documento);
+
+        assertEquals("PRODUCTO_NUEVO", documento.getTipo());
+        assertEquals("cat-1", documento.getCategoriaId());
+        assertEquals(alerta.getDetalle(), leida.getDetalle());
+    }
+
+    @Test
+    @DisplayName("HU530-CP16: una alerta guardada antes de AB#530, sin categoría, se sigue leyendo")
+    void unaAlertaSinCategoriaSeSigueLeyendo() {
+        AlertaDocument documento = mapper.aDocumento(Alerta.disponibilidad("c-1", "p-1", "Teclado", "", AHORA));
+
+        assertNull(documento.getCategoriaId());
+        assertNull(mapper.aDominio(documento).getDetalle().categoriaId());
+    }
 }

@@ -145,10 +145,10 @@ class AlertaMongoAdapterTest {
     @DisplayName("HU530-CP07: se encuentran los clientes que ya tienen la alerta de ese tipo y ese producto, leída o no, sin repetir")
     void encuentraLosClientesQueYaTienenLaAlerta() {
         adapter.guardarTodas(List.of(
-                Alerta.productoNuevo("c-1", "p-1", "Teclado", "", AYER),
-                Alerta.productoNuevo("c-1", "p-1", "Teclado", "", HOY),
-                Alerta.productoNuevo("c-2", "p-1", "Teclado", "", HOY).marcarComoLeida(),
-                Alerta.productoNuevo("c-3", "p-2", "Ratón", "", HOY),
+                Alerta.productoNuevo("c-1", "p-1", "Teclado", "", "cat-1", AYER),
+                Alerta.productoNuevo("c-1", "p-1", "Teclado", "", "cat-1", HOY),
+                Alerta.productoNuevo("c-2", "p-1", "Teclado", "", "cat-1", HOY).marcarComoLeida(),
+                Alerta.productoNuevo("c-3", "p-2", "Ratón", "", "cat-1", HOY),
                 Alerta.disponibilidad("c-4", "p-1", "Teclado", "", HOY)));
 
         assertEquals(Set.of("c-1", "c-2"), adapter.clientesConAlerta("p-1", TipoAlerta.PRODUCTO_NUEVO));

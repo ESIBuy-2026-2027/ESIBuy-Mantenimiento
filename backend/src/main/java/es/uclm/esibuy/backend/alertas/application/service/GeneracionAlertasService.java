@@ -59,7 +59,7 @@ public class GeneracionAlertasService implements GeneracionAlertasUseCase {
                 .distinct()
                 .filter(clienteId -> !clienteId.equals(producto.vendedorId()) && !yaAvisados.contains(clienteId))
                 .map(clienteId -> Alerta.productoNuevo(clienteId, producto.productoId(), producto.nombreProducto(),
-                        producto.imagenProducto(), ahora))
+                        producto.imagenProducto(), producto.categoriaId(), ahora))
                 .toList();
         if (!alertas.isEmpty()) {
             alertaRepository.guardarTodas(alertas);

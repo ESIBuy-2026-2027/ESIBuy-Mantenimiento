@@ -185,7 +185,8 @@ class GeneracionAlertasServiceTest {
                 () -> assertEquals(AHORA, alerta.getFecha()),
                 () -> assertFalse(alerta.isLeida()),
                 () -> assertEquals("Teclado", alerta.getDetalle().nombreProducto()),
-                () -> assertEquals("https://img.test/p.png", alerta.getDetalle().imagenProducto()));
+                () -> assertEquals("https://img.test/p.png", alerta.getDetalle().imagenProducto()),
+                () -> assertEquals("cat-1", alerta.getDetalle().categoriaId()));
         verifyNoInteractions(favoritos, tiposCliente);
     }
 

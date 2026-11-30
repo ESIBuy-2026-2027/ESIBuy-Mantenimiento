@@ -38,6 +38,7 @@ public class AlertaDocument {
     private BigDecimal precioAnterior;
     @Field(targetType = FieldType.DECIMAL128)
     private BigDecimal precioNuevo;
+    private String categoriaId;
     @CreatedDate
     private Instant createdAt;
     @LastModifiedDate
@@ -63,6 +64,8 @@ public class AlertaDocument {
     public void setPrecioAnterior(BigDecimal precioAnterior) { this.precioAnterior = precioAnterior; }
     public BigDecimal getPrecioNuevo() { return precioNuevo; }
     public void setPrecioNuevo(BigDecimal precioNuevo) { this.precioNuevo = precioNuevo; }
+    public String getCategoriaId() { return categoriaId; }
+    public void setCategoriaId(String categoriaId) { this.categoriaId = categoriaId; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }

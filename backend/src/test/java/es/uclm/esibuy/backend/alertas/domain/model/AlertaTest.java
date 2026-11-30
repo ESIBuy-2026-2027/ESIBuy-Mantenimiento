@@ -90,9 +90,9 @@ class AlertaTest {
 
     // Producto nuevo de una categoría favorita (AB#530). PENDIENTE DE CONFIRMAR CON EL EQUIPO: caso HU530-CP01.
     @Test
-    @DisplayName("HU530-CP01: una alerta de producto nuevo es nueva (no leída) y guarda el producto, su nombre y su imagen, sin precios")
+    @DisplayName("HU530-CP01: una alerta de producto nuevo es nueva (no leída) y guarda el producto, su nombre, su imagen y su categoría, sin precios")
     void unaAlertaDeProductoNuevoNoLlevaPrecios() {
-        Alerta alerta = Alerta.productoNuevo("c-1", "p-1", "Teclado", "https://img.test/p.png", AHORA);
+        Alerta alerta = Alerta.productoNuevo("c-1", "p-1", "Teclado", "https://img.test/p.png", "cat-1", AHORA);
 
         assertAll(
                 () -> assertEquals(TipoAlerta.PRODUCTO_NUEVO, alerta.getTipo()),
@@ -102,6 +102,7 @@ class AlertaTest {
                 () -> assertFalse(alerta.isLeida()),
                 () -> assertEquals("Teclado", alerta.getDetalle().nombreProducto()),
                 () -> assertEquals("https://img.test/p.png", alerta.getDetalle().imagenProducto()),
+                () -> assertEquals("cat-1", alerta.getDetalle().categoriaId()),
                 () -> assertNull(alerta.getDetalle().precioAnterior()),
                 () -> assertNull(alerta.getDetalle().precioNuevo()));
     }

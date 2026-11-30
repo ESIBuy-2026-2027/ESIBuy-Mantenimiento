@@ -56,11 +56,18 @@ public class Alerta {
                 new DetalleAlerta(nombreProducto, imagenProducto, null, null));
     }
 
-    /** Un producto se ha activado en una categoría favorita del cliente (AB#530): nuevo en el catálogo. */
+    /**
+     * Un producto se ha activado en una categoría favorita del cliente (AB#530): nuevo en el catálogo. Guarda la
+     * categoría por la que se avisó; su nombre y el precio se leen al consultar, para que estén al día.
+     */
     public static Alerta productoNuevo(String clienteId, String productoId, String nombreProducto,
-            String imagenProducto, Instant fecha) {
+            String imagenProducto, String categoriaId, Instant fecha) {
         return new Alerta(null, clienteId, productoId, TipoAlerta.PRODUCTO_NUEVO, fecha, false,
-                new DetalleAlerta(nombreProducto, imagenProducto, null, null));
+                new DetalleAlerta(nombreProducto, imagenProducto, null, null, categoriaId));
+    }
+
+    public boolean esDeProductoNuevo() {
+        return tipo == TipoAlerta.PRODUCTO_NUEVO;
     }
 
     /**
