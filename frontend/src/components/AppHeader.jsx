@@ -8,6 +8,9 @@ import {
   MenuList,
   MenuPopover,
   MenuTrigger,
+  Popover,
+  PopoverSurface,
+  PopoverTrigger,
   makeStyles,
   mergeClasses,
   tokens,
@@ -27,6 +30,7 @@ import {
   Receipt20Regular,
 } from '@fluentui/react-icons'
 import AlertsLoginNotice from '../features/alerts/AlertsLoginNotice'
+import AlertsPanel from '../features/alerts/AlertsPanel'
 import { textoSinLeer } from '../features/alerts/alertsText'
 import { useAlerts } from '../features/alerts/useAlerts'
 import { useAvisoTrasIniciarSesion } from '../features/alerts/useAvisoTrasIniciarSesion'
@@ -246,6 +250,21 @@ const useStyles = makeStyles({
     paddingLeft: tokens.spacingHorizontalS,
     paddingRight: tokens.spacingHorizontalS,
   },
+  // Desplegable de la campanita (AB#530): tarjeta flotante redondeada, como los avisos de las alertas
+  alertsSurface: {
+    padding: 0,
+    overflow: 'hidden',
+    borderRadius: '20px',
+    border: `1px solid ${tokens.colorNeutralStroke2}`,
+    boxShadow: '0 20px 48px rgba(16, 24, 40, 0.2), 0 4px 12px rgba(16, 24, 40, 0.08)',
+    animationName: {
+      from: { opacity: 0, transform: 'translateY(-8px) scale(0.98)' },
+      to: { opacity: 1, transform: 'translateY(0) scale(1)' },
+    },
+    animationDuration: '220ms',
+    animationTimingFunction: 'cubic-bezier(0.2, 0.9, 0.3, 1)',
+    '@media (prefers-reduced-motion: reduce)': { animationName: 'none' },
+  },
   bellIcon: {
     position: 'relative',
     display: 'inline-flex',
@@ -403,44 +422,56 @@ function PremiumAwarePersonIcon() {
   )
 }
 
-// Campanita de las alertas (AB#531), que lleva a «Mis alertas». Con alertas sin leer lleva su número (9+ a partir de
-// diez); el número no cambia el nombre accesible: lo anuncia la descripción. Sustituye al punto que AB#529 ponía en el
-// botón de la cuenta. Al iniciar sesión con alertas sin leer suena, mientras sale la notificación de AlertsLoginNotice.
+// Campanita de las alertas (AB#531). Con alertas sin leer lleva su número (9+ a partir de diez); el número no cambia el
+// nombre accesible: lo anuncia la descripción. Sustituye al punto que AB#529 ponía en el botón de la cuenta. Al iniciar
+// sesión con alertas sin leer suena, mientras sale la notificación de AlertsLoginNotice. Desde AB#530 no lleva directa
+// a «Mis alertas»: abre un desplegable con las últimas (AlertsPanel), desde el que se llega a la página completa.
 function AlertsBell() {
   const styles = useStyles()
   const { pathname } = useLocation()
   const { sinLeer } = useAlerts()
   const sonando = useAvisoTrasIniciarSesion()
   const descripcion = useId()
+  const [abierto, setAbierto] = useState(false)
   const active = pathname === PATHS.ALERTS
 
   return (
     <>
-      <LinkButton
-        to={PATHS.ALERTS}
-        appearance="subtle"
-        icon={
-          <span className={styles.bellIcon} data-sonando={sonando ? 'true' : undefined}>
-            <Alert20Regular aria-hidden="true" className={sonando ? styles.bellRinging : undefined} />
-            {sinLeer > 0 && (
-              <CounterBadge
-                count={sinLeer}
-                overflowCount={9}
-                size="small"
-                color="danger"
-                className={mergeClasses(styles.bellBadge, sonando && styles.bellBadgePulse)}
-                aria-hidden="true"
-                data-testid="contador-alertas"
-              />
-            )}
-          </span>
-        }
-        aria-label="Mis alertas"
-        title="Mis alertas"
-        className={mergeClasses(styles.item, styles.navAction, styles.bell, active && styles.navActionActive)}
-        aria-current={active ? 'page' : undefined}
-        aria-describedby={sinLeer > 0 ? descripcion : undefined}
-      />
+      <Popover
+        open={abierto}
+        onOpenChange={(_evento, datos) => setAbierto(datos.open)}
+        positioning={{ position: 'below', align: 'end', offset: 8 }}
+        trapFocus
+      >
+        <PopoverTrigger disableButtonEnhancement>
+          <Button
+            appearance="subtle"
+            icon={
+              <span className={styles.bellIcon} data-sonando={sonando ? 'true' : undefined}>
+                <Alert20Regular aria-hidden="true" className={sonando ? styles.bellRinging : undefined} />
+                {sinLeer > 0 && (
+                  <CounterBadge
+                    count={sinLeer}
+                    overflowCount={9}
+                    size="small"
+                    color="danger"
+                    className={mergeClasses(styles.bellBadge, sonando && styles.bellBadgePulse)}
+                    aria-hidden="true"
+                    data-testid="contador-alertas"
+                  />
+                )}
+              </span>
+            }
+            aria-label="Mis alertas"
+            title="Mis alertas"
+            className={mergeClasses(styles.item, styles.navAction, styles.bell, (active || abierto) && styles.navActionActive)}
+            aria-describedby={sinLeer > 0 ? descripcion : undefined}
+          />
+        </PopoverTrigger>
+        <PopoverSurface aria-label="Alertas" className={styles.alertsSurface}>
+          <AlertsPanel onCerrar={() => setAbierto(false)} />
+        </PopoverSurface>
+      </Popover>
       {sinLeer > 0 && (
         <span id={descripcion} className={styles.srOnly}>
           {textoSinLeer(sinLeer)}

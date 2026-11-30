@@ -210,7 +210,7 @@ describe('AlertsPage · lectura de alertas', () => {
   it('HU531-CP09: al marcarla como leída, la campanita de la cabecera deja de avisar', async () => {
     const user = userEvent.setup()
     const { lista } = await abrirMisAlertasConEstado()
-    const campanita = screen.getByRole('link', { name: 'Mis alertas' })
+    const campanita = screen.getByRole('button', { name: 'Mis alertas' })
     await waitFor(() => expect(campanita).toHaveAccessibleDescription('Tienes 1 alerta sin leer'))
 
     await user.click(within(lista).getByRole('button', { name: /Marcar como leída/ }))
@@ -315,7 +315,7 @@ describe('AlertsPage · eliminar alertas', () => {
   it('HU532-CP08: si era no leída, el contador de la página y la campanita se actualizan al momento', async () => {
     const user = userEvent.setup()
     const { estado } = await abrirMisAlertasConEstado()
-    const campanita = screen.getByRole('link', { name: 'Mis alertas' })
+    const campanita = screen.getByRole('button', { name: 'Mis alertas' })
     await waitFor(() => expect(campanita).toHaveAccessibleDescription('Tienes 1 alerta sin leer'))
 
     await user.click(eliminarBoton('Auriculares inalámbricos'))
@@ -331,7 +331,7 @@ describe('AlertsPage · eliminar alertas', () => {
   it('HU532-CP09: «Deshacer» la devuelve a la lista sin eliminarla en el servidor y con el foco en su «Eliminar»', async () => {
     const user = userEvent.setup()
     const { estado, lista } = await abrirMisAlertasConEstado()
-    const campanita = screen.getByRole('link', { name: 'Mis alertas' })
+    const campanita = screen.getByRole('button', { name: 'Mis alertas' })
 
     await user.click(eliminarBoton('Auriculares inalámbricos'))
     await user.click(within(avisoEliminada()).getByRole('button', { name: 'Deshacer' }))

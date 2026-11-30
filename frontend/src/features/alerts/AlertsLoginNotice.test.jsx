@@ -81,7 +81,7 @@ describe('AlertsLoginNotice', () => {
     // Las alertas ya han llegado: la campanita lleva su número (AB#531), pero ni suena ni sale la notificación
     expect(await screen.findByTestId('contador-alertas')).toBeInTheDocument()
     expect(screen.queryByText(AVISO)).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Mis alertas' }).querySelector('[data-sonando]')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Mis alertas' }).querySelector('[data-sonando]')).toBeNull()
   })
 })
 
@@ -97,7 +97,7 @@ describe('AlertsLoginNotice · alerta destacada', () => {
     expect(within(notificacion).getByText(/74,90/)).toBeInTheDocument()
     expect(within(notificacion).getByText(/89,50/).closest('del')).not.toBeNull()
     expect(within(notificacion).getByRole('img', { name: 'Teclado mecánico' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Mis alertas' }).querySelector('[data-sonando="true"]')).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Mis alertas' }).querySelector('[data-sonando="true"]')).not.toBeNull()
   })
 
   it('HU531-CP12: con varias sin leer destaca la más reciente y dice cuántas más hay; las leídas no cuentan', async () => {

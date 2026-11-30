@@ -950,7 +950,18 @@ export default function AlertsPage() {
   const { data, failed, retry } = useApiQuery(fetcher)
   const { recargar, ocultar, mostrar } = useAlerts()
   // La alerta elegida en la campanita (AB#530), que llega en el estado de la navegación
-  const destacada = useLocation().state?.destacada ?? null
+  const location = useLocation()
+  const destacada = location.state?.destacada ?? null
+  // Si se elige otra alerta en la campanita estando ya aquí, la página no se vuelve a montar: se piden de nuevo, porque
+  // la elegida se acaba de marcar como leída
+  const primeraVisita = useRef(location.key)
+  const reintentar = useRef(retry)
+  useEffect(() => {
+    reintentar.current = retry
+  })
+  useEffect(() => {
+    if (location.key !== primeraVisita.current) reintentar.current()
+  }, [location.key])
   // Las que se marcan en esta visita, sin volver a pedir la lista; `marcando` es la que espera respuesta
   const [leidas, setLeidas] = useState(() => new Set())
   const [marcando, setMarcando] = useState(null)
