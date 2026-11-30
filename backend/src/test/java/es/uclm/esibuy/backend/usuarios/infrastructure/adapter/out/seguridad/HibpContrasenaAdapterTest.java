@@ -99,4 +99,36 @@ class HibpContrasenaAdapterTest {
         when(response.body()).thenReturn("respuesta-invalida");
         assertThrows(ComprobacionContrasenaException.class, () -> adapter.estaComprometida("password"));
     }
+    @Test
+    @DisplayName("Ignora líneas vacías y contraseñas con frecuencia cero")
+    void ignoraLineasVaciasYFrecuenciaCero() throws Exception {
+        when(response.statusCode()).thenReturn(200);
+        when(response.body()).thenReturn("\\n00000000000000000000000000000000000:4\\n"
+                + SUFIJO_PASSWORD + ":0\\n");
+        when(httpClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenReturn(response);
+
+        assertFalse(adapter.estaComprometida("password"));
+    }
+
+    @Test
+    @DisplayName("Compara el sufijo sin distinguir entre mayúsculas y minúsculas")
+    void comparaSufijoSinDistinguirMayusculas() throws Exception {
+        when(response.statusCode()).thenReturn(200);
+        when(response.body()).thenReturn(SUFIJO_PASSWORD.toLowerCase() + ":1");
+        when(httpClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenReturn(response);
+
+        assertTrue(adapter.estaComprometida("password"));
+    }
+
+    @Test
+    @DisplayName("Rechaza frecuencias que exceden el rango numérico admitido")
+    void rechazaFrecuenciaFueraDeRango() throws Exception {
+        when(response.statusCode()).thenReturn(200);
+        when(response.body()).thenReturn(SUFIJO_PASSWORD + ":9223372036854775808");
+        when(httpClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenReturn(response);
+
+        assertThrows(ComprobacionContrasenaException.class,
+                () -> adapter.estaComprometida("password"));
+    }
+
 }
