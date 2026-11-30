@@ -1,5 +1,6 @@
 package es.uclm.esibuy.backend.usuarios.infrastructure.adapter.out.seguridad;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -36,7 +37,7 @@ class HibpContrasenaAdapterTest {
     void detectaContrasenaComprometidaMedianteElPrefijo() throws Exception {
         when(response.statusCode()).thenReturn(200);
         when(response.body()).thenReturn(SUFIJO_PASSWORD + ":2");
-        when(httpClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenReturn(response);
+        when(httpClient.send(any(HttpRequest.class), org.mockito.ArgumentMatchers.<HttpResponse.BodyHandler<String>>any())).thenReturn(response);
 
         assertTrue(adapter.estaComprometida("password"));
 
@@ -44,8 +45,8 @@ class HibpContrasenaAdapterTest {
         org.mockito.Mockito.verify(httpClient).send(request.capture(), any(HttpResponse.BodyHandler.class));
         assertTrue(request.getValue().uri().toString().endsWith("/5BAA6"));
         assertTrue(request.getValue().uri().toString().contains("/range/"));
-        assertTrue(request.getValue().method().equals("GET"));
-        assertTrue(request.getValue().headers().firstValue("Accept").orElse("").equals("text/plain"));
+        assertEquals("GET", request.getValue().method());
+        assertEquals("text/plain", request.getValue().headers().firstValue("Accept").orElse(""));
     }
 
     @Test
