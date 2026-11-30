@@ -441,7 +441,7 @@ describe('AlertsPage · productos nuevos', () => {
     expect(within(alerta).getByText(/Nuevo en/)).toBeInTheDocument()
     expect(within(alerta).getByRole('link', { name: 'Ver más productos de Periféricos' })).toHaveAttribute(
       'href',
-      '/products?categoria=cat-7',
+      '/products?category=cat-7',
     )
     expect(within(alerta).getByRole('link', { name: 'Ver Teclado RGB' })).toHaveAttribute('href', '/products/p-9')
   })

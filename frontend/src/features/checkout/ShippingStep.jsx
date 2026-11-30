@@ -122,7 +122,9 @@ export default function ShippingStep({ addresses, selectedId, canContinue, onSel
       <h2 className={styles.panelTitle}>¿Dónde lo enviamos?</h2>
 
       {adding ? (
-        <AddressFormPanel onSaved={handleSaved} onCancel={() => setAdding(false)} />
+        <div className={styles.formCenter}>
+          <AddressFormPanel onSaved={handleSaved} onCancel={() => setAdding(false)} />
+        </div>
       ) : (
         <>
           {added && (

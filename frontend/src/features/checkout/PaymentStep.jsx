@@ -129,7 +129,9 @@ export default function PaymentStep({ group, address, methods, selectedId, payin
       </div>
 
       {adding ? (
-        <AddPaymentMethodPanel onSaved={handleSaved} onCancel={() => setAdding(false)} />
+        <div className={styles.formCenter}>
+          <AddPaymentMethodPanel onSaved={handleSaved} onCancel={() => setAdding(false)} />
+        </div>
       ) : (
         <>
           {added && (

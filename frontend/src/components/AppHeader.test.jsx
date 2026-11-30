@@ -418,6 +418,7 @@ describe('AppHeader (HU30): el logotipo lleva al inicio de cada usuario', () => 
     if (email === 'cliente@esibuy.test') await screen.findByRole('button', { name: 'Mi perfil' })
     else await screen.findByRole('button', { name: /cerrar sesión/i })
     expect(await logotipo()).toHaveAttribute('href', inicio)
+    expect((await logotipo()).querySelector('img')).toHaveAttribute('src', '/images/esibuy-cart-icon.svg')
   })
 
   it('HU30-CP01: sin sesión, el logotipo lleva a la home', async () => {

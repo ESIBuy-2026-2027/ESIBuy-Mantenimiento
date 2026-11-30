@@ -10,6 +10,8 @@ import es.uclm.esibuy.backend.productos.domain.model.Producto;
  */
 public interface CatalogoProductosUseCase {
 
+    List<ProductoDisponible> buscarDisponiblesParaRanking();
+
     /**
      * Devuelve los productos disponibles mejor valorados para la portada pública.
      * No incluye datos comerciales ni requiere una sesión de cliente.
@@ -34,4 +36,7 @@ public interface CatalogoProductosUseCase {
     Optional<ResumenProducto> consultarResumen(String productoId, boolean clientePremium);
 
     DetalleProductoCatalogo consultarDetalle(String productoId, String emailCliente);
+
+    record ProductoDisponible(String productoId, String nombre, String imagen) {
+    }
 }

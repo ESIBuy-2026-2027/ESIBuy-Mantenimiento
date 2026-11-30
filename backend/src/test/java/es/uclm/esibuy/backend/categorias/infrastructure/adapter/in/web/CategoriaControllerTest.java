@@ -44,7 +44,8 @@ class CategoriaControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value("c-1"))
-                .andExpect(jsonPath("$[0].nombre").value("Hogar"));
+                .andExpect(jsonPath("$[0].nombre").value("Hogar"))
+                .andExpect(jsonPath("$[0].descripcion").value(""));
     }
 
     @Test

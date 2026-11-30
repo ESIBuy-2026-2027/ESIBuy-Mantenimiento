@@ -99,6 +99,16 @@ const useStyles = makeStyles({
       backgroundColor: '#FFEDD5',
     },
   },
+  cardEnReparto: {
+    backgroundColor: '#EFF6FF',
+    borderTopColor: '#93C5FD',
+    borderRightColor: '#93C5FD',
+    borderBottomColor: '#93C5FD',
+    borderLeftColor: '#93C5FD',
+    ':hover': {
+      backgroundColor: '#DBEAFE',
+    },
+  },
   cardEntregado: {
     backgroundColor: '#F0FDF4',
     borderTopColor: '#86EFAC',
@@ -244,6 +254,7 @@ export default function SellerOrdersPage() {
       PAGADO: local.cardPagado,
       PREPARANDO: local.cardPreparando,
       ENVIADO: local.cardEnviado,
+      EN_REPARTO: local.cardEnReparto,
       ENTREGADO: local.cardEntregado,
       [CANCELADO]: local.cardCancelado,
     }),

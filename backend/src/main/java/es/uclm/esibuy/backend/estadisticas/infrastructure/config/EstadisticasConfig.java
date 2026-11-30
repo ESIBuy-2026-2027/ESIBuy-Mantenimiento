@@ -7,28 +7,36 @@ import org.springframework.context.annotation.Configuration;
 
 import es.uclm.esibuy.backend.estadisticas.application.port.in.EstadisticasVendedorUseCase;
 import es.uclm.esibuy.backend.estadisticas.application.port.in.EstadisticasAdministradorUseCase;
+import es.uclm.esibuy.backend.estadisticas.application.port.in.ProductosMasVendidosUseCase;
 import es.uclm.esibuy.backend.estadisticas.application.port.out.InventarioPort;
 import es.uclm.esibuy.backend.estadisticas.application.port.out.NombreComercialVendedorPort;
 import es.uclm.esibuy.backend.estadisticas.application.port.out.ProductosPlataformaPort;
+import es.uclm.esibuy.backend.estadisticas.application.port.out.ProductosPublicosPort;
 import es.uclm.esibuy.backend.estadisticas.application.port.out.VendedorEnSesionPort;
 import es.uclm.esibuy.backend.estadisticas.application.port.out.VentasPort;
 import es.uclm.esibuy.backend.estadisticas.application.port.out.VentasPlataformaPort;
+import es.uclm.esibuy.backend.estadisticas.application.port.out.VentasPublicasPort;
 import es.uclm.esibuy.backend.estadisticas.application.port.out.ValoracionesPort;
 import es.uclm.esibuy.backend.estadisticas.application.port.out.ValoracionesPlataformaPort;
 import es.uclm.esibuy.backend.estadisticas.application.service.EstadisticasAdministradorService;
 import es.uclm.esibuy.backend.estadisticas.application.service.EstadisticasVendedorService;
+import es.uclm.esibuy.backend.estadisticas.application.service.ProductosMasVendidosService;
+import es.uclm.esibuy.backend.estadisticas.infrastructure.adapter.out.pedidos.VentasPublicasAdapter;
 import es.uclm.esibuy.backend.estadisticas.infrastructure.adapter.out.pedidos.VentasPlataformaAdapter;
 import es.uclm.esibuy.backend.estadisticas.infrastructure.adapter.out.pedidos.VentasAdapter;
 import es.uclm.esibuy.backend.estadisticas.infrastructure.adapter.out.productos.InventarioAdapter;
 import es.uclm.esibuy.backend.estadisticas.infrastructure.adapter.out.productos.ProductosPlataformaAdapter;
+import es.uclm.esibuy.backend.estadisticas.infrastructure.adapter.out.productos.ProductosPublicosAdapter;
 import es.uclm.esibuy.backend.estadisticas.infrastructure.adapter.out.usuarios.NombreComercialVendedorAdapter;
 import es.uclm.esibuy.backend.estadisticas.infrastructure.adapter.out.usuarios.VendedorEnSesionAdapter;
 import es.uclm.esibuy.backend.estadisticas.infrastructure.adapter.out.valoraciones.ValoracionesAdapter;
 import es.uclm.esibuy.backend.estadisticas.infrastructure.adapter.out.valoraciones.ValoracionesPlataformaAdapter;
 import es.uclm.esibuy.backend.pedidos.application.port.in.VentasPlataformaUseCase;
+import es.uclm.esibuy.backend.pedidos.application.port.in.VentasParaRankingUseCase;
 import es.uclm.esibuy.backend.pedidos.application.port.in.VentasVendedorUseCase;
 import es.uclm.esibuy.backend.productos.application.port.in.InventarioVendedorUseCase;
 import es.uclm.esibuy.backend.productos.application.port.in.ProductosPlataformaUseCase;
+import es.uclm.esibuy.backend.productos.application.port.in.CatalogoProductosUseCase;
 import es.uclm.esibuy.backend.usuarios.application.port.in.AdministracionUsuariosUseCase;
 import es.uclm.esibuy.backend.usuarios.application.port.in.AutenticacionUseCase;
 import es.uclm.esibuy.backend.valoraciones.application.port.in.EstadisticasValoracionesVendedorUseCase;
@@ -100,5 +108,21 @@ public class EstadisticasConfig {
             ValoracionesPlataformaPort valoracionesPlataformaPort, Clock clock) {
         return new EstadisticasAdministradorService(ventasPlataformaPort, productosPlataformaPort,
                 nombreComercialVendedorPort, valoracionesPlataformaPort, clock);
+    }
+
+    @Bean
+    VentasPublicasPort estadisticasVentasPublicasPort(VentasParaRankingUseCase ventasParaRankingUseCase) {
+        return new VentasPublicasAdapter(ventasParaRankingUseCase);
+    }
+
+    @Bean
+    ProductosPublicosPort estadisticasProductosPublicosPort(CatalogoProductosUseCase catalogoProductosUseCase) {
+        return new ProductosPublicosAdapter(catalogoProductosUseCase);
+    }
+
+    @Bean
+    ProductosMasVendidosUseCase productosMasVendidosUseCase(VentasPublicasPort ventasPublicasPort,
+            ProductosPublicosPort productosPublicosPort) {
+        return new ProductosMasVendidosService(ventasPublicasPort, productosPublicosPort);
     }
 }

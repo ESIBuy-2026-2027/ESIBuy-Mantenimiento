@@ -25,7 +25,7 @@ import ShippingStep from '../features/checkout/ShippingStep'
 import { mensajeDeError, pideRevisarLaCompra } from '../features/checkout/checkoutErrors'
 import { useCheckoutStyles } from '../features/checkout/checkoutStyles'
 import { useApiQuery } from '../hooks/useApiQuery'
-import { PATHS } from '../routes/paths'
+import { getOrderDetailPath, PATHS } from '../routes/paths'
 import { formatPrice } from '../utils/format'
 
 // Lo que dura el pago simulado antes de crear el pedido.
@@ -143,25 +143,28 @@ export default function CheckoutPage() {
 
   if (step === 'hecho') {
     return (
-      <main className={styles.page}>
-        <Title1 as="h1" className={styles.title}>
-          Pago realizado
+      <main className={mergeClasses(styles.page, styles.donePage)}>
+        <Title1 as="h1" className={mergeClasses(styles.title, styles.doneTitle)}>
+          ¡Pago realizado!
         </Title1>
 
         <div className={styles.done}>
           <PaymentTicket orders={[receipt.order]} paymentMethod={receipt.method} paidAt={receipt.paidAt} />
 
-          <div className={styles.actions}>
-            <LinkButton to={PATHS.PRODUCTS} appearance="secondary">
+          <div className={styles.doneActions}>
+            <LinkButton to={PATHS.PRODUCTS} appearance="secondary" size="large">
               Seguir comprando
             </LinkButton>
             {groups.length > 0 && (
-              <LinkButton to={PATHS.CHECKOUT} appearance="secondary">
+              <LinkButton to={PATHS.CHECKOUT} appearance="secondary" size="large">
                 Pagar a otro vendedor
               </LinkButton>
             )}
-            <LinkButton to={PATHS.ORDERS} appearance="primary">
+            <LinkButton to={PATHS.ORDERS} appearance="secondary" size="large">
               Ver mis pedidos
+            </LinkButton>
+            <LinkButton to={getOrderDetailPath(receipt.order.id)} appearance="primary" size="large">
+              Ver este pedido
             </LinkButton>
           </div>
         </div>

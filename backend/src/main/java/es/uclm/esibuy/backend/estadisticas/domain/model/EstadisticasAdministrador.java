@@ -25,9 +25,7 @@ public record EstadisticasAdministrador(List<ProductoMasVendido> productosMasVen
 
     public static EstadisticasAdministrador calcular(List<VentaRegistrada> ventas, List<ProductoValorado> productos,
             ResumenValoracionesPlataforma valoraciones, LocalDate hoy, ZoneId zonaHoraria) {
-        Map<String, String> imagenes = new HashMap<>();
-        productos.forEach(producto -> imagenes.put(producto.productoId(), producto.imagen()));
-        List<ProductoMasVendido> productosMasVendidos = productosMasVendidos(ventas, imagenes);
+        List<ProductoMasVendido> productosMasVendidos = calcularProductosMasVendidos(ventas, productos);
         List<ProductoValorado> valorados = productos.stream()
                 .filter(producto -> producto.numeroValoraciones() > 0 && producto.valoracionMedia() != null)
                 .toList();
@@ -44,6 +42,29 @@ public record EstadisticasAdministrador(List<ProductoMasVendido> productosMasVen
                 contar(inventario, producto -> producto.stock() > 0 && producto.stock() <= UMBRAL_STOCK_BAJO),
                 contar(inventario, producto -> !producto.disponible()), productosStockBajo(inventario),
                 productosSinStock(inventario));
+    }
+
+    public static List<ProductoMasVendido> calcularProductosMasVendidos(List<VentaRegistrada> ventas,
+            List<ProductoValorado> productos) {
+        Map<String, String> imagenes = new HashMap<>();
+        productos.forEach(producto -> imagenes.put(producto.productoId(), producto.imagen()));
+        return productosMasVendidos(ventas, imagenes);
+    }
+
+    public static List<ProductoMasVendido> calcularProductosMasVendidosPublicos(
+            List<VentaPublicaRegistrada> ventas, List<ProductoPublicoRanking> productos) {
+        Map<String, String> imagenes = new HashMap<>();
+        Set<String> idsDisponibles = new HashSet<>();
+        productos.forEach(producto -> {
+            imagenes.put(producto.productoId(), producto.imagen());
+            idsDisponibles.add(producto.productoId());
+        });
+        List<VentaRegistrada> ventasDisponibles = ventas.stream()
+                .filter(venta -> idsDisponibles.contains(venta.productoId()))
+                .map(venta -> new VentaRegistrada("", venta.productoId(), venta.nombreProducto(), venta.unidades(),
+                        BigDecimal.ZERO))
+                .toList();
+        return productosMasVendidos(ventasDisponibles, imagenes);
     }
 
     private static List<ProductoMasVendido> productosMasVendidos(List<VentaRegistrada> ventas,

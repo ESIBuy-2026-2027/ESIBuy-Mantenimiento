@@ -1,10 +1,11 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useDebouncedValue } from './useDebouncedValue'
 
-// `initialCategory` deja la lista ya filtrada por una categoría al abrirla (p. ej. el catálogo desde una alerta)
-export function useListFilters({ initialCategory = '' } = {}) {
+export function useListFilters() {
+  const [searchParams] = useSearchParams()
   const [search, setSearch] = useState('')
-  const [category, setCategory] = useState(initialCategory)
+  const [category, setCategory] = useState(() => searchParams.get('category') ?? '')
   const [status, setStatus] = useState('')
   const [sort, setSort] = useState('')
   const [minPrice, setMinPrice] = useState('0')

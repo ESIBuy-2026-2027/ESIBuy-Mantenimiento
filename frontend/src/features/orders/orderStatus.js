@@ -45,6 +45,7 @@ const ETIQUETAS = {
   PAGADO: 'Pagado',
   PREPARANDO: 'Preparando',
   ENVIADO: 'Enviado',
+  EN_REPARTO: 'En reparto',
   ENTREGADO: 'Entregado',
   [CANCELADO]: 'Cancelado',
 }

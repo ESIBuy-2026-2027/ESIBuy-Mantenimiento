@@ -157,6 +157,25 @@ const ESTADISTICAS = {
   },
 }
 
+export const PRODUCTOS_MAS_VENDIDOS = [
+  {
+    productoId: 'p-1',
+    nombre: 'Auriculares inalámbricos',
+    imagen: imagenDeEjemplo('Auriculares inalámbricos', '#0f6cbd'),
+    unidades: 12,
+    ingresos: 719.4,
+    nombreVendedor: 'TecnoVera',
+  },
+  {
+    productoId: 'p-2',
+    nombre: 'Teclado mecánico',
+    imagen: imagenDeEjemplo('Teclado mecánico', '#0e700e'),
+    unidades: 9,
+    ingresos: 805.5,
+    nombreVendedor: 'TecnoVera',
+  },
+]
+
 const ESTADISTICAS_ADMINISTRADOR = {
   stock: {
     productos: 16,
@@ -185,24 +204,7 @@ const ESTADISTICAS_ADMINISTRADOR = {
       { puntuacion: 5, numero: 8, porcentaje: 50 },
     ],
   },
-  productosMasVendidos: [
-    {
-      productoId: 'p-1',
-      nombre: 'Auriculares inalámbricos',
-      imagen: imagenDeEjemplo('Auriculares inalámbricos', '#0f6cbd'),
-      unidades: 12,
-      ingresos: 719.4,
-      nombreVendedor: 'TecnoVera',
-    },
-    {
-      productoId: 'p-2',
-      nombre: 'Teclado mecánico',
-      imagen: imagenDeEjemplo('Teclado mecánico', '#0e700e'),
-      unidades: 9,
-      ingresos: 805.5,
-      nombreVendedor: 'TecnoVera',
-    },
-  ],
+  productosMasVendidos: PRODUCTOS_MAS_VENDIDOS,
   productosMejorValorados: [
     {
       productoId: 'p-2',

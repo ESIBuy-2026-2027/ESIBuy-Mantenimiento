@@ -299,6 +299,16 @@ async function elegirCategoria(user, nombre) {
 }
 
 describe('ProductsPage (HU7): búsqueda, filtros y orden', () => {
+  it('HU7-CP04: aplica la categoría recibida en la URL y la muestra seleccionada', async () => {
+    const peticiones = capturarPeticiones()
+    await abrirSesionPorApi(CLIENTE)
+    renderApp('/products?category=cat-2')
+
+    const filtro = await screen.findByRole('combobox', { name: /categoría/i })
+    await waitFor(() => expect(ultima(peticiones).get('category')).toBe('cat-2'))
+    expect(filtro).toHaveValue('Hogar')
+  })
+
   it('HU7-CP06: por defecto pide diez productos ordenados por nombre de la A a la Z y sin filtros', async () => {
     const peticiones = capturarPeticiones()
     await abrirCatalogo()
@@ -347,21 +357,6 @@ describe('ProductsPage (HU7): búsqueda, filtros y orden', () => {
     await elegirCategoria(user, 'Hogar')
 
     await waitFor(() => expect(ultima(peticiones).get('category')).toBe('cat-2'))
-  })
-
-  // Enlace desde una alerta de producto nuevo (AB#530). PENDIENTE DE CONFIRMAR CON EL EQUIPO: caso HU530-CP21.
-  it('HU530-CP21: abierto con ?categoria= arranca filtrando por esa categoría y la muestra elegida', async () => {
-    const peticiones = capturarPeticiones()
-    await abrirSesionPorApi(CLIENTE)
-    renderApp('/products?categoria=cat-2')
-
-    // La cinta de ofertas de arriba (que pide más de una página) no filtra por categoría: se miran las del listado
-    const delListado = () => peticiones.filter((peticion) => peticion.get('size') === TAMANO_PAGINA)
-    await waitFor(() => expect(delListado().length).toBeGreaterThan(0))
-    expect(delListado().map((peticion) => peticion.get('category'))).toEqual(delListado().map(() => 'cat-2'))
-    await waitFor(() =>
-      expect(screen.getByRole('combobox', { name: /categoría/i })).toHaveValue('Hogar'),
-    )
   })
 
   it('HU7-CP04: al filtrar vuelve a empezar desde la primera página, sin conservar lo cargado', async () => {

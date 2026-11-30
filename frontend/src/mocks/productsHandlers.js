@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw'
 import { getUsuarioEnSesion } from './authHandlers'
 import { leerPagina, normalizar, paginar } from './paginar'
 import { resumenDeValoraciones } from './reviewsHandlers'
+import { PRODUCTOS_MAS_VENDIDOS } from './statisticsHandlers'
 
 export const VENDEDOR_CON_PRODUCTOS = 'u-2'
 export const OTRO_VENDEDOR = 'u-99'
@@ -314,6 +315,15 @@ export const productsHandlers = [
       return HttpResponse.json(aDetalle(conDisponibilidadActual(producto)))
     }),
   ),
+
+  http.get('/api/products/mas-vendidos', () => HttpResponse.json(
+    PRODUCTOS_MAS_VENDIDOS.map(({ productoId, nombre, imagen, unidades }) => ({
+      productoId,
+      nombre,
+      imagen,
+      unidades,
+    })),
+  )),
 
   // Selección pública de la portada: productos disponibles con valoración, ordenados de mayor a menor.
   http.get('/api/products/featured', ({ request }) => {
