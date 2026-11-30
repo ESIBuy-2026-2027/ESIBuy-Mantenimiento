@@ -23,7 +23,7 @@ En `/register` el usuario elige si quiere una cuenta de **cliente** o de **vende
 | Fecha de nacimiento | Obligatorio | — | Mayor de 18 años |
 | Nombre comercial | — | Obligatorio | Máximo 30 caracteres. Único |
 | Categoría | — | Obligatorio | **Una sola** (se elige con botones de opción); un vendedor no tiene categorías secundarias |
-| DNI | Obligatorio | Obligatorio | Obligatorio; sin restricción de formato |
+| DNI | Obligatorio | Obligatorio | 8 números y una letra |
 | Email | Obligatorio | Obligatorio | Formato válido, máximo 100 caracteres. Único |
 | Teléfono | Opcional | Opcional | Si se rellena: 9 números, sin letras |
 | Password | Obligatorio | Obligatorio | Mínimo 8 caracteres, con mayúscula, minúscula, número y símbolo. Máximo 64 |
