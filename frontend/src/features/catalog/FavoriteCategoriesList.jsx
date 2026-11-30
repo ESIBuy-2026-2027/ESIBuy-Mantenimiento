@@ -37,9 +37,18 @@ const useStyles = makeStyles({
     justifyContent: 'space-between',
     gap: tokens.spacingHorizontalL,
   },
+  actions: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: tokens.spacingHorizontalS,
+  },
   name: {
     minWidth: 0,
     overflowWrap: 'anywhere',
+  },
+  description: {
+    color: tokens.colorNeutralForeground3,
+    fontWeight: tokens.fontWeightRegular,
   },
 })
 
@@ -111,21 +120,30 @@ export default function FavoriteCategoriesList() {
           {lista.map((category) => (
             <li key={category.id}>
               <Card className={styles.item}>
-                <LinkButton
-                  to={`${PATHS.PRODUCTS}?category=${encodeURIComponent(category.id)}`}
-                  appearance="subtle"
-                  className={styles.name}
-                >
+                <Text weight="semibold" className={styles.name}>
                   {category.nombre}
-                </LinkButton>
-                <Button
-                  appearance="subtle"
-                  icon={<Delete20Regular />}
-                  aria-label={`Quitar ${category.nombre} de tus categorías favoritas`}
-                  title="Quitar de favoritas"
-                  disabled={quitando === category.id}
-                  onClick={() => quitar(category)}
-                />
+                  {category.descripcion && (
+                    <Text as="span" className={styles.description}>
+                      {' '}({category.descripcion})
+                    </Text>
+                  )}
+                </Text>
+                <div className={styles.actions}>
+                  <LinkButton
+                    to={`${PATHS.PRODUCTS}?category=${encodeURIComponent(category.id)}`}
+                    appearance="primary"
+                  >
+                    Ver productos
+                  </LinkButton>
+                  <Button
+                    appearance="subtle"
+                    icon={<Delete20Regular />}
+                    aria-label={`Quitar ${category.nombre} de tus categorías favoritas`}
+                    title="Quitar de favoritas"
+                    disabled={quitando === category.id}
+                    onClick={() => quitar(category)}
+                  />
+                </div>
               </Card>
             </li>
           ))}
