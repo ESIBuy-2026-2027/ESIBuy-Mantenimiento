@@ -104,10 +104,13 @@ describe('SellerStatistics (HU17): stock', () => {
     }
     const productosSinStock = within(stock).getByRole('table', { name: 'Productos sin stock' })
     expect(filasDe(productosSinStock)).toEqual([
-      ['Freidora de aire', 'Sin stock'],
-      ['Ratón ergonómico', 'Sin stock'],
-      ['Webcam Full HD', 'Sin stock'],
+      ['Freidora de aire', 'Sin stock', 'Modificar stock'],
+      ['Ratón ergonómico', 'Sin stock', 'Modificar stock'],
+      ['Webcam Full HD', 'Sin stock', 'Modificar stock'],
     ])
+    for (const enlace of within(productosSinStock).getAllByRole('link', { name: 'Modificar stock' })) {
+      expect(enlace).toHaveAttribute('href', expect.stringMatching(/^\/seller\/products\/p-\\d+\/edit$/))
+    }
     expect(cifra(stock, 'No disponibles')).toHaveTextContent('3')
   })
 })
