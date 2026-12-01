@@ -37,6 +37,7 @@ import { formatDateTime, formatPrice } from '../utils/format'
 
 const ESTADOS_TARJETAS = ['PAGADO', 'PREPARANDO', 'ENVIADO', 'ENTREGADO', CANCELADO]
 const MAX_IMPORTE_DEFECTO = 200
+const PAGE_SIZE = 10
 
 const useStyles = makeStyles({
   cards: {
