@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FluentProvider, webLightTheme } from '@fluentui/react-components'
@@ -147,5 +147,34 @@ describe('TiltedGridHero: cambio de tamaño de la página', () => {
     esperar(300)
 
     expect(antes.isConnected).toBe(true)
+  })
+})
+
+describe('TiltedGridHero: imagen de reserva', () => {
+  const RESERVA = 'data:image/svg+xml,reserva'
+
+  it('imagenes-tops: si una imagen no carga se ve la de reserva, una sola vez', () => {
+    const { container } = renderConTema(
+      <TiltedGridHero images={[{ src: 'https://tienda.test/rota.png', alt: 'Rota' }]} fallbackSrc={RESERVA} />,
+    )
+    const imagenes = [...container.querySelectorAll('img')]
+    expect(imagenes.length).toBeGreaterThan(0)
+
+    imagenes.forEach((imagen) => fireEvent.error(imagen))
+    expect(imagenes.every((imagen) => imagen.getAttribute('src') === RESERVA)).toBe(true)
+
+    // Si también fallase la de reserva, no se vuelve a cambiar (sin bucle)
+    imagenes[0].setAttribute('src', 'https://tienda.test/otra.png')
+    fireEvent.error(imagenes[0])
+    expect(imagenes[0].getAttribute('src')).toBe('https://tienda.test/otra.png')
+  })
+
+  it('imagenes-tops: sin imagen de reserva, una imagen rota se deja como está', () => {
+    const { container } = renderConTema(<TiltedGridHero images={[{ src: 'https://tienda.test/rota.png' }]} />)
+    const [imagen] = container.querySelectorAll('img')
+
+    fireEvent.error(imagen)
+
+    expect(imagen.getAttribute('src')).toBe('https://tienda.test/rota.png')
   })
 })

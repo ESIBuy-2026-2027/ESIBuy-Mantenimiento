@@ -5,7 +5,7 @@ import { Subtitle1, Text, makeStyles, mergeClasses, tokens } from '@fluentui/rea
 import { ArrowTrending20Regular, Star16Filled, Trophy20Filled } from '@fluentui/react-icons'
 import TiltedGridHero from '../../components/TiltedGridHero'
 import { getProductDetailPath } from '../../routes/paths'
-import { formatRating } from '../../utils/format'
+import { formatRating, resolveImageUrl } from '../../utils/format'
 
 const featuredProductPropType = PropTypes.shape({
   id: PropTypes.string.isRequired,
@@ -334,12 +334,19 @@ CardCaption.propTypes = {
   styles: PropTypes.object.isRequired,
 }
 
+// Imagen de reserva de la banda: el mismo dibujo de «sin imagen» que las tarjetas del catálogo, pequeño y centrado en
+// una tesela 4:3 con fondo neutro (la banda recorta las imágenes para llenar la tesela).
+const IMAGEN_RESERVA =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 120'%3E%3Crect width='160' height='120' fill='%23f0f0f0'/%3E%3Cg transform='translate(62 42) scale(1.5)'%3E%3Cpath d='M3 3l18 18M10 12l-4 6h12l-3-4-2 2M6 6h11a2 2 0 0 1 2 2v8' fill='none' stroke='%23999999' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E"
+
+// Las imágenes se resuelven como en el resto del catálogo (resolveImageUrl): las subidas se guardan como
+// /api/product-images/<id> y, en la app de Android, sin la dirección del backend apuntaban a la propia app. Un producto
+// sin imagen ya no desaparece del ranking: sale con la de reserva.
 function createShowcaseCards(products, ranking, styles) {
   return products
     .map((product, index) => ({ product, rank: index + 1 }))
-    .filter(({ product }) => product.imagen)
     .map(({ product, rank }) => ({
-      src: product.imagen,
+      src: product.imagen ? resolveImageUrl(product.imagen) : IMAGEN_RESERVA,
       alt: product.nombre,
       caption: (
         <CardCaption
@@ -381,10 +388,6 @@ function RankingVisual({
     )
   }
 
-  if (cards.length === 0) {
-    return null
-  }
-
   const label = isValorados
     ? 'Los mejor valorados en movimiento'
     : 'Los más vendidos en movimiento'
@@ -396,6 +399,7 @@ function RankingVisual({
         data-sin-gesto-atras=""
         className={styles.band}
         images={cards}
+        fallbackSrc={IMAGEN_RESERVA}
         onSelect={onSelect}
         tileHeight={56}
         aspectRatio={4 / 3}
