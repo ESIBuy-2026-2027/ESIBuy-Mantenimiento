@@ -14,7 +14,10 @@ import jakarta.validation.constraints.Size;
 import es.uclm.esibuy.backend.productos.application.port.in.CrearProductoCommand;
 import es.uclm.esibuy.backend.productos.application.port.in.ModificarProductoCommand;
 
-/** Cuerpo del alta (HU31) y de la modificación (HU34) de un producto. No lleva vendedor: sale de la sesión. */
+/**
+ * Cuerpo del alta (HU31) y de la modificación (HU34) de un producto. No lleva vendedor: sale de la sesión.
+ * {@code stockEsperado} solo cuenta al modificar: el stock que vio el vendedor al abrir el formulario (opcional).
+ */
 public record ProductoRequest(
         @NotBlank @Size(max = 100) String nombre,
         @Size(max = 1000) String descripcion,
@@ -24,7 +27,8 @@ public record ProductoRequest(
         @Pattern(regexp = "(?i)(https?://\\S+|/api/product-images/[a-f0-9]{24})?") String imagen,
         @NotNull Boolean disponible,
         @NotNull @Valid DescuentoDto descuento,
-        @NotNull @Valid DescuentoDto descuentoPremium
+        @NotNull @Valid DescuentoDto descuentoPremium,
+        @Min(0) Integer stockEsperado
 ) {
 
     CrearProductoCommand aComando(String emailVendedor) {
@@ -34,6 +38,6 @@ public record ProductoRequest(
 
     ModificarProductoCommand aComandoModificacion(String emailVendedor, String productoId) {
         return new ModificarProductoCommand(emailVendedor, productoId, nombre, descripcion, precio, stock, categoriaId,
-                imagen, disponible, descuento.aDominio(), descuentoPremium.aDominio());
+                imagen, disponible, descuento.aDominio(), descuentoPremium.aDominio(), stockEsperado);
     }
 }

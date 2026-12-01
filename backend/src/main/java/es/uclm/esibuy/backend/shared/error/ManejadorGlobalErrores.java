@@ -42,6 +42,7 @@ import es.uclm.esibuy.backend.productos.domain.exception.ImagenNoSeguraException
 import es.uclm.esibuy.backend.productos.domain.exception.ProductoDuplicadoException;
 import es.uclm.esibuy.backend.productos.domain.exception.ProductoInvalidoException;
 import es.uclm.esibuy.backend.productos.domain.exception.ProductoNoEncontradoException;
+import es.uclm.esibuy.backend.productos.domain.exception.StockCambiadoException;
 import es.uclm.esibuy.backend.usuarios.application.port.out.exception.EnvioEmailException;
 import es.uclm.esibuy.backend.usuarios.domain.exception.AuthenticatorYaDadoDeAltaException;
 import es.uclm.esibuy.backend.usuarios.domain.exception.AutobloqueoNoPermitidoException;
@@ -293,6 +294,15 @@ public class ManejadorGlobalErrores {
     @ResponseStatus(HttpStatus.CONFLICT)
     public RespuestaError productoDuplicado() {
         return new RespuestaError("El producto ya existe con el mismo nombre", "PRODUCT_NAME_ALREADY_EXISTS");
+    }
+
+    // 409 + code cuando el stock ha cambiado desde que el vendedor abrió el producto para editarlo (HU34), p. ej. por
+    // una compra: no se guarda, para no recuperar stock ya vendido
+    @ExceptionHandler(StockCambiadoException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public RespuestaError stockCambiado() {
+        return new RespuestaError("El stock del producto ha cambiado. Recárgalo y vuelve a guardar",
+                "PRODUCT_STOCK_CHANGED");
     }
 
     // 400 + code cuando la imagen del producto no supera el antivirus (HU31 y HU34,

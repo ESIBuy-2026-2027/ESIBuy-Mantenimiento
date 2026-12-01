@@ -52,6 +52,11 @@ public interface ProductoRepositoryPort {
     // cambie a la vez una compra o una cancelación. Devuelve el producto como estaba antes (AB#529); vacío si no existe
     Optional<Producto> cambiarDisponibilidad(String id, boolean disponible);
 
+    // Modifica el producto (HU34) solo si su stock sigue siendo el esperado, en una sola operación: una compra entre la
+    // lectura y el guardado no se pisa. Conserva las valoraciones y la fecha de creación. Devuelve el producto guardado;
+    // vacío si el stock ya no era ese (o el producto ya no existe)
+    Optional<Producto> modificarSiStockEs(Producto producto, int stockEsperado);
+
     // Media y número de valoraciones del producto (HU13), ya calculados con todas sus valoraciones
     void actualizarValoracion(String id, double media, int numero);
 }

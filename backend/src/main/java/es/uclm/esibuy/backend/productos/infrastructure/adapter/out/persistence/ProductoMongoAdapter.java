@@ -135,6 +135,34 @@ public class ProductoMongoAdapter implements ProductoRepositoryPort {
         return Optional.ofNullable(antes).map(mapper::aDominio);
     }
 
+    // Los campos que edita el vendedor, con la condición del stock en la misma operación. Las valoraciones y createdAt no
+    // se tocan; updatedAt se pone a mano porque la auditoría de Spring Data solo actúa al guardar documentos
+    @Override
+    public Optional<Producto> modificarSiStockEs(Producto producto, int stockEsperado) {
+        ProductoDocument documento = mapper.aDocumento(producto);
+        Update cambios = new Update()
+                .set(CAMPO_NOMBRE, documento.getNombre())
+                .set("descripcion", documento.getDescripcion())
+                .set(CAMPO_PRECIO, documento.getPrecio())
+                .set(CAMPO_STOCK, documento.getStock())
+                .set(CAMPO_CATEGORIA_ID, documento.getCategoriaId())
+                .set("imagen", documento.getImagen())
+                .set(CAMPO_DISPONIBLE, documento.isDisponible())
+                .set("descuento", documento.getDescuento())
+                .set("descuentoPremium", documento.getDescuentoPremium())
+                .currentDate("updatedAt");
+        Query conElStockEsperado = new Query(Criteria.where("_id").is(producto.getId())
+                .and(CAMPO_STOCK).is(stockEsperado));
+        try {
+            ProductoDocument guardado = mongoTemplate.findAndModify(conElStockEsperado, cambios,
+                    FindAndModifyOptions.options().returnNew(true), ProductoDocument.class);
+            return Optional.ofNullable(guardado).map(mapper::aDominio);
+        } catch (DuplicateKeyException duplicateKeyException) {
+            // El índice único (vendedorId, nombre): otro producto del vendedor ha cogido ese nombre a la vez
+            throw new ProductoDuplicadoException(duplicateKeyException);
+        }
+    }
+
     @Override
     public ProductoPage listarPorVendedor(String vendedorId, ListarProductosQuery query) {
         Criteria criterios = construirCriterios(vendedorId, query);

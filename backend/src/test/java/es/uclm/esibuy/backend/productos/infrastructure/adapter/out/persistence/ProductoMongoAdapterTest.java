@@ -747,6 +747,31 @@ class ProductoMongoAdapterTest {
         assertTrue(adapter.reponerStock("000000000000000000000000", 1).isEmpty());
     }
 
+    // El vendedor abrió el formulario con 5 unidades. Si siguen siendo 5, se guarda su edición (sin tocar las
+    // valoraciones); si entretanto se ha vendido una, no se toca nada
+    @Test
+    @DisplayName("HU34-CP21: modificar con el stock esperado guarda si el stock sigue siendo ese y no toca nada si ha cambiado")
+    void modificarSiStockEsGuardaSoloSiNoHaCambiado() {
+        String id = adapter.guardar(producto(null, 5)).getId();
+        adapter.actualizarValoracion(id, 4.5, 2);
+        Producto editado = crearProducto(id, "v-1", "Teclado inalámbrico", "Bluetooth", new BigDecimal("79.90"), 8,
+                "cat-2", "", true, Descuento.sinDescuento(), Descuento.sinDescuento());
+
+        Producto guardado = adapter.modificarSiStockEs(editado, 5).orElseThrow();
+
+        assertEquals("Teclado inalámbrico", guardado.getNombre());
+        assertEquals("Bluetooth", guardado.getDescripcion());
+        assertEquals("cat-2", guardado.getCategoriaId());
+        assertEquals(8, guardado.getStock());
+        assertEquals(0, new BigDecimal("79.90").compareTo(guardado.getPrecio()));
+        assertEquals(4.5, guardado.getValoracionMedia());
+        assertEquals(2, guardado.getNumeroValoraciones());
+
+        adapter.descontarStock(id, 1);
+        assertTrue(adapter.modificarSiStockEs(editado, 8).isEmpty());
+        assertEquals(7, adapter.buscarPorId(id).orElseThrow().getStock());
+    }
+
     // El validador de la colección no exige el descuento, pero el dominio sí: un documento antiguo sin él
     @Test
     @DisplayName("HU529-CP35: si el producto guardado no cumple el dominio, reponer stock suma igual las unidades y no lanza")
