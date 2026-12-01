@@ -597,7 +597,6 @@ export default function ProductDetail({
       </div>
 
       <section
-        id="valoraciones-producto"
         className={styles.section}
         aria-labelledby="valoraciones-producto"
       >
