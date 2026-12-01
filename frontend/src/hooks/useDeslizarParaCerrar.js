@@ -9,8 +9,7 @@ const SIN_GESTO = { handlers: {}, style: undefined, descartada: false }
 
 // Cerrar una notificación flotante deslizándola (solo en el móvil, `activo`). Mientras se arrastra sigue al dedo; al
 // soltar, si se ha llevado lo bastante lejos sale de la pantalla y avisa con `alDescartar`; si no, vuelve a su sitio.
-// Un toque sin arrastrar no hace nada, para poder pulsar sus botones. Lleva data-sin-gesto-atras para que arrastrarla
-// a la derecha no se confunda con volver atrás (useGestoAtras).
+// Un toque sin arrastrar no hace nada, para poder pulsar sus botones.
 export function useDeslizarParaCerrar(activo, alDescartar) {
   const inicio = useRef(null)
   const [arrastre, setArrastre] = useState(null)
@@ -27,7 +26,6 @@ export function useDeslizarParaCerrar(activo, alDescartar) {
   }
 
   const handlers = {
-    'data-sin-gesto-atras': '',
     onTouchStart: (evento) => {
       if (salida) return
       const [dedo] = evento.touches
