@@ -157,6 +157,16 @@ class GeneracionAlertasServiceTest {
                 alertas.stream().map(Alerta::getTipo).toList());
     }
 
+    // Decisión del equipo: de un producto inactivo o agotado no interesa el precio
+    @Test
+    @DisplayName("HU529-CP36: una bajada de precio no se avisa si el producto no se puede comprar después del cambio")
+    void unaBajadaDeUnProductoQueNoSePuedeComprarNoSeAvisa() {
+        servicio.notificarCambio(cambio(new Situacion(CIEN, NOVENTA, true), new Situacion(NOVENTA, OCHENTA, false)));
+        servicio.notificarCambio(cambio(new Situacion(CIEN, NOVENTA, false), new Situacion(NOVENTA, OCHENTA, false)));
+
+        verifyNoInteractions(favoritos, tiposCliente, alertaRepository);
+    }
+
     // Dos cambios a la vez (p. ej. el vendedor repone stock mientras se cancela un pedido) ven los dos que vuelve
     @Test
     @DisplayName("HU529-CP34: quien tiene sin leer la alerta de disponibilidad de ese producto no recibe otra")
@@ -233,7 +243,20 @@ class GeneracionAlertasServiceTest {
                 () -> assertEquals("Teclado", alerta.getDetalle().nombreProducto()),
                 () -> assertEquals("https://img.test/p.png", alerta.getDetalle().imagenProducto()),
                 () -> assertEquals("cat-1", alerta.getDetalle().categoriaId()));
-        verifyNoInteractions(favoritos, tiposCliente);
+        verifyNoInteractions(tiposCliente);
+    }
+
+    // Decisión del equipo: para quien ya lo tiene en favoritos no es «nuevo»; le llega la de disponibilidad (HU529)
+    @Test
+    @DisplayName("HU530-CP38: quien ya tiene el producto en favoritos no recibe la alerta de producto nuevo")
+    void quienLoTieneEnFavoritosNoRecibeProductoNuevo() {
+        when(categoriasFavoritas.clientesConCategoriaFavorita("cat-1")).thenReturn(List.of("c-1", "c-2"));
+        when(alertaRepository.clientesConAlerta("p-1", TipoAlerta.PRODUCTO_NUEVO)).thenReturn(Set.of());
+        when(favoritos.clientesConFavorito("p-1")).thenReturn(List.of("c-1"));
+
+        servicio.notificarProductoNuevo(NUEVO);
+
+        assertEquals(List.of("c-2"), alertasGuardadas().stream().map(Alerta::getClienteId).toList());
     }
 
     @Test
