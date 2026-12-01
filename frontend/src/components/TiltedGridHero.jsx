@@ -18,6 +18,13 @@ const CAMERA = 1.6
 const MAX_WIDTH = 55
 const REINICIO_MS = 150
 
+function marcarImagenFallida(setFailedImages, src) {
+  setFailedImages((previous) => {
+    if (previous[src]) return previous
+    return { ...previous, [src]: true }
+  })
+}
+
 function arc(bend) {
   return (CAMERA - 1 + Math.cos(bend)) / (2 * CAMERA * Math.sin(bend))
 }
@@ -289,9 +296,7 @@ export default function TiltedGridHero({
       const image = new Image()
 
       if (fallbackSrc) {
-        image.onerror = () => {
-          setFailedImages((previous) => (previous[src] ? previous : { ...previous, [src]: true }))
-        }
+        image.onerror = () => marcarImagenFallida(setFailedImages, src)
       }
 
       image.src = src
