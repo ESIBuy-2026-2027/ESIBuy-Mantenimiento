@@ -219,7 +219,11 @@ describe('AppHeader', () => {
     renderApp('/products')
 
     const nav = await screen.findByRole('navigation', { name: 'Cuenta' })
-    expect(await within(nav).findByRole('button', { name: 'Mis alertas' })).toBeInTheDocument()
+    const carrito = await within(nav).findByRole('button', { name: 'Carrito, vacío' })
+    const alertas = within(nav).getByRole('button', { name: 'Mis alertas' })
+    const perfil = within(nav).getByRole('button', { name: 'Mi perfil' })
+    expect(carrito.compareDocumentPosition(alertas) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(alertas.compareDocumentPosition(perfil) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(within(nav).queryByRole('link', { name: 'Favoritos' })).not.toBeInTheDocument()
     expect(within(nav).queryByRole('link', { name: 'Listas de deseos' })).not.toBeInTheDocument()
     await user.click(within(nav).getByRole('button', { name: 'Mi perfil' }))
