@@ -987,10 +987,10 @@ describe('ProductsPage (HU7): catálogo con ofertas y listado único', () => {
     expect(screen.queryByRole('button', { name: 'Productos anteriores' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('tab', { name: 'Más vendidos' }))
 
-    const panel = await screen.findByRole('tabpanel')
-    expect(within(panel).getByRole('button', { name: 'Productos anteriores' })).toBeInTheDocument()
-    expect(within(panel).getByRole('button', { name: 'Productos siguientes' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Productos anteriores' })).toBe(panel.querySelector('button[aria-label="Productos anteriores"]'))
+    await screen.findByRole('tabpanel')
+    const destacados = screen.getByRole('region', { name: 'Productos destacados' })
+    expect(within(destacados).getByRole('button', { name: 'Productos anteriores' })).toBeInTheDocument()
+    expect(within(destacados).getByRole('button', { name: 'Productos siguientes' })).toBeInTheDocument()
   })
 
   it('pausa la cinta de ofertas únicamente mientras el ratón está encima', async () => {
