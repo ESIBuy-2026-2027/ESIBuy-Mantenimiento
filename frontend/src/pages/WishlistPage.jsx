@@ -41,11 +41,14 @@ import {
 } from '../api/wishlist'
 import EmptyState from '../components/EmptyState'
 import { usePageStyles } from '../components/pageStyles'
+import Pagination from '../components/Pagination'
 import AddToCartButton from '../features/cart/AddToCartButton'
 import EditWishlistDialog from '../features/wishlist/EditWishlistDialog'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { getProductDetailPath } from '../routes/paths'
 import { formatDate, formatPrice, resolveImageUrl } from '../utils/format'
+
+const PAGE_SIZE = 10
 
 const useStyles = makeStyles({
   listsContainer: {
@@ -275,6 +278,7 @@ export default function WishlistPage() {
   const [borrando, setBorrando] = useState(false)
   // Las que el cliente ha plegado o desplegado: identificador de la lista → si está desplegada
   const [desplegadas, setDesplegadas] = useState({})
+  const [paginas, setPaginas] = useState({})
 
   const listas = actualizadas ?? cargadas
   const listaEditando = listas?.find((l) => l.id === editandoId) ?? null
@@ -388,7 +392,11 @@ export default function WishlistPage() {
 
       {listas && listas.length > 0 && (
         <div className={styles.listsContainer}>
-          {listas.map((lista) => (
+          {listas.map((lista) => {
+            const totalPages = Math.ceil(lista.items.length / PAGE_SIZE)
+            const currentPage = Math.min(paginas[lista.id] ?? 1, Math.max(totalPages, 1))
+            const itemsPagina = lista.items.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+            return (
             <Card key={lista.id} className={styles.listCard}>
               <div className={styles.listHeader}>
                 <div className={styles.listTitle}>
@@ -429,7 +437,7 @@ export default function WishlistPage() {
               )}
               {lista.items.length > 0 && estaDesplegada(lista) && (
                 <ul aria-label={`Productos de ${lista.nombre}`} className={styles.list}>
-                  {lista.items.map((item) => (
+                  {itemsPagina.map((item) => (
                     <li key={item.productoId} className={styles.entry}>
                       <WishlistItem
                         item={item}
@@ -442,8 +450,18 @@ export default function WishlistPage() {
                   ))}
                 </ul>
               )}
+              {lista.items.length > 0 && estaDesplegada(lista) && (
+                <Pagination
+                  page={currentPage}
+                  totalPages={totalPages}
+                  totalItems={lista.items.length}
+                  pageSize={PAGE_SIZE}
+                  itemLabel="productos"
+                  onPageChange={(nextPage) => setPaginas((prev) => ({ ...prev, [lista.id]: nextPage }))}
+                />
+              )}
             </Card>
-          ))}
+          )})}
         </div>
       )}
 
