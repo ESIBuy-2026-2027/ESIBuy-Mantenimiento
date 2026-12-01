@@ -48,6 +48,10 @@ import LinkButton from './LinkButton'
 const MOVIL = '@media (max-width: 767px)'
 const MOVIL_ESTRECHO = '@media (max-width: 600px)'
 const MEDIO = '@media (min-width: 768px) and (max-width: 1279px)'
+// Con sesión de cliente (AppLayout marca <html> con data-zona-cliente), en el móvil los accesos miden 44 px de alto,
+// lo mínimo para el dedo. Al vendedor y al administrador no les cambia nada.
+const MOVIL_CLIENTE = MOVIL
+const TACTIL_CLIENTE = { ':global(html[data-zona-cliente])': { minHeight: '44px' } }
 
 // Oculto a la vista, pero no a los lectores de pantalla
 const visuallyHidden = {
@@ -193,6 +197,7 @@ const useStyles = makeStyles({
   },
   navAction: {
     minHeight: '40px',
+    [MOVIL_CLIENTE]: TACTIL_CLIENTE,
     paddingLeft: tokens.spacingHorizontalM,
     paddingRight: tokens.spacingHorizontalM,
     borderRadius: tokens.borderRadiusCircular,
@@ -228,6 +233,7 @@ const useStyles = makeStyles({
   },
   profileTrigger: {
     minHeight: '40px',
+    [MOVIL_CLIENTE]: TACTIL_CLIENTE,
     paddingLeft: tokens.spacingHorizontalM,
     paddingRight: tokens.spacingHorizontalM,
     borderRadius: tokens.borderRadiusCircular,
@@ -367,6 +373,7 @@ const useStyles = makeStyles({
   },
   accountMenuItem: {
     minHeight: '40px',
+    [MOVIL_CLIENTE]: TACTIL_CLIENTE,
     paddingLeft: tokens.spacingHorizontalM,
     paddingRight: tokens.spacingHorizontalM,
     borderRadius: tokens.borderRadiusMedium,

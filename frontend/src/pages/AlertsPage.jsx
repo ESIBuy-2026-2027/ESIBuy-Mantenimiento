@@ -327,6 +327,10 @@ const useStyles = makeStyles({
       gridTemplateColumns: '1fr 1fr',
       columnGap: tokens.spacingHorizontalS,
     },
+    // En el móvil, 44 px de alto para el dedo
+    [MOVIL_AVISOS]: {
+      '& .fui-Button': { minHeight: '44px' },
+    },
   },
   cta: {
     color: '#FFFFFF',

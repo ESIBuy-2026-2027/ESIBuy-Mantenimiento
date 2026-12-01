@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { makeStyles, tokens } from '@fluentui/react-components'
 import { Outlet, useLocation } from 'react-router-dom'
 import { ROLES } from '../auth/roles'
@@ -26,8 +27,20 @@ export default function AppLayout() {
   const { user } = useAuth()
   const esMovil = useEsMovil()
 
+  const esCliente = user?.rol === ROLES.CLIENTE
+
   // Deslizar a la derecha para volver atrás: solo el cliente y solo en el móvil (en escritorio, como siempre)
-  useGestoAtras(esMovil && user?.rol === ROLES.CLIENTE)
+  useGestoAtras(esMovil && esCliente)
+
+  // Marca la zona del cliente en <html> para los objetivos táctiles de 44 px del móvil (index.css). Va en <html> y no en
+  // la página porque los diálogos, cajones y menús de Fluent se pintan fuera de ella.
+  useEffect(() => {
+    if (!esCliente) return undefined
+    document.documentElement.dataset.zonaCliente = ''
+    return () => {
+      delete document.documentElement.dataset.zonaCliente
+    }
+  }, [esCliente])
 
   return (
     <CartProvider>
