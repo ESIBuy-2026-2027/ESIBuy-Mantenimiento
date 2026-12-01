@@ -48,9 +48,12 @@ const ETIQUETAS = {
 // Si el backend añade un estado que el frontend aún no conoce, se muestra su valor tal cual
 export const etiquetaDeEstado = (estado) => ETIQUETAS[estado] ?? estado
 
-// Color del badge de cada estado
-export const colorDeEstado = (estado) => {
-  if (estado === 'ENTREGADO') return 'success'
-  if (estado === CANCELADO) return 'danger'
-  return 'brand'
+// Color de cada estado, el mismo en las tarjetas de la gestión de pedidos, en los listados y en el detalle,
+// para distinguir los pedidos de un vistazo. El texto va en un tono más oscuro que el fondo para que se lea bien.
+export const COLORES_ESTADO = {
+  PAGADO: { fondo: '#EFF6FF', fondoHover: '#DBEAFE', borde: '#93C5FD', texto: '#1D4ED8' },
+  PREPARANDO: { fondo: '#FFFBEB', fondoHover: '#FEF3C7', borde: '#FCD34D', texto: '#92400E' },
+  ENVIADO: { fondo: '#FFF7ED', fondoHover: '#FFEDD5', borde: '#FDBA74', texto: '#C2410C' },
+  ENTREGADO: { fondo: '#F0FDF4', fondoHover: '#DCFCE7', borde: '#86EFAC', texto: '#15803D' },
+  [CANCELADO]: { fondo: '#FEF2F2', fondoHover: '#FEE2E2', borde: '#FCA5A5', texto: '#B91C1C' },
 }
