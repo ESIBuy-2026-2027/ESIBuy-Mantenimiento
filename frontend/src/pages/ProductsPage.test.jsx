@@ -1112,9 +1112,12 @@ describe('ProductsPage (HU7): catálogo con ofertas y listado único', () => {
 // Abre el cajón de filtros y pone el foco en su primer campo, como al tocarlo. En jsdom, el modalizer de Fluent
 // (tabster) a veces no ve entrar el foco cuando el cajón se lo da a sí mismo y lo deja con aria-hidden; en el
 // navegador el foco pasa a un botón del cajón y queda accesible (comprobado en Edge).
+// El cajón se busca sin nombre: Testing Library no calcula el nombre de un elemento con aria-hidden (aunque se pida
+// hidden: true), así que buscarlo por «Filtros» fallaba al azar. El nombre se comprueba aparte con su aria-label.
 async function abrirCajonDeFiltros(user) {
   await user.click(screen.getByRole('button', { name: /^Filtros/ }))
-  const cajon = await screen.findByRole('dialog', { name: 'Filtros', hidden: true })
+  const cajon = await screen.findByRole('dialog', { hidden: true })
+  expect(cajon).toHaveAttribute('aria-label', 'Filtros')
   act(() => within(cajon).getByRole('combobox', { name: /categoría/i, hidden: true }).focus())
   await waitFor(() => expect(cajon).not.toHaveAttribute('aria-hidden'))
   return cajon

@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { RouterProvider, createMemoryRouter } from 'react-router-dom'
-import { FluentProvider, webLightTheme } from '@fluentui/react-components'
+import { FluentProvider, tokens, webLightTheme } from '@fluentui/react-components'
 import AuthProvider from '../auth/AuthProvider'
 import { server } from '../mocks/server'
 import LoginPage from '../pages/LoginPage'
@@ -575,7 +575,7 @@ describe('AppHeader (HU45): acceso a ESIBuy Premium', () => {
     await waitFor(() => expect(campanita).toHaveAccessibleDescription(/sin leer/))
     await user.click(screen.getByRole('button', { name: 'Mis alertas' }))
     const panel = await screen.findByRole('dialog', { name: 'Alertas' })
-    expect(panel).toHaveStyle({ position: 'fixed', left: 'auto', right: '16px', margin: '0px' })
+    expect(panel).toHaveStyle({ position: 'fixed', left: 'auto', right: tokens.spacingHorizontalL, margin: '0px' })
     await user.click(within(panel).getByRole('link', { name: /Ver todas las alertas/ }))
 
     await esperarRuta('/alerts')

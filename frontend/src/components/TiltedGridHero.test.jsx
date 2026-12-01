@@ -152,29 +152,51 @@ describe('TiltedGridHero: cambio de tamaño de la página', () => {
 
 describe('TiltedGridHero: imagen de reserva', () => {
   const RESERVA = 'data:image/svg+xml,reserva'
+  const ROTA = 'https://tienda.test/rota.png'
+
+  // La banda no escucha el error en sus <img>: lo detecta al precargar cada imagen con new Image(). Los tests se
+  // quedan con esas precargas para hacerlas fallar como lo haría el navegador.
+  // Image se restaura a mano: vi.unstubAllGlobals() quitaría también los dobles globales de setup.js (ResizeObserver)
+  const ImagenDelNavegador = globalThis.Image
+  let precargadas
+
+  beforeEach(() => {
+    precargadas = []
+    globalThis.Image = function ImagenPrecargada() {
+      const imagen = new ImagenDelNavegador()
+      precargadas.push(imagen)
+      return imagen
+    }
+  })
+
+  afterEach(() => {
+    globalThis.Image = ImagenDelNavegador
+  })
+
+  const fallarPrecargas = () => precargadas.forEach((imagen) => fireEvent.error(imagen))
+  // Al cambiar a la de reserva, cada <img> es un elemento nuevo: se vuelven a buscar en cada comprobación
+  const direcciones = (container) => [...container.querySelectorAll('img')].map((imagen) => imagen.getAttribute('src'))
 
   it('imagenes-tops: si una imagen no carga se ve la de reserva, una sola vez', () => {
-    const { container } = renderConTema(
-      <TiltedGridHero images={[{ src: 'https://tienda.test/rota.png', alt: 'Rota' }]} fallbackSrc={RESERVA} />,
-    )
-    const imagenes = [...container.querySelectorAll('img')]
-    expect(imagenes.length).toBeGreaterThan(0)
+    const { container } = renderConTema(<TiltedGridHero images={[{ src: ROTA, alt: 'Rota' }]} fallbackSrc={RESERVA} />)
+    expect(direcciones(container).length).toBeGreaterThan(0)
+    expect(precargadas.length).toBeGreaterThan(0)
 
-    imagenes.forEach((imagen) => fireEvent.error(imagen))
-    expect(imagenes.every((imagen) => imagen.getAttribute('src') === RESERVA)).toBe(true)
+    fallarPrecargas()
+    expect(direcciones(container).every((src) => src === RESERVA)).toBe(true)
 
     // Si también fallase la de reserva, no se vuelve a cambiar (sin bucle)
-    imagenes[0].setAttribute('src', 'https://tienda.test/otra.png')
-    fireEvent.error(imagenes[0])
-    expect(imagenes[0].getAttribute('src')).toBe('https://tienda.test/otra.png')
+    fireEvent.error(container.querySelector('img'))
+    fallarPrecargas()
+    expect(direcciones(container).every((src) => src === RESERVA)).toBe(true)
   })
 
   it('imagenes-tops: sin imagen de reserva, una imagen rota se deja como está', () => {
-    const { container } = renderConTema(<TiltedGridHero images={[{ src: 'https://tienda.test/rota.png' }]} />)
-    const [imagen] = container.querySelectorAll('img')
+    const { container } = renderConTema(<TiltedGridHero images={[{ src: ROTA }]} />)
 
-    fireEvent.error(imagen)
+    fallarPrecargas()
+    fireEvent.error(container.querySelector('img'))
 
-    expect(imagen.getAttribute('src')).toBe('https://tienda.test/rota.png')
+    expect(direcciones(container).every((src) => src === ROTA)).toBe(true)
   })
 })
