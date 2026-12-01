@@ -67,10 +67,12 @@ describe('SecurityFactors: configuración de seguridad', () => {
             authenticatorVerifiedAt: '2026-11-11T10:00:00Z',
         }
 
+        let cuerpo
+
         server.use(
             http.get('/api/seguridad/factores', () => HttpResponse.json(configuracion)),
             http.patch('/api/seguridad/factores', async ({ request }) => {
-                const cuerpo = await request.json()
+                cuerpo = await request.json()
                 return HttpResponse.json({ ...configuracion, ...cuerpo })
             }),
         )
@@ -84,6 +86,7 @@ describe('SecurityFactors: configuración de seguridad', () => {
         expect(await screen.findByText(/configuración de seguridad se ha guardado/i)).toBeInTheDocument()
         expect(screen.getByRole('checkbox', { name: /código de verificación por correo/i })).toBeChecked()
         expect(screen.getByRole('checkbox', { name: /microsoft authenticator/i })).toBeChecked()
+        expect(cuerpo).toEqual({ emailOtpEnabled: true, authenticatorEnabled: true })
     })
 
     it('permite descartar cambios sin enviarlos', async () => {

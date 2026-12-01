@@ -18,7 +18,7 @@ const MAXIMO_COMENTARIO = 500
 
 // Errores que el backend explica con su code (HU13); el resto, un mensaje general
 const MENSAJES_POR_CODIGO = {
-  PRODUCT_NOT_PURCHASED: 'Solo puedes valorar productos que has comprado.',
+  PRODUCT_NOT_PURCHASED: 'Solo puedes valorar productos de pedidos entregados.',
   REVIEW_ALREADY_EXISTS: 'Ya has valorado este producto.',
 }
 const MENSAJE_DATOS_NO_VALIDOS = 'Revisa la puntuación y el comentario.'

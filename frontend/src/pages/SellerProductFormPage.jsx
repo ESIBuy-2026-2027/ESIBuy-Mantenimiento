@@ -78,16 +78,10 @@ export default function SellerProductFormPage() {
       const saved = await guardarProducto(payload, productId)
       const savedId = productId || saved?.id
 
-      if (imageFile) {
-        if (isEdit || createdProductId) {
-          const imagenSubida = await subirImagen(imageFile, savedId)
-          if (!imagenSubida) return
-        } else {
-          uploadSellerProductImage(savedId, imageFile).catch(() => {
-            // El producto ya quedó creado; la imagen puede reintentarse editándolo.
-          })
-        }
-      }
+      // También en el alta se espera a la imagen: si el backend la rechaza (p. ej. por insegura), se avisa y se queda
+      // en el formulario; al reintentar se modifica el producto ya creado (createdProductId) en vez de duplicarlo.
+      const imagenSubida = await subirImagen(imageFile, savedId)
+      if (!imagenSubida) return
 
       navigate(PATHS.SELLER_PRODUCTS, {
         state: {

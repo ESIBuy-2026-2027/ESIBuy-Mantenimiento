@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { AuthContext } from '../auth/AuthContext'
 import { renderWithProviders } from '../test/utils'
 import Home from './Home'
@@ -17,7 +18,7 @@ describe('Home', () => {
     renderHome()
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/bienvenido a esibuy/i)
-    expect(screen.getByText(/marketplace de la comunidad universitaria/i)).toBeInTheDocument()
+    expect(screen.getByText(/el marketplace donde encontrarás productos de calidad/i)).toBeInTheDocument()
     expect(screen.getByRole('img', { name: /ilustración de un portátil/i })).toHaveAttribute(
       'src',
       '/images/esibuy-home-illustration.png',
@@ -46,10 +47,27 @@ describe('Home', () => {
     expect(screen.getByText('Gran variedad')).toBeInTheDocument()
   })
 
-  it('home_alRenderizar_muestraElAccesoAlCatalogo', () => {
+  it('home_alCambiarAlRankingDeVentas_muestraLosProductosMasVendidos', async () => {
+    const user = userEvent.setup()
     renderHome()
 
-    expect(screen.getByRole('link', { name: /ver catálogo/i })).toHaveAttribute('href', '/products')
+    const mejorValorados = await screen.findByRole('button', { name: /top 10 mejor valorados/i })
+    const masVendidos = screen.getByRole('button', { name: /top 10 más vendidos/i })
+
+    expect(mejorValorados).toHaveAttribute('aria-pressed', 'true')
+    await user.click(masVendidos)
+
+    expect(masVendidos).toHaveAttribute('aria-pressed', 'true')
+    const ranking = screen.getByRole('list', { name: 'Top 10 más vendidos' })
+    expect(await within(ranking).findByText('12 vendidas')).toBeInTheDocument()
+    expect(within(ranking).getByText('Auriculares inalámbricos')).toBeInTheDocument()
+  })
+
+  // b9f2e17f quitó el enlace «Ver catálogo» de la portada (decisión del equipo)
+  it('home_alRenderizar_noMuestraElAccesoAlCatalogo', () => {
+    renderHome()
+
+    expect(screen.queryByRole('link', { name: /ver catálogo/i })).not.toBeInTheDocument()
   })
 
   it('home_sinSesion_noMuestraLaLlamadaFinalARegistro', () => {

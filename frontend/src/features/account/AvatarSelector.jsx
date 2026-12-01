@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types'
-import { Avatar, Field, makeStyles, tokens } from '@fluentui/react-components'
+import { Avatar, makeStyles, mergeClasses, tokens, useId } from '@fluentui/react-components'
 import { AnimalCat24Regular, AnimalDog24Regular, AnimalRabbit24Regular } from '@fluentui/react-icons'
 
 const AVATARES = [
@@ -9,18 +9,24 @@ const AVATARES = [
 ]
 
 const useStyles = makeStyles({
+  grupo: { border: 0, margin: 0, padding: 0, minWidth: 0 },
+  leyenda: { padding: 0 },
   opciones: { display: 'flex', flexWrap: 'wrap', gap: tokens.spacingHorizontalL },
   opcion: {
+    position: 'relative',
     width: '88px', height: '88px', minWidth: '88px', minHeight: '88px',
     display: 'grid', placeItems: 'center', boxSizing: 'border-box',
     border: '2px solid transparent', borderRadius: '16px',
     backgroundColor: 'transparent', cursor: 'pointer',
     ':hover': { background: '#fff7f0', border: '1px solid #f6c6a7' },
-    ':focus-visible': { outline: '2px solid #f05a0a', outlineOffset: '2px' },
-    '&[aria-pressed="true"]': { border: '1.5px solid #f05a0a', backgroundColor: '#fff5ed' },
-    '&[aria-pressed="true"]:hover': { border: '1.5px solid #f05a0a', backgroundColor: '#fff5ed' },
-
+    '&:has(input:focus-visible)': { outline: '2px solid #f05a0a', outlineOffset: '2px' },
   },
+  seleccionada: {
+    border: '1.5px solid #f05a0a', backgroundColor: '#fff5ed',
+    ':hover': { border: '1.5px solid #f05a0a', backgroundColor: '#fff5ed' },
+  },
+  // El radio nativo queda encima de la tarjeta pero invisible: da la semántica, el teclado (flechas) y el clic.
+  radio: { position: 'absolute', inset: 0, margin: 0, opacity: 0, cursor: 'pointer' },
 })
 
 export function UserAvatar({ value, name, size = 72 }) {
@@ -29,29 +35,32 @@ export function UserAvatar({ value, name, size = 72 }) {
   return <Avatar icon={avatar.icono} color={avatar.color} size={size} aria-label={avatar.etiqueta} />
 }
 
+// Elección única entre los avatares predefinidos: un grupo de radios (radiogroup) con el aspecto de tarjetas.
 export default function AvatarSelector({ value, onChange }) {
   const styles = useStyles()
-  return (
-    <Field className={styles.grupo}>
-      <legend className={styles.leyendaOculta}>
-        Selecciona tu avatar
-      </legend>
+  const nombreGrupo = useId('avatar')
 
-      <div className={styles.opciones}>
+  return (
+    <fieldset className={styles.grupo}>
+      <legend className={styles.leyenda}>Selecciona tu avatar</legend>
+
+      <div className={styles.opciones} role="radiogroup" aria-label="Selecciona tu avatar">
         {AVATARES.map(({ valor, etiqueta, icono, color }) => (
-          <button
-            key={valor}
-            type="button"
-            className={styles.opcion}
-            aria-label={etiqueta}
-            aria-pressed={value === valor}
-            onClick={() => onChange(null, { value: valor })}
-          >
+          <label key={valor} className={mergeClasses(styles.opcion, value === valor && styles.seleccionada)}>
+            <input
+              type="radio"
+              className={styles.radio}
+              name={nombreGrupo}
+              value={valor}
+              aria-label={etiqueta}
+              checked={value === valor}
+              onChange={(event) => onChange(event, { value: valor })}
+            />
             <Avatar icon={icono} color={color} size={64} />
-          </button>
+          </label>
         ))}
       </div>
-    </Field>
+    </fieldset>
   )
 }
 

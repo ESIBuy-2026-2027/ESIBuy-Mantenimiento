@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { makeStyles } from '@fluentui/react-components'
 import {
+  makeStyles,
   Button,
   Card,
   Field,
@@ -10,6 +10,7 @@ import {
   Spinner,
   Text,
   Title2,
+  useFieldControlProps_unstable,
 } from '@fluentui/react-components'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { requestPasswordRecovery, resetPassword } from '../api/auth'
@@ -21,6 +22,7 @@ import { esEmailValido, validarPasswords } from '../features/account/accountRule
 import { erroresDelServidor } from '../features/account/registroErrors'
 import { useAuthPageStyles, useFormStyles } from '../features/auth/authFormStyles'
 import { PATHS } from '../routes/paths'
+import PropTypes from 'prop-types'
 
 const CODE_LENGTH = 6
 const CODE_PATTERN = new RegExp(`^\\d{${CODE_LENGTH}}$`)
@@ -31,6 +33,7 @@ const LONGITUD_MAXIMA_PASSWORD = 64
 const AVISO_ENVIADO = 'Si el email está registrado, te hemos enviado un código de 6 dígitos. Caduca en 10 minutos.'
 const AVISO_REENVIADO = 'Si el email está registrado, te hemos enviado otro código. El anterior ya no sirve.'
 const ERROR_ENVIO = 'No se ha podido enviar el código. Inténtalo de nuevo más tarde.'
+const ERROR_LIMITE = 'Has solicitado demasiados códigos. Espera antes de volver a intentarlo.'
 const ERROR_CODIGO = 'El código no es correcto o ha caducado. Revísalo o pide otro.'
 
 const DATOS_VACIOS = { code: '', password: '', repeticionPassword: '' }
@@ -82,6 +85,9 @@ const useCodeInputStyles = makeStyles({
 function VerificationCodeInput({ value, onChange }) {
   const styles = useCodeInputStyles()
   const [focused, setFocused] = useState(false)
+  // El input está dentro de un div, así que el Field no le llega solo: con esto recibe su id (la etiqueta del Field
+  // le da el nombre accesible), el aria-describedby del mensaje de error y el aria-invalid.
+  const fieldProps = useFieldControlProps_unstable({}, { supportsLabelFor: true })
 
   return (
     <div className={`${styles.container} ${focused ? styles.focused : ''}`}>
@@ -95,10 +101,11 @@ function VerificationCodeInput({ value, onChange }) {
         </span>
       ))}
       <input
+        {...fieldProps}
         className={styles.input}
         type="text"
         value={value}
-        onChange={(event) => onChange(event.target.value.replace(/\\D/g, '').slice(0, CODE_LENGTH))}
+        onChange={(event) => onChange(event.target.value.replace(/\D/g, '').slice(0, CODE_LENGTH))}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         inputMode="numeric"
@@ -106,10 +113,39 @@ function VerificationCodeInput({ value, onChange }) {
         pattern="[0-9]*"
         maxLength={CODE_LENGTH}
         autoFocus
-        aria-label="Código de verificación de seis dígitos"
       />
     </div>
   )
+}
+
+VerificationCodeInput.propTypes = {
+  value: PropTypes.string.isRequired,
+  onChange: PropTypes.func.isRequired,
+}
+function formatearTiempoEspera(segundos) {
+  if (!Number.isFinite(segundos) || segundos <= 0) return ''
+
+  let cantidad
+  let unidad
+
+  if (segundos < 60) {
+    cantidad = Math.ceil(segundos)
+    unidad = 'segundo'
+  } else if (segundos < 3600) {
+    cantidad = Math.ceil(segundos / 60)
+    unidad = 'minuto'
+  } else {
+    cantidad = Math.ceil(segundos / 3600)
+    unidad = 'hora'
+  }
+
+  const sufijoPlural = cantidad === 1 ? '' : 's'
+  return ` Podrás volver a solicitarlo en ${cantidad} ${unidad}${sufijoPlural}.`
+}
+
+function obtenerMensajeErrorSolicitudCodigo(error) {
+  if (error?.status !== 429) return ERROR_ENVIO
+  return `${ERROR_LIMITE}${formatearTiempoEspera(error.retryAfter)}`
 }
 
 function validarEmail(email) {
@@ -156,8 +192,8 @@ export default function ForgotPasswordPage() {
       await requestPasswordRecovery(destino)
       setEmailEnviado(destino)
       setAviso({ intent: 'info', texto: avisoEnviado })
-    } catch {
-      setAviso({ intent: 'error', texto: ERROR_ENVIO })
+    } catch (error) {
+      setAviso({ intent: 'error', texto: obtenerMensajeErrorSolicitudCodigo(error) })
     } finally {
       setEnviando(false)
     }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { server } from '../mocks/server'
@@ -25,13 +25,19 @@ function capturarRegistros(respuesta = () => new HttpResponse(null, { status: 20
 
 async function rellenarCliente(user, email) {
   await user.click(await screen.findByRole('button', { name: /cliente/i }))
-  await user.type(screen.getByLabelText(/^nombre/i), 'Ana')
-  await user.type(screen.getByLabelText(/apellidos/i), 'García')
-  await user.type(screen.getByLabelText(/fecha de nacimiento/i), '1990-05-20')
-  await user.type(screen.getByLabelText(/dni/i), '12345678Z')
-  await user.type(screen.getByLabelText(/correo electrónico/i), email)
-  await user.type(screen.getByLabelText(/^contraseña/i), PASSWORD)
-  await user.type(screen.getByLabelText(/^repetir contraseña/i), PASSWORD)
+  // Cada campo se rellena de una vez: aquí se prueba el paso por la pasarela, no el tecleo, y tecleando carácter a
+  // carácter con toda la aplicación montada los tests rozaban el tiempo máximo
+  for (const [etiqueta, valor] of [
+    [/^nombre/i, 'Ana'],
+    [/apellidos/i, 'García'],
+    [/fecha de nacimiento/i, '1990-05-20'],
+    [/dni/i, '12345678Z'],
+    [/correo electrónico/i, email],
+    [/^contraseña/i, PASSWORD],
+    [/^repetir contraseña/i, PASSWORD],
+  ]) {
+    fireEvent.change(screen.getByLabelText(etiqueta), { target: { value: valor } })
+  }
   await user.click(screen.getByRole('checkbox', { name: /política de privacidad/i }))
 }
 
@@ -40,9 +46,10 @@ async function llegarALaPasarela(email) {
   const user = userEvent.setup()
   const vista = renderApp('/register')
   await rellenarCliente(user, email)
-  await user.selectOptions(screen.getByLabelText(/tipo de cliente/i), 'PREMIUM')
+  await user.click(screen.getByRole('button', { name: /^premium/i }))
   await user.click(screen.getByRole('button', { name: /registrarse/i }))
-  await screen.findByRole('button', { name: /simular pago/i })
+  // Por texto y no por rol: buscar por rol en toda la página podía tardar más que la espera
+  await screen.findByText(/^simular pago$/i)
   return { user, ...vista }
 }
 
@@ -59,7 +66,7 @@ describe('RegisterPaymentPage (HU45): pasarela obligatoria del registro Premium'
     renderApp('/register/pago')
 
     await esperarRuta('/register')
-    expect(await screen.findByRole('heading', { level: 1, name: /crear cuenta/i })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: /registro de cliente/i })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /simular pago/i })).not.toBeInTheDocument()
   })
 
@@ -71,7 +78,7 @@ describe('RegisterPaymentPage (HU45): pasarela obligatoria del registro Premium'
     renderApp('/register/pago')
 
     await esperarRuta('/register')
-    expect(await screen.findByRole('heading', { level: 1, name: /crear cuenta/i })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: /registro de cliente/i })).toBeInTheDocument()
     expect(cuerpos).toHaveLength(0)
   })
 
@@ -113,10 +120,10 @@ describe('RegisterPaymentPage (HU45): pasarela obligatoria del registro Premium'
     await esperarRuta('/register')
     expect(screen.getByLabelText(/^nombre/i)).toHaveValue('Ana')
     expect(screen.getByLabelText(/correo electrónico/i)).toHaveValue('cambia@correo.test')
-    expect(screen.getByLabelText(/tipo de cliente/i)).toHaveValue('PREMIUM')
+    expect(screen.getByRole('button', { name: /^premium/i })).toHaveAttribute('aria-pressed', 'true')
     expect(cuerpos).toHaveLength(0)
 
-    await user.selectOptions(screen.getByLabelText(/tipo de cliente/i), 'ESTANDAR')
+    await user.click(screen.getByRole('button', { name: /^estándar/i }))
     await user.click(screen.getByRole('button', { name: /registrarse/i }))
 
     expect(await screen.findByRole('heading', { level: 1, name: /cuenta creada/i })).toBeInTheDocument()

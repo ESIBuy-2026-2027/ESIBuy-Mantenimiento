@@ -246,9 +246,9 @@ Notas:
 
 | Caso | Descripción | Tipo | Tests | Estado |
 |---|---|---|---|---|
-| HU19-CP01 | El servicio delega la consulta intacta al repositorio | Unitario | 1 | ✅ Pasa |
+| HU19-CP01 | El servicio delega intactas las consultas de listado al repositorio | Unitario | 1 | ✅ Pasa |
 | HU19-CP02 | El servicio devuelve la página proporcionada por el repositorio | Unitario | 1 | ✅ Pasa |
-| HU19-CP03 | El adaptador busca por los campos visibles del usuario | Integración MongoDB | 1 | ✅ Pasa |
+| HU19-CP03 | El adaptador busca por campos visibles aunque el DNI esté vacío | Integración MongoDB | 1 | ✅ Pasa |
 | HU19-CP04 | El adaptador aplica el filtro por rol | Integración MongoDB | 1 | ✅ Pasa |
 | HU19-CP05 | El adaptador aplica el filtro por estado de bloqueo | Integración MongoDB | 1 | ✅ Pasa |
 | HU19-CP06 | El adaptador devuelve la página solicitada y el total completo | Integración MongoDB | 1 | ✅ Pasa |
@@ -846,7 +846,7 @@ Rutas de las clases de test (bajo `backend/src/test/java/es/uclm/esibuy/backend/
 | HU5-CP16 | Solo un cliente con sesión accede, y las peticiones que modifican datos exigen CSRF | Controlador | 3 | ✅ Pasa |
 | HU5-CP17 | El cliente de la API de direcciones: listar, añadir, editar, marcar la principal, eliminar con sustituta opcional y errores como `ApiError` con su código | Frontend · API | 6 | ✅ Pasa |
 | HU5-CP18 | La vista lista cada dirección con su destinatario, la dirección completa y el teléfono, marca la principal, muestra un estado vacío y, si falla la carga, deja reintentar | Frontend (página) | 4 | ✅ Pasa |
-| HU5-CP19 | El cliente llega desde el enlace «Direcciones» de la cabecera; el vendedor y el administrador no acceden | Frontend (página) | 3 | ✅ Pasa |
+| HU5-CP19 | El cliente llega desde el enlace «Direcciones» de la cabecera; el vendedor y el administrador no acceden | Frontend (página) | 3 | 🔍 Pendiente de PR (rama `fix/tests-frontend`) |
 | HU5-CP20 | Marcar otra dirección como principal la cambia en la lista; si la dirección ya no existe, se avisa y se recarga | Frontend (página) | 2 | ✅ Pasa |
 | HU5-CP21 | Con 5 direcciones no se puede añadir otra y se explica por qué; con menos, sí | Frontend (página) | 2 | ✅ Pasa |
 | HU5-CP22 | El formulario no envía una dirección sin los campos obligatorios ni con un código postal, un teléfono o una longitud incorrectos | Frontend (componente) | 2 | ✅ Pasa |
@@ -869,6 +869,7 @@ Notas:
 - **Vista del frontend (AB#108):** `/addresses`, solo para clientes. Detalle en `frontend/docs/hu5-direcciones-de-envio.md`.
 - **Archivos de tests nuevos**, acordados con el equipo: `addresses.test.js`, `AddressesPage.test.jsx`, `AddressFormPanel.test.jsx` y `DeleteAddressDialog.test.jsx`.
 - **HU5-CP29 (R8, seguridad en la capa de negocio):** caso propuesto en la rama `fix/seguridad-capa-negocio` (PR #168, mergeado), sin task ni `AB#` por ser un fix transversal. Pendiente de confirmar con el equipo. Comprueba con `@PreAuthorize` que `GestionDireccionesUseCase` exige el rol cliente y que el correo recibido es el de la sesión. Clase de test nueva `direcciones/application/service/SeguridadDireccionesServiceTest` (contexto mínimo de Spring con `@EnableMethodSecurity`, sin MongoDB).
+- **HU5-CP19 (rama `fix/tests-frontend`):** desde 9e81bb01 la cabecera ya no enlaza las direcciones: se gestionan dentro de «Mi perfil», al que se llega desde el desplegable de la cabecera. El test sigue ese camino.
 
 ### Tabla B · casos de prueba ↔ tests
 
@@ -956,7 +957,7 @@ Notas:
 | HU5-CP18 | `AddressesPage.test.jsx` | `HU5-CP18: indica cuál es la dirección principal` | Frontend · página | AB#109 | PR #163 | ✅ |
 | HU5-CP18 | `AddressesPage.test.jsx` | `HU5-CP18: sin direcciones muestra un estado vacío con el botón para añadir la primera` | Frontend · página | AB#109 | PR #163 | ✅ |
 | HU5-CP18 | `AddressesPage.test.jsx` | `HU5-CP18: si falla la carga avisa y deja reintentar` | Frontend · página | AB#109 | PR #163 | ✅ |
-| HU5-CP19 | `AddressesPage.test.jsx` | `HU5-CP19: el cliente tiene el enlace «Direcciones» en la cabecera y llega a la vista` | Frontend · página | AB#109 | PR #163 | ✅ |
+| HU5-CP19 | `AddressesPage.test.jsx` | `HU5-CP19: el cliente llega a sus direcciones desde «Mi perfil» en el desplegable de la cabecera` | Frontend · página | AB#109 | PR #163 (modificado en PR pendiente) | 🔍 |
 | HU5-CP19 | `AddressesPage.test.jsx` | `HU5-CP19: un vendedor o un administrador no acceden a la vista (vendedor@esibuy.test)` | Frontend · página | AB#109 | PR #163 | ✅ |
 | HU5-CP19 | `AddressesPage.test.jsx` | `HU5-CP19: un vendedor o un administrador no acceden a la vista (admin@esibuy.test)` | Frontend · página | AB#109 | PR #163 | ✅ |
 | HU5-CP20 | `AddressesPage.test.jsx` | `HU5-CP20: marcar otra dirección como principal la cambia en la lista` | Frontend · página | AB#109 | PR #163 | ✅ |
@@ -1028,7 +1029,7 @@ Notas:
 | HU6-CP24 | Solo un cliente con sesión accede, y las peticiones que modifican datos exigen CSRF | Controlador | 3 | ✅ Pasa |
 | HU6-CP25 | El cliente de la API de métodos de pago: listar, añadir, marcar el predeterminado, eliminar con sustituto opcional y errores como `ApiError` con su código | Frontend · API | 5 | ✅ Pasa |
 | HU6-CP26 | La vista lista cada método con su tipo y su máscara, marca el predeterminado, muestra un estado vacío y, si falla la carga, deja reintentar | Frontend (página) | 4 | ✅ Pasa |
-| HU6-CP27 | El cliente llega desde el enlace «Métodos de pago» de la cabecera; el vendedor y el administrador no acceden | Frontend (página) | 3 | ✅ Pasa |
+| HU6-CP27 | El cliente llega desde el enlace «Métodos de pago» de la cabecera; el vendedor y el administrador no acceden | Frontend (página) | 3 | 🔍 Pendiente de PR (rama `fix/tests-frontend`) |
 | HU6-CP28 | Marcar otro método como predeterminado lo cambia en la lista; si el método ya no existe, se avisa y se recarga | Frontend (página) | 2 | ✅ Pasa |
 | HU6-CP29 | Con 5 métodos no se puede añadir otro y se explica por qué; con menos, sí | Frontend (página) | 2 | ✅ Pasa |
 | HU6-CP30 | El panel de alta empieza con Tarjeta y sus campos; PayPal y Bizum muestran solo el suyo | Frontend (componente) | 2 | ✅ Pasa |
@@ -1052,6 +1053,7 @@ Notas:
 - **Pendiente:** confirmar con el equipo los códigos de error y sus mensajes en la vista. La clave de cifrado va en la variable de entorno `ESIBUY_PAGOS_CLAVE_CIFRADO`.
 - **HU6-CP37 (R8, seguridad en la capa de negocio):** caso propuesto en la rama `fix/seguridad-capa-negocio` (PR #168, mergeado), sin task ni `AB#` por ser un fix transversal. Pendiente de confirmar con el equipo. Comprueba con `@PreAuthorize` que `GestionMetodosPagoUseCase` exige el rol cliente y que el correo recibido es el de la sesión. Clase de test nueva `metodospago/application/service/SeguridadMetodosPagoServiceTest` (contexto mínimo de Spring con `@EnableMethodSecurity`, sin MongoDB).
 - **HU6-CP41 (fix, AB#269, rama `fix/formulario-metodo-pago`):** caso propuesto al corregir un fallo de las pruebas del equipo: la caducidad no ponía la barra y los campos admitían más dígitos de la cuenta. El formato se aplica al escribir (`maxLength` e `inputMode` incluidos); la validación al enviar (HU6-CP31) no cambia. Pendiente de confirmar con el equipo y de añadir a la HU6 en Azure Boards.
+- **HU6-CP27 (rama `fix/tests-frontend`):** desde 9e81bb01 la cabecera ya no enlaza los métodos de pago: se gestionan dentro de «Mi perfil», al que se llega desde el desplegable de la cabecera. El test sigue ese camino.
 
 ### Tabla B · casos de prueba ↔ tests
 
@@ -1163,7 +1165,7 @@ Notas:
 | HU6-CP26 | `PaymentMethodsPage.test.jsx` | `HU6-CP26: indica cuál es el método predeterminado` | Frontend · página | AB#269 | PR #151 | ✅ |
 | HU6-CP26 | `PaymentMethodsPage.test.jsx` | `HU6-CP26: sin métodos muestra un estado vacío con el botón para añadir el primero` | Frontend · página | AB#269 | PR #151 | ✅ |
 | HU6-CP26 | `PaymentMethodsPage.test.jsx` | `HU6-CP26: si falla la carga avisa y deja reintentar` | Frontend · página | AB#269 | PR #151 | ✅ |
-| HU6-CP27 | `PaymentMethodsPage.test.jsx` | `HU6-CP27: el cliente tiene el enlace «Métodos de pago» en la cabecera y llega a la vista` | Frontend · página | AB#269 | PR #151 | ✅ |
+| HU6-CP27 | `PaymentMethodsPage.test.jsx` | `HU6-CP27: el cliente llega a sus métodos de pago desde «Mi perfil» en el desplegable de la cabecera` | Frontend · página | AB#269 | PR #151 (modificado en PR pendiente) | 🔍 |
 | HU6-CP27 | `PaymentMethodsPage.test.jsx` | `HU6-CP27: un vendedor o un administrador no acceden a la vista (vendedor@esibuy.test)` | Frontend · página | AB#269 | PR #151 | ✅ |
 | HU6-CP27 | `PaymentMethodsPage.test.jsx` | `HU6-CP27: un vendedor o un administrador no acceden a la vista (admin@esibuy.test)` | Frontend · página | AB#269 | PR #151 | ✅ |
 | HU6-CP28 | `PaymentMethodsPage.test.jsx` | `HU6-CP28: marcar otro método como predeterminado lo cambia en la lista` | Frontend · página | AB#269 | PR #151 | ✅ |
@@ -1230,7 +1232,7 @@ Tests del frontend (bajo `frontend/src/`, con Vitest, React Testing Library y MS
 | HU7-CP03 | Las tarjetas se colocan de dos en dos y de diez en diez: al llegar al final de la página (o con «Ver más productos») se cargan otras diez, hasta avisar de que no hay más; con estados de carga, error con reintento y catálogo vacío | Frontend (página) | 8 | ✅ Pasa (8, AB#350, PR #131) |
 | HU7-CP04 | Se puede buscar por nombre (sin distinguir mayúsculas ni tildes) y filtrar por categoría; cualquier cambio empieza de nuevo desde la primera página, y si nada coincide se ofrece limpiar los filtros | Frontend (página) | 5 | ✅ Pasa (5, AB#351, PR #131; 2 adaptados en el PR #143, ver nota) |
 | HU7-CP05 | Se puede filtrar por valoración mínima (4, 3 o 2 estrellas o más) y volver a «Cualquiera» | Frontend (página) | 3 | ✅ Pasa (3, AB#351, PR #131) |
-| HU7-CP06 | Se puede ordenar por nombre y por valoración (no por categoría), ascendente y descendente; por defecto, nombre de la A a la Z | Frontend (página) | 5 | ✅ Pasa (5, AB#351, PR #131) |
+| HU7-CP06 | Se puede ordenar por nombre y por valoración (no por categoría), ascendente y descendente; por defecto, nombre de la A a la Z | Frontend (página) | 5 | 🔍 Pendiente de PR (rama `fix/tests-frontend`) |
 | HU7-CP07 | Arriba se muestran los diez productos mejor valorados como tarjetas (puesto, nombre y valoración) dentro de una banda curva sin marco; se ocultan con filtros activos, con pocos productos valorados o si falla | Frontend (componente y página) | 9 | ✅ Pasa (9, AB#350, PR #131) |
 | HU7-CP08 | Las tarjetas de la banda animada de los mejores se pueden pulsar con el ratón y avisan con su producto; sin esa función no son botones (el detalle al que llevan es la HU8-CP06) | Frontend (componente) | 2 | ✅ Pasa (2, AB#350, PR #131) |
 | HU7-CP09 | Al cambiar el tamaño de la página la banda de los mejores se reinicia (una sola vez, cuando termina el cambio) para que las tarjetas no se solapen; si el tamaño no cambia, no se reinicia | Frontend (componente) | 3 | ✅ Pasa (3, AB#350, PR #131) |
@@ -1266,6 +1268,7 @@ Notas:
 - **Test inestable (HU7-CP03):** `HU7-CP03: al llegar otra vez al final carga las últimas y avisa de que no hay más` fallaba a veces con la máquina cargada: el test simulaba la llegada al final antes de que la página conectara el `IntersectionObserver` (lo hace en un `useEffect`, justo después de pintar las tarjetas). En el mismo PR #143, `llegarAlFinal` espera a que haya un observador conectado antes de avisar.
 
 - **HU7-CP21 a CP23 (AB#561, PBI 535):** casos propuestos, pendientes de confirmar con el equipo y de añadir a la HU7 en Azure Boards. La vista por defecto del catálogo pasa de ser un listado a una cinta de ofertas y una fila por categoría; el listado completo de HU7-CP03 a CP06 se abre con «Ver todos los productos» (los tests de esos casos lo hacen en su ayuda `abrirCatalogo`; los de `CartWidget.test.jsx` HU9-CP05 y CP07 también). El carrito y la ficha de producto no cambian.
+- **HU7-CP06 (rama `fix/tests-frontend`):** c90b9998 añadió el orden por precio; el test lo incluye entre las opciones.
 
 ### Tabla B · casos de prueba ↔ tests
 
@@ -1297,7 +1300,7 @@ Notas:
 | HU7-CP05 | `ProductsPage.test.jsx` | `HU7-CP05: con la valoración mínima, todos los productos mostrados la alcanzan` | Frontend · página | AB#351 | PR #131 | ✅ |
 | HU7-CP05 | `ProductsPage.test.jsx` | `HU7-CP05: al volver a «Cualquiera» deja de filtrar por valoración` | Frontend · página | AB#351 | PR #131 | ✅ |
 | HU7-CP06 | `ProductsPage.test.jsx` | `HU7-CP06: por defecto pide diez productos ordenados por nombre de la A a la Z y sin filtros` | Frontend · página | AB#351 | PR #131 | ✅ |
-| HU7-CP06 | `ProductsPage.test.jsx` | `HU7-CP06: permite ordenar por nombre y por valoración, y no por categoría` | Frontend · página | AB#351 | PR #131 | ✅ |
+| HU7-CP06 | `ProductsPage.test.jsx` | `HU7-CP06: permite ordenar por nombre, por valoración y por precio, y no por categoría` | Frontend · página | AB#351 | PR #131 (modificado en PR pendiente) | 🔍 |
 | HU7-CP06 | `ProductsPage.test.jsx` | `HU7-CP06: el botón de sentido alterna entre ascendente y descendente` | Frontend · página | AB#351 | PR #131 | ✅ |
 | HU7-CP06 | `ProductsPage.test.jsx` | `HU7-CP06: ordenados por nombre, los productos salen de la A a la Z` | Frontend · página | AB#351 | PR #131 | ✅ |
 | HU7-CP06 | `ProductsPage.test.jsx` | `HU7-CP06: ordenados por valoración descendente, el mejor valorado sale primero` | Frontend · página | AB#351 | PR #131 | ✅ |
@@ -1875,6 +1878,7 @@ Notas:
 - **HU11-CP11 a CP19 (Sprint 2, frontend, TDD):** casos propuestos en la T376 (AB#376, vista de pedidos): «Mis pedidos» (`/orders`) y el detalle (`/orders/:id`) con la línea de estados del envío, el enlace en la cabecera y «Ver mis pedidos» tras pagar (`frontend/docs/hu11-historial-pedidos.md`). El test «el vendedor y el administrador no tienen el enlace» (CP18) pasó sin rojo real. El PR #187 se mergeó antes de añadirle estas filas, así que entran en la rama de la T375 (HU12). Pendientes de confirmar con el equipo y de añadir a la HU11 en Azure Boards.
 - **HU11-CP21 a CP38 (PBI 540 «Seguimiento envío cliente - Mant», tasks AB#672 a AB#676, TDD):** mejora visual y funcional del seguimiento ya implementado. Decisiones tomadas en esta iteración, **pendientes de que el equipo las valide**: (1) «En reparto» no es un estado del pedido: según la regla de negocio, el envío sigue `ENVIADO` hasta que el cliente confirma la recepción, y la línea de tiempo lo muestra como el tramo «En reparto» (Preparación, que incluye `PAGADO`, Enviado, En reparto y Entregado). (2) Es el cliente quien pasa a `ENTREGADO` (`Pedido.confirmarEntrega`, solo desde `ENVIADO`, no reversible, con la fecha real de la entrega), con un caso de uso nuevo `SeguimientoEnvioUseCase` (consultar el seguimiento y confirmar la recepción, mismo actor y propósito) y los endpoints `GET .../{id}/tracking` y `POST .../{id}/confirm-delivery`; un pedido que no está enviado responde 409 `ORDER_NOT_DELIVERABLE`. (3) El histórico (`historial`: estado y fecha) y las fechas `fechaEstimadaEntrega` y `fechaEntrega` se guardan en el documento del pedido; los pedidos anteriores no tienen histórico. Al entregar, el seguimiento muestra la fecha real y deja de mostrar la estimada. (4) **Sin implementar, fuera de alcance:** quién pasa un pedido de `PAGADO` a `PREPARANDO` y `ENVIADO` y quién fija la fecha estimada (los hará el vendedor u otro mecanismo, en otra HU): hasta entonces, en producción ningún pedido llega a `ENVIADO` y el botón no aparece. Los tests de Testcontainers (`PedidoMongoAdapterTest`, validador de colecciones) no se han podido ejecutar en este entorno sin Docker.
 - **Pendiente:** `haComprado` (HU13) solo cuenta los pedidos `PAGADO`: cuando los estados avancen, habrá que decidir si `ENTREGADO` cuenta como compra (comentario «PENDIENTE DE DECIDIR» en `ConsultaComprasService`).
+- **HU11-CP20 (rama `fix/tests-frontend`):** la entrada «Catálogo» de la cabecera se perdió en el merge del PR #17 y el equipo decidió no recuperarla: se vuelve al catálogo con «Seguir comprando» y con el logotipo. **HU11-CP15:** se recupera el caso del pedido recién pagado de fe40bd7a, que había perdido el merge ee56d62e.
 
 ### Tabla B · casos de prueba ↔ tests
 
@@ -1916,7 +1920,7 @@ Notas:
 | HU11-CP18 | `AppHeader.test.jsx` | `HU11-CP18: el cliente tiene el enlace a sus pedidos y lleva a Mis pedidos` | Frontend · componente | AB#376 | PR #187 | ✅ |
 | HU11-CP18 | `AppHeader.test.jsx` | `HU11-CP18: el vendedor y el administrador no tienen el enlace a Mis pedidos` | Frontend · componente | AB#376 | PR #187 | ✅ |
 | HU11-CP19 | `CheckoutPage.test.jsx` | `HU11-CP19: tras pagar se puede ir a Mis pedidos` | Frontend · página | AB#376 | PR #187 | ✅ |
-| HU11-CP20 | `OrdersPage.test.jsx` | `HU11-CP20: desde Mis pedidos se puede volver al catálogo con «Seguir comprando» y desde el menú con «Catálogo»` | Frontend · página | AB#561 | PR pendiente | 🔍 |
+| HU11-CP20 | `OrdersPage.test.jsx` | `HU11-CP20: desde Mis pedidos se puede volver al catálogo con «Seguir comprando» y con el logotipo de la cabecera` | Frontend · página | AB#561 | PR pendiente | 🔍 |
 | HU11-CP21 | `PedidoTest` | `unPedidoNuevoEmpiezaSuHistorico` | Dominio | AB#673 | PR pendiente | 🔍 |
 | HU11-CP22 | `PedidoTest` | `confirmarLaEntregaDeUnPedidoEnviado` | Dominio | AB#673 | PR pendiente | 🔍 |
 | HU11-CP23 | `PedidoTest` | `soloSeConfirmaLaEntregaDesdeEnviado` | Dominio | AB#673 | PR pendiente | 🔍 |
@@ -2440,8 +2444,8 @@ Rutas de las clases de test (bajo `backend/src/test/java/es/uclm/esibuy/backend/
 | HU16-CP02 | Al pulsar Desactivar, sin confirmación, el producto pasa a «No disponible» y se avisa «Producto desactivado.» | Frontend (página) | 1 | ✅ Pasa |
 | HU16-CP03 | Al pulsar Activar, el producto pasa a «Disponible» y se avisa «Producto activado.» | Frontend (página) | 1 | ✅ Pasa |
 | HU16-CP04 | Si falla el cambio, se avisa sin detalles internos y el producto no cambia | Frontend (página) | 1 | ✅ Pasa |
-| HU16-CP05 | La ficha del producto ofrece Activar o Desactivar según su estado y avisa a la página con el producto | Frontend (componente) | 2 | ✅ Pasa |
-| HU16-CP06 | Desde la ficha, Desactivar cierra la ficha, cambia el producto y avisa | Frontend (página) | 1 | ✅ Pasa |
+| HU16-CP05 | La ficha del producto ofrece Activar o Desactivar según su estado y avisa a la página con el producto | Frontend (componente) | 2 | 🔍 Pendiente de PR (rama `fix/tests-frontend`) |
+| HU16-CP06 | Desde la ficha, Desactivar cierra la ficha, cambia el producto y avisa | Frontend (página) | 1 | 🔍 Pendiente de PR (rama `fix/tests-frontend`) |
 | HU16-CP07 | El vendedor desactiva un producto suyo y el resto de sus datos no cambia | Unitario | 1 | ✅ Pasa |
 | HU16-CP08 | El vendedor activa un producto suyo que no estaba disponible | Unitario | 1 | ✅ Pasa |
 | HU16-CP09 | Un producto ajeno o inexistente no se puede activar ni desactivar (`ProductoNoEncontradoException`) y no se guarda nada | Unitario | 2 | ✅ Pasa |
@@ -2460,6 +2464,7 @@ Notas:
 - **Backend:** la lógica (CP07 a CP10, PR #171) y el endpoint `PATCH /api/seller/products/{id}/availability` (CP11 a CP14, PR #177) siguen el contrato que propuso el frontend. Los tests del frontend siguen usando los mocks (MSW).
 - **Sin archivos de tests nuevos:** los casos van en `SellerProductsPage.test.jsx`, `ProductDetailDialog.test.jsx`, `GestionProductosServiceTest`, `SeguridadProductosServiceTest` y `ProductoControllerTest`, que ya existían.
 - **Infraestructura de tests:** `test/setup.js` reinicia tras cada test la disponibilidad cambiada en el mock de productos (`resetProductsMock`).
+- **HU16-CP05 y CP06 (rama `fix/tests-frontend`):** desde fa2e94fa la ficha es solo de consulta (decisión del equipo): se activa y desactiva pulsando el estado de la fila. CP05 comprueba que la ficha no ofrece la acción y CP06 recorre ficha → fila.
 
 ### Tabla B · casos de prueba ↔ tests
 
@@ -2469,9 +2474,9 @@ Notas:
 | HU16-CP02 | `SellerProductsPage.test.jsx` | `HU16-CP02: al pulsar Desactivar, sin pedir confirmación, el producto pasa a no disponible y se avisa` | Frontend · página | AB#281 | PR #147 | ✅ |
 | HU16-CP03 | `SellerProductsPage.test.jsx` | `HU16-CP03: al pulsar Activar, el producto pasa a disponible y se avisa` | Frontend · página | AB#281 | PR #147 | ✅ |
 | HU16-CP04 | `SellerProductsPage.test.jsx` | `HU16-CP04: si falla el cambio, avisa sin detalles internos y el producto no cambia` | Frontend · página | AB#281 | PR #147 | ✅ |
-| HU16-CP05 | `ProductDetailDialog.test.jsx` | `HU16-CP05: un producto disponible ofrece Desactivar, que avisa con el producto` | Frontend · componente | AB#281 | PR #147 | ✅ |
-| HU16-CP05 | `ProductDetailDialog.test.jsx` | `HU16-CP05: un producto no disponible ofrece Activar, que avisa con el producto` | Frontend · componente | AB#281 | PR #147 | ✅ |
-| HU16-CP06 | `SellerProductsPage.test.jsx` | `HU16-CP06: desde la ficha, Desactivar cierra la ficha, cambia el producto y avisa` | Frontend · página | AB#281 | PR #147 | ✅ |
+| HU16-CP05 | `ProductDetailDialog.test.jsx` | `HU16-CP05: un producto disponible muestra su estado sin ofrecer Desactivar, que está en la fila del listado` | Frontend · componente | AB#281 | PR #147 (modificado en PR pendiente) | 🔍 |
+| HU16-CP05 | `ProductDetailDialog.test.jsx` | `HU16-CP05: un producto no disponible muestra su estado sin ofrecer Activar, que está en la fila del listado` | Frontend · componente | AB#281 | PR #147 (modificado en PR pendiente) | 🔍 |
+| HU16-CP06 | `SellerProductsPage.test.jsx` | `HU16-CP06: la ficha no ofrece Desactivar: se desactiva desde el estado de la fila y se avisa` | Frontend · página | AB#281 | PR #147 (modificado en PR pendiente) | 🔍 |
 | HU16-CP07 | `GestionProductosServiceTest` | `elVendedorDesactivaSuProducto` | Aplicación | AB#284 · AB#285 | PR #171 | ✅ |
 | HU16-CP08 | `GestionProductosServiceTest` | `elVendedorActivaSuProducto` | Aplicación | AB#284 · AB#285 | PR #171 | ✅ |
 | HU16-CP09 | `GestionProductosServiceTest` | `unProductoQueNoExisteNoCambiaDeDisponibilidad` | Aplicación | AB#284 · AB#285 | PR #171 | ✅ |
@@ -3354,8 +3359,8 @@ Rutas de las clases de test (bajo `backend/src/test/java/es/uclm/esibuy/backend/
 | HU33-CP04 | `GET /api/seller/products/{id}` devuelve 200 con el producto en el formato del contrato y sin el id del vendedor | Integración (capa web) | 1 | ✅ Pasa |
 | HU33-CP05 | Un producto inexistente o de otro vendedor devuelve 404 con el código `PRODUCT_NOT_FOUND` | Integración (capa web) | 1 | ✅ Pasa |
 | HU33-CP06 | Sin sesión (401) o sin ser vendedor (403) no se consulta un producto | Integración (capa web) | 2 | ✅ Pasa |
-| HU33-CP07 | Desde el listado, Ver abre la ficha del producto con todos sus datos en solo lectura y la categoría con su nombre | Frontend (componente y página) | 4 | ✅ Pasa |
-| HU33-CP08 | La ficha muestra las acciones Editar, que lleva al formulario de edición (HU34), y Eliminar, que pide la confirmación del listado (HU35) | Frontend (componente) | 1 | ✅ Pasa |
+| HU33-CP07 | Desde el listado, Ver abre la ficha del producto con todos sus datos en solo lectura y la categoría con su nombre | Frontend (componente y página) | 4 | 🔍 Pendiente de PR (rama `fix/tests-frontend`) |
+| HU33-CP08 | La ficha muestra las acciones Editar, que lleva al formulario de edición (HU34), y Eliminar, que pide la confirmación del listado (HU35) | Frontend (componente) | 1 | 🔍 Pendiente de PR (rama `fix/tests-frontend`) |
 | HU33-CP09 | Un producto no encontrado (403 o 404, p. ej. de otro vendedor) lo indica y no ofrece acciones | Frontend (componente) | 2 | ✅ Pasa |
 | HU33-CP10 | Si la carga falla por otro motivo, la ficha muestra un error genérico y permite reintentar | Frontend (componente) | 1 | ✅ Pasa |
 
@@ -3367,6 +3372,7 @@ Notas:
 - **HU33-CP06:** sin rojo real, porque `SecurityConfig` ya limita `/api/seller/**` al rol VENDEDOR.
 - **Frontend (T347, AB#347, PR #119):** `ProductDetailDialog`, que se abre con el botón Ver de cada fila del listado (`ProductRowActions`). Usa `GET /api/seller/products/:id`.
 - **Editar y Eliminar** se ven en la ficha. Editar se activa en la HU34 (T341, PR #122) y Eliminar en la HU35 (T344, PR #132); cada una cambia el HU33-CP08.
+- **HU33-CP07 y CP08 (rama `fix/tests-frontend`):** desde fa2e94fa la ficha se abre con «Información de <producto>» y es solo de consulta (decisión del equipo): Editar y Eliminar están en la fila. CP08 comprueba que la ficha ya no los ofrece.
 
 ### Tabla B · casos de prueba ↔ tests
 
@@ -3382,8 +3388,8 @@ Notas:
 | HU33-CP07 | `ProductDetailDialog.test.jsx` | `HU33-CP07: muestra todos los datos del producto, con el nombre de su categoría` | Frontend · componente | AB#347 | PR #119 | ✅ |
 | HU33-CP07 | `ProductDetailDialog.test.jsx` | `HU33-CP07: todos los campos son de solo lectura` | Frontend · componente | AB#347 | PR #119 | ✅ |
 | HU33-CP07 | `SellerProductsPage.test.jsx` | `HU33-CP07: cada fila tiene un botón para ver la ficha del producto` | Frontend · página | AB#347 | PR #119 | ✅ |
-| HU33-CP07 | `SellerProductsPage.test.jsx` | `HU33-CP07: al pulsar Ver se abre la ficha de ese producto` | Frontend · página | AB#347 | PR #119 | ✅ |
-| HU33-CP08 | `ProductDetailDialog.test.jsx` | `HU33-CP08: muestra las acciones Editar, que lleva al formulario de edición, y Eliminar, que avisa con el producto` | Frontend · componente | AB#347 · AB#341 · AB#344 | PR #119 · PR #122 · PR #132 | ✅ |
+| HU33-CP07 | `SellerProductsPage.test.jsx` | `HU33-CP07: al pulsar Información se abre la ficha de ese producto` | Frontend · página | AB#347 | PR #119 (modificado en PR pendiente) | 🔍 |
+| HU33-CP08 | `ProductDetailDialog.test.jsx` | `HU33-CP08: la ficha es solo de consulta: no ofrece Editar ni Eliminar, que están en la fila del listado` | Frontend · componente | AB#347 · AB#341 · AB#344 | PR #119 · PR #122 · PR #132 (modificado en PR pendiente) | 🔍 |
 | HU33-CP09 | `ProductDetailDialog.test.jsx` | `HU33-CP09: un producto de otro vendedor muestra que no se ha encontrado y no ofrece acciones` | Frontend · componente | AB#347 | PR #119 | ✅ |
 | HU33-CP09 | `ProductDetailDialog.test.jsx` | `HU33-CP09: una respuesta %i muestra que no se ha encontrado el producto` (403 y 404) | Frontend · componente | AB#347 | PR #119 | ✅ |
 | HU33-CP10 | `ProductDetailDialog.test.jsx` | `HU33-CP10: si la carga falla por otro motivo, muestra un error genérico y permite reintentar` | Frontend · componente | AB#347 | PR #119 | ✅ |
@@ -3418,7 +3424,7 @@ Rutas de las clases de test:
 | HU34-CP14 | La edición aplica las mismas validaciones que el alta | Frontend (página) | 1 | ✅ Pasa |
 | HU34-CP15 | Un producto de otro vendedor o inexistente no muestra el formulario | Frontend (página) | 2 | ✅ Pasa |
 | HU34-CP16 | Si el producto no carga, la vista muestra un error y permite reintentar | Frontend (página) | 1 | ✅ Pasa |
-| HU34-CP17 | Desde la ficha del producto, Editar abre el formulario de edición con sus datos | Frontend (página) | 1 | ✅ Pasa |
+| HU34-CP17 | Desde la ficha del producto, Editar abre el formulario de edición con sus datos | Frontend (página) | 1 | 🔍 Pendiente de PR (rama `fix/tests-frontend`) |
 | HU34-CP18 | Si el nombre ya lo tiene otro producto del vendedor (409), la edición lo indica en el campo Nombre con el mismo mensaje que el alta (HU31-CP27) y no sale del formulario | Frontend (página) | 1 | ✅ Pasa |
 | HU34-CP19 | Al modificar, cambiar la imagen por una maliciosa se rechaza y, si el antivirus no da resultado, se guarda sin imagen; si la imagen no cambia no se vuelve a analizar | Unitario | 3 | ✅ Pasa (3, AB#397, PR #189) |
 | HU34-CP20 | Cambiar la imagen por una que no supera el antivirus responde 400 con el código `IMAGE_NOT_SAFE` | Integración (capa web) | 1 | ✅ Pasa (1, AB#397, PR #189) |
@@ -3432,6 +3438,7 @@ Notas:
 - **HU34-CP12 a CP16:** la vista de edición se hizo en la HU31 (formulario compartido con el alta). Por decisión del equipo, sus 7 tests se renombran en la T341 (AB#341, PR #122) con el ID de su caso de la HU34 y se trazan aquí; no tienen ciclo rojo porque no hay código nuevo detrás.
 - **HU34-CP17 y CP18:** casos nuevos de la T341. El nombre repetido se indica en el campo Nombre con el mismo mensaje en el alta y en la edición (decisión del equipo al resolver el conflicto del #123 con el #122; ver HU31-CP27).
 - **HU34-CP19 y CP20 (T397, AB#397):** casos propuestos, pendientes de confirmar con el equipo. Mismas reglas del antivirus que en el alta (HU31-CP29 a CP34), pero solo si la URL de la imagen cambia (decisión del equipo, para no gastar la cuota de VirusTotal en cada modificación).
+- **HU34-CP17 (rama `fix/tests-frontend`):** la ficha ya no tiene Editar (fa2e94fa, decisión del equipo): el test consulta la ficha, la cierra y edita desde la fila.
 
 ### Tabla B · casos de prueba ↔ tests
 
@@ -3460,7 +3467,7 @@ Notas:
 | HU34-CP15 | `SellerProductFormPage.test.jsx` | `HU34-CP15: un producto de otro vendedor no muestra el formulario` | Frontend · página | AB#341 | PR #122 | ✅ |
 | HU34-CP15 | `SellerProductFormPage.test.jsx` | `HU34-CP15: un producto inexistente no muestra el formulario` | Frontend · página | AB#341 | PR #122 | ✅ |
 | HU34-CP16 | `SellerProductFormPage.test.jsx` | `HU34-CP16: si el producto no carga, muestra un error y permite reintentar` | Frontend · página | AB#341 | PR #122 | ✅ |
-| HU34-CP17 | `SellerProductsPage.test.jsx` | `HU34-CP17: desde la ficha, Editar abre el formulario de edición con los datos del producto` | Frontend · página | AB#341 | PR #122 | ✅ |
+| HU34-CP17 | `SellerProductsPage.test.jsx` | `HU34-CP17: la ficha no ofrece Editar: se edita desde la fila y abre el formulario con los datos del producto` | Frontend · página | AB#341 | PR #122 (modificado en PR pendiente) | 🔍 |
 | HU34-CP18 | `SellerProductFormPage.test.jsx` | `HU34-CP18: si el nombre ya lo tiene otro producto del vendedor, lo indica y no sale del formulario` | Frontend · página | AB#341 | PR #122 | ✅ |
 | HU34-CP19 | `GestionProductosServiceTest` | `cambiarAUnaImagenMaliciosaSeRechaza` | Aplicación | AB#397 | PR #189 | ✅ |
 | HU34-CP19 | `GestionProductosServiceTest` | `cambiarLaImagenSinResultadoSeGuardaSinImagen` | Aplicación | AB#397 | PR #189 | ✅ |
@@ -3493,7 +3500,7 @@ Rutas de las clases de test:
 | HU35-CP11 | Al confirmar, se borra el producto indicado y se avisa de que se ha eliminado | Frontend (página) | 1 | ✅ Pasa |
 | HU35-CP12 | Tras eliminar, el listado se vuelve a cargar | Frontend (página) | 1 | ✅ Pasa |
 | HU35-CP13 | Si falla la eliminación, se avisa sin detalles internos y se mantiene la confirmación | Frontend (página) | 1 | ✅ Pasa |
-| HU35-CP14 | Desde la ficha del producto, Eliminar pide la misma confirmación y al confirmar se borra y se avisa | Frontend (página) | 1 | ✅ Pasa |
+| HU35-CP14 | Desde la ficha del producto, Eliminar pide la misma confirmación y al confirmar se borra y se avisa | Frontend (página) | 1 | 🔍 Pendiente de PR (rama `fix/tests-frontend`) |
 
 Notas:
 - **HU35-CP01 a CP03:** casos propuestos en la T346 (AB#346, PR #126). Pendientes de contrastar con los criterios de aceptación de la HU35 y de añadir a la HU35 en Azure Boards.
@@ -3502,6 +3509,7 @@ Notas:
 - **HU35-CP05 a CP07:** casos propuestos en la T345 (AB#345, PR #129). `DELETE /api/seller/products/{id}` sigue el contrato de `frontend/docs/hu31-formulario-producto.md`. CP06 y CP07 sin rojo real, porque `ManejadorGlobalErrores` y `SecurityConfig` ya los cubrían.
 - **HU35-CP08 a CP13:** la eliminación desde el listado se hizo en la HU31. Por decisión del equipo, sus 7 tests se renombran en la T344 (AB#344, PR #132) con el ID de su caso de la HU35 y se trazan aquí; no tienen ciclo rojo porque no hay código nuevo detrás.
 - **HU35-CP14:** caso nuevo de la T344. Eliminar en la ficha cierra la ficha y abre la confirmación del listado (decisión del equipo). La confirmación se busca por texto: en jsdom, Fluent la marca con `aria-hidden` a los ~300 ms de abrirse, y la búsqueda por rol fallaba en la batería completa.
+- **HU35-CP14 (rama `fix/tests-frontend`):** la ficha ya no tiene Eliminar (fa2e94fa, decisión del equipo): el test consulta la ficha, la cierra y elimina desde la fila, con la misma confirmación.
 
 ### Tabla B · casos de prueba ↔ tests
 
@@ -3524,7 +3532,7 @@ Notas:
 | HU35-CP11 | `SellerProductsPage.test.jsx` | `HU35-CP11: al confirmar, pide borrar el producto indicado y avisa de que se ha eliminado` | Frontend · página | AB#344 | PR #132 | ✅ |
 | HU35-CP12 | `SellerProductsPage.test.jsx` | `HU35-CP12: tras eliminar, vuelve a cargar el listado` | Frontend · página | AB#344 | PR #132 | ✅ |
 | HU35-CP13 | `SellerProductsPage.test.jsx` | `HU35-CP13: si falla la eliminación, avisa sin detalles internos y mantiene la alerta` | Frontend · página | AB#344 | PR #132 | ✅ |
-| HU35-CP14 | `SellerProductsPage.test.jsx` | `HU35-CP14: desde la ficha, Eliminar pide confirmación y al confirmar borra el producto y avisa` | Frontend · página | AB#344 | PR #132 | ✅ |
+| HU35-CP14 | `SellerProductsPage.test.jsx` | `HU35-CP14: la ficha no ofrece Eliminar: se elimina desde la fila, con confirmación, y se avisa` | Frontend · página | AB#344 | PR #132 (modificado en PR pendiente) | 🔍 |
 
 Rutas de las clases de test (bajo `backend/src/test/java/es/uclm/esibuy/backend/`):
 - `GestionProductosServiceTest`: `productos/application/service/` (Mockito, sin Spring)
@@ -4442,6 +4450,7 @@ Notas:
   - **Riesgo conocido:** `POST /api/auth/register/cliente` sigue aceptando `tipoCliente: PREMIUM` sin pasar por la pasarela; la pasarela del registro (HU45-CP21 a CP25, PR #244) solo lo garantiza en el frontend.
 - **HU45-CP21 a CP35 (frontend, T420 y T421):** casos propuestos en la T420 (AB#420, pasarela de pago simulada obligatoria al registrarse como Premium: CP21 a CP26) y en la T421 (AB#421, vista de ventajas Premium, acceso desde la cabecera y el perfil y paso a Premium: CP27 a CP35), desarrollados con TDD. Pendientes de confirmar con el equipo y de añadir a la HU45 en Azure Boards. Rama `feature/US45-T420-T421-premium-front`; contrato y flujos en `frontend/docs/hu45-premium.md`. `POST /api/perfil/premium` es de las tasks T422 y T423 del backend (HU45-CP17 a CP20, PR #243); los tests del frontend usan el mock de MSW.
 - **HU45-CP21:** sustituye a `register_alElegirPremium_enviaElTipoPremium` de `Register.test.jsx` (ver HU1), que comprobaba que elegir Premium enviaba el registro al momento: ahora se envía solo tras la pasarela (HU45-CP23).
+- **HU45-CP27 y CP28 (rama `fix/tests-frontend`):** desde 9e81bb01 Premium va integrado en «Mi perfil»: la cabecera ya no tiene botón Premium (se llega por «Mi perfil» del desplegable) y «Hazte Premium» lleva directamente a la pasarela.
 
 ### Tabla B · casos de prueba ↔ tests
 
@@ -4552,9 +4561,9 @@ Notas:
 | HU45-CP26 | `PremiumCheckout.test.jsx` | `HU45-CP26: Simular pago llama a onPay y, mientras tanto, muestra Procesando pago… deshabilitado` | Frontend · componente | AB#420 | PR #244 | 🔍 |
 | HU45-CP26 | `PremiumCheckout.test.jsx` | `HU45-CP26: el botón de volver llama a onCancel sin simular el pago` | Frontend · componente | AB#420 | PR #244 | 🔍 |
 | HU45-CP26 | `PremiumCheckout.test.jsx` | `HU45-CP26: el error que se le indica se muestra en un aviso` | Frontend · componente | AB#420 | PR #244 | 🔍 |
-| HU45-CP27 | `AppHeader.test.jsx` | `HU45-CP27: el cliente ve el botón Premium en la cabecera y lleva a la vista de ventajas Premium` | Frontend · componente | AB#421 | PR #244 | 🔍 |
+| HU45-CP27 | `AppHeader.test.jsx` | `HU45-CP27: el cliente llega a ESIBuy Premium desde «Mi perfil» en el desplegable` | Frontend · componente | AB#421 | PR #244 (modificado en PR pendiente) | 🔍 |
 | HU45-CP27 | `AppHeader.test.jsx` | `HU45-CP27: el vendedor, el administrador y quien no tiene sesión no ven el botón Premium` | Frontend · componente | AB#421 | PR #244 | 🔍 |
-| HU45-CP28 | `ProfilePage.test.jsx` | `HU45-CP28: el cliente Estándar tiene en su perfil el botón Hazte Premium, que lleva a la vista Premium` | Frontend · página | AB#421 | PR #244 | 🔍 |
+| HU45-CP28 | `ProfilePage.test.jsx` | `HU45-CP28: el cliente Estándar tiene en su perfil el botón Hazte Premium, que lleva a la pasarela de pago` | Frontend · página | AB#421 | PR #244 (modificado en PR pendiente) | 🔍 |
 | HU45-CP28 | `ProfilePage.test.jsx` | `HU45-CP28: el cliente Premium ve el distintivo Premium en vez del botón` | Frontend · página | AB#421 | PR #244 | 🔍 |
 | HU45-CP28 | `ProfilePage.test.jsx` | `HU45-CP28: el vendedor no tiene ni el botón ni el distintivo` | Frontend · página | AB#421 | PR #244 | 🔍 |
 | HU45-CP29 | `PremiumPage.test.jsx` | `HU45-CP29: muestra las tres ventajas de ESIBuy Premium, cada una con su texto, y ningún precio` | Frontend · página | AB#421 | PR #244 | 🔍 |
@@ -5064,6 +5073,385 @@ Rutas de los tests del frontend (bajo `frontend/src/`, Vitest con React Testing 
 
 ---
 
+## HU529 · Alertas Productos Favoritos Cliente
+
+### Tabla A · HU529 ↔ casos de prueba
+
+| Caso | Descripción | Tipo | Tests | Estado |
+|---|---|---|---|---|
+| HU529-CP01 | Una bajada de precio crea una alerta no leída con el cliente, el producto, la fecha y los dos precios | Unitario (dominio) | 1 | 🔍 Pendiente de PR (AB#529) |
+| HU529-CP02 | Solo hay bajada de precio si el precio nuevo es menor que el anterior; si es igual o mayor no se crea la alerta | Unitario (dominio) | 2 | 🔍 Pendiente de PR (AB#529) |
+| HU529-CP03 | El producto vuelve a estar disponible solo cuando pasa de no poder comprarse a poder comprarse; esa alerta no lleva precios | Unitario (dominio) | 2 | 🔍 Pendiente de PR (AB#529) |
+| HU529-CP04 | Una alerta exige cliente, producto, tipo y fecha; una guardada conserva su id y si está leída, y admite el tipo de producto nuevo (AB#530) | Unitario (dominio) | 2 | 🔍 Pendiente de PR (AB#529) |
+| HU529-CP05 | Si baja el precio, cada cliente con el producto en favoritos recibe una alerta con el precio que paga él (estándar o premium); si solo baja el premium, solo se avisa a los premium | Unitario (aplicación) | 2 | 🔍 Pendiente de PR (AB#529) |
+| HU529-CP06 | Si el precio sube o no cambia y la disponibilidad tampoco, no se genera ninguna alerta | Unitario (aplicación) | 1 | 🔍 Pendiente de PR (AB#529) |
+| HU529-CP07 | Si el producto vuelve a poder comprarse, cada cliente con él en favoritos recibe una alerta de disponibilidad; si además baja de precio, recibe las dos | Unitario (aplicación) | 2 | 🔍 Pendiente de PR (AB#529) |
+| HU529-CP08 | Si nadie tiene el producto en favoritos, no se guarda ninguna alerta | Unitario (aplicación) | 1 | 🔍 Pendiente de PR (AB#529) |
+| HU529-CP09 | El cliente consulta las alertas de su cuenta, de la más reciente a la más antigua; sin alertas, una lista vacía | Unitario (aplicación) | 2 | 🔍 Pendiente de PR (AB#529) |
+| HU529-CP10 | Solo el cliente con su propio correo consulta sus alertas; las generan el vendedor que cambia su producto y el cliente que cancela un pedido, no el administrador; sin sesión se rechaza. Seguridad en la capa de negocio (R8) | Unitario con Spring Security (sin MongoDB) | 8 | 🔍 Pendiente de PR (AB#529) |
+| HU529-CP11 | Deseos devuelve los clientes que tienen un producto en favoritos, solo al vendedor o al cliente (no al administrador ni sin sesión) | Unitario (aplicación) y con Spring Security | 5 | 🔍 Pendiente de PR (AB#529) |
+| HU529-CP12 | En `listas_deseos` se encuentran, sin repetir, los clientes con el producto en sus favoritos, pero no en sus listas de deseos | Integración MongoDB | 1 | 🔍 Pendiente de PR (AB#529) |
+| HU529-CP13 | Usuarios devuelve cuáles de unos clientes son premium, solo al vendedor o al cliente (no al administrador ni sin sesión) | Unitario (aplicación) y con Spring Security | 6 | 🔍 Pendiente de PR (AB#529) |
+| HU529-CP14 | Una alerta pasa a su documento de MongoDB y vuelve sin perder datos | Unitario (infraestructura) | 2 | 🔍 Pendiente de PR (AB#529) |
+| HU529-CP15 | Persistencia en `alertas`: se guardan varias a la vez con los campos del esquema y cada cliente recupera las suyas, de la más reciente a la más antigua | Integración MongoDB | 2 | 🔍 Pendiente de PR (AB#529) |
+| HU529-CP16 | Los adaptadores de alertas preguntan a deseos y a usuarios por sus puertos de entrada | Unitario (infraestructura) | 3 | 🔍 Pendiente de PR (AB#529) |
+| HU529-CP17 | `GET /api/customer/alerts` responde 200 con un mensaje de éxito y las alertas del cliente en sesión, con el producto de cada una; sin alertas, una lista vacía y «No tienes alertas» | Controlador | 2 | 🔍 Pendiente de PR (AB#529) |
+| HU529-CP18 | Sin sesión (401) o sin ser cliente (403 `ACCESS_DENIED`) no se consultan alertas | Controlador | 2 | 🔍 Pendiente de PR (AB#529) |
+| HU529-CP19 | La colección `alertas` valida tipo, cliente, producto, fecha, leída y precios, y tiene el índice por cliente y fecha; `listas_deseos` tiene el índice por producto | Integración MongoDB | 4 | 🔍 Pendiente de PR (AB#529) |
+| HU529-CP20 | Un producto se puede comprar si está disponible y tiene stock; reponer stock da una copia con las unidades sumadas | Unitario (dominio) | 2 | 🔍 Pendiente de PR (AB#529) |
+| HU529-CP21 | Al reponer stock (pedido cancelado) se avisa a las alertas con el producto antes y después; si ya no existe, no | Unitario (aplicación) | 2 | 🔍 Pendiente de PR (AB#529) |
+| HU529-CP22 | Al modificar, activar o desactivar su producto se avisa a las alertas con el producto antes y después; si no se guarda, no | Unitario (aplicación) | 3 | 🔍 Pendiente de PR (AB#529) |
+| HU529-CP23 | Reponer stock en MongoDB devuelve el producto como estaba antes, en la misma operación | Integración MongoDB | 1 | 🔍 Pendiente de PR (AB#529) |
+| HU529-CP24 | Productos envía a las alertas el nombre, la imagen, el precio estándar y el premium y si se puede comprar; si las alertas fallan, el cambio del producto no da error | Unitario (infraestructura) | 2 | 🔍 Pendiente de PR (AB#529) |
+| HU529-CP25 | El cliente de la API pide `GET /api/customer/alerts`; un 403 llega como error con su estado y su código | Frontend · API | 2 | 🔍 Pendiente de PR (AB#529) |
+| HU529-CP26 | «Mis alertas» muestra cada alerta como un cartel de tienda: su tipo con su color, la imagen del producto (o un marcador), el producto enlazado a su detalle y la fecha; si es una bajada, el precio nuevo, el anterior tachado, el porcentaje y lo que se ahorra | Frontend (página) | 3 | 🔍 Pendiente de PR (AB#529) |
+| HU529-CP27 | «Mis alertas» muestra un indicador mientras carga, un estado vacío que lleva a los favoritos y, si falla, un error con «Reintentar» | Frontend (página) | 3 | 🔍 Pendiente de PR (AB#529) |
+| HU529-CP28 | «Mis alertas» está en `/alerts`, solo para el cliente: sin sesión va al login y el vendedor, a su página | Frontend (página y rutas) | 2 | 🔍 Pendiente de PR (AB#529) |
+| HU529-CP29 | Al iniciar sesión, una notificación avisa de las alertas sin leer con un enlace a «Mis alertas» (desde AB#531, abajo a la derecha; ver HU531-CP12); se va sola pasado un rato y no sale sin alertas sin leer ni fuera del inicio de sesión | Frontend (componente) | 4 | 🔍 Pendiente de PR (AB#529) |
+| HU529-CP30 | El menú de la cuenta del cliente tenía «Mis alertas» y el botón de la cuenta un punto con alertas sin leer: sustituidos por la campanita de AB#531 (HU531-CP11) | Frontend (componente) | 0 | ⏸ Sustituido por decisión del equipo (AB#531) |
+
+- **Número de HU:** la historia es la AB#529 de Azure Boards; como la AB#528, se traza como HU529. Rama `feature/alertas-favoritos`. Las tasks (690, 692 a 696 y 713) no se han consultado: los casos se trazan contra AB#529.
+- **HU529-CP01 a CP30:** casos propuestos a partir de los criterios de la HU, desarrollados con TDD. Pendientes de confirmar con el equipo y de añadir a la HU en Azure Boards.
+- **Decisiones del equipo:** las alertas no se envían por correo; se guardan y el cliente las ve en su cuenta. Solo cuentan los favoritos (tipo `FAVORITOS`), no las listas de deseos. Hay bajada de precio si baja el precio que paga cada cliente: estándar (`precioFinal(false)`) o premium (`precioFinal(true)`), así que también cuenta una oferta mayor. Hay disponibilidad cuando el producto pasa de no poder comprarse a disponible y con stock: al activarlo, al reponer stock desde 0 en la modificación o al cancelarse un pedido.
+- **Modelo:** módulo nuevo `alertas` y colección `alertas` (la «migración» es su entrada en `ColeccionesEsiBuy`), genérica para AB#530, AB#531 y AB#532: `tipo` (`BAJADA_PRECIO`, `DISPONIBILIDAD`, `PRODUCTO_NUEVO`), `clienteId`, `productoId`, `fecha` y `leida`, más `nombreProducto`, `imagenProducto`, `precioAnterior` y `precioNuevo` opcionales, para mostrar la alerta aunque el producto se elimine. Índice `cliente_fecha` en `AlertaDocument` e índice `items.productoId` en `listas_deseos`.
+- **Endpoint:** `GET /api/customer/alerts` → 200 `{ "mensaje", "alertas": [{ "id", "tipo", "fecha", "leida", "producto": { "id", "nombre", "imagen", "precioAnterior", "precioNuevo" } }] }`; 401 sin sesión y 403 `ACCESS_DENIED` con otro rol.
+- **Pantallas (decisión del equipo, opción A):** página «Mis alertas» en `/alerts` desde el menú de la cuenta, notificación tras el login que sale del botón de la cuenta, como las de un móvil (`state.trasIniciarSesion` en `LoginPage`) y un punto sobre el icono de la cuenta con alertas sin leer. La campanita y la negrita de las no leídas son de AB#531.
+- **Cambio posterior (AB#531):** los tests de HU529-CP30 (el punto sobre el botón de la cuenta y «Mis alertas» en su menú) se quitaron al sustituir los dos por la campanita de la cabecera; ver HU531-CP11. La notificación de HU529-CP29 sale ahora abajo a la derecha y destaca la alerta más reciente (HU531-CP12).
+- **Tests modificados:** `ExistenciasProductosServiceTest` (HU10-CP15) crea el servicio con el puerto de alertas y comprueba que descontar no avisa. `appHeader_conSesionDeCliente_dejaFavoritosEnCabeceraYElRestoEnElMenuDePerfil` (sin caso en la matriz) espera también «Mis alertas»; este test y otros 25 de `AppHeader.test.jsx` ya fallaban en `develop`, porque renderizan `/` y la portada no muestra la cabecera.
+### Tabla B · casos de prueba ↔ tests
+
+| Caso | Clase de test | Método | Capa | Task | Origen | Estado |
+|---|---|---|---|---|---|---|
+| HU529-CP01 | `AlertaTest` | `HU529-CP01: una bajada de precio crea una alerta no leída con el cliente, el producto, la fecha y los dos precios` | Dominio | AB#529 | PR pendiente | 🔍 |
+| HU529-CP02 | `AlertaTest` | `HU529-CP02: solo es una bajada de precio si el precio nuevo es menor que el anterior` | Dominio | AB#529 | PR pendiente | 🔍 |
+| HU529-CP02 | `AlertaTest` | `HU529-CP02: no se crea una alerta de bajada de precio si el precio no baja` | Dominio | AB#529 | PR pendiente | 🔍 |
+| HU529-CP03 | `AlertaTest` | `HU529-CP03: el producto vuelve a estar disponible solo cuando pasa de no poder comprarse a poder comprarse` | Dominio | AB#529 | PR pendiente | 🔍 |
+| HU529-CP03 | `AlertaTest` | `HU529-CP03: una alerta de disponibilidad guarda el producto y su nombre, sin precios` | Dominio | AB#529 | PR pendiente | 🔍 |
+| HU529-CP04 | `AlertaTest` | `HU529-CP04: una alerta sin cliente, sin producto, sin tipo o sin fecha no es válida` | Dominio | AB#529 | PR pendiente | 🔍 |
+| HU529-CP04 | `AlertaTest` | `HU529-CP04: una alerta guardada conserva su id y si está leída, y admite el tipo de producto nuevo (AB#530)` | Dominio | AB#529 | PR pendiente | 🔍 |
+| HU529-CP05 | `GeneracionAlertasServiceTest` | `HU529-CP05: si baja el precio, cada cliente con el producto en favoritos recibe una alerta con su precio` | Aplicación | AB#529 | PR pendiente | 🔍 |
+| HU529-CP05 | `GeneracionAlertasServiceTest` | `HU529-CP05: si solo baja el precio premium (p. ej. una oferta premium mayor), solo se avisa a los premium` | Aplicación | AB#529 | PR pendiente | 🔍 |
+| HU529-CP06 | `GeneracionAlertasServiceTest` | `HU529-CP06: si el precio sube o no cambia y la disponibilidad tampoco, no se genera ninguna alerta` | Aplicación | AB#529 | PR pendiente | 🔍 |
+| HU529-CP07 | `GeneracionAlertasServiceTest` | `HU529-CP07: si el producto vuelve a poder comprarse, cada cliente con él en favoritos recibe una alerta de disponibilidad` | Aplicación | AB#529 | PR pendiente | 🔍 |
+| HU529-CP07 | `GeneracionAlertasServiceTest` | `HU529-CP07: si a la vez vuelve a estar disponible y baja de precio, el cliente recibe las dos alertas` | Aplicación | AB#529 | PR pendiente | 🔍 |
+| HU529-CP08 | `GeneracionAlertasServiceTest` | `HU529-CP08: si nadie tiene el producto en favoritos, no se guarda ninguna alerta` | Aplicación | AB#529 | PR pendiente | 🔍 |
+| HU529-CP09 | `ConsultaAlertasServiceTest` | `HU529-CP09: el cliente consulta las alertas de su cuenta, en el orden del repositorio (de la más reciente a la más antigua)` | Aplicación | AB#529 | PR pendiente | 🔍 |
+| HU529-CP09 | `ConsultaAlertasServiceTest` | `HU529-CP09: un cliente sin alertas recibe una lista vacía` | Aplicación | AB#529 | PR pendiente | 🔍 |
+| HU529-CP10 | `SeguridadAlertasServiceTest` | `HU529-CP10: el cliente consulta sus propias alertas` | Aplicación · seguridad | AB#529 | PR pendiente | 🔍 |
+| HU529-CP10 | `SeguridadAlertasServiceTest` | `HU529-CP10: un cliente no puede consultar las alertas de otro cliente` | Aplicación · seguridad | AB#529 | PR pendiente | 🔍 |
+| HU529-CP10 | `SeguridadAlertasServiceTest` | `HU529-CP10: un vendedor no consulta alertas de clientes, aunque use el mismo correo` | Aplicación · seguridad | AB#529 | PR pendiente | 🔍 |
+| HU529-CP10 | `SeguridadAlertasServiceTest` | `HU529-CP10: un administrador no consulta alertas de clientes` | Aplicación · seguridad | AB#529 | PR pendiente | 🔍 |
+| HU529-CP10 | `SeguridadAlertasServiceTest` | `HU529-CP10: sin sesión no se consultan ni se generan alertas` | Aplicación · seguridad | AB#529 | PR pendiente | 🔍 |
+| HU529-CP10 | `SeguridadAlertasServiceTest` | `HU529-CP10: un vendedor genera alertas al cambiar su producto` | Aplicación · seguridad | AB#529 | PR pendiente | 🔍 |
+| HU529-CP10 | `SeguridadAlertasServiceTest` | `HU529-CP10: un cliente genera alertas al reponerse stock por la cancelación de su pedido` | Aplicación · seguridad | AB#529 | PR pendiente | 🔍 |
+| HU529-CP10 | `SeguridadAlertasServiceTest` | `HU529-CP10: un administrador no genera alertas: solo lee los productos de los vendedores` | Aplicación · seguridad | AB#529 | PR pendiente | 🔍 |
+| HU529-CP11 | `FavoritosProductoServiceTest` | `HU529-CP11: devuelve los clientes que tienen el producto en sus favoritos` | Aplicación | AB#529 | PR pendiente | 🔍 |
+| HU529-CP11 | `SeguridadDeseosServiceTest` | `HU529-CP11: un vendedor que cambia su producto consulta quién lo tiene en favoritos, para las alertas` | Aplicación · seguridad | AB#529 | PR pendiente | 🔍 |
+| HU529-CP11 | `SeguridadDeseosServiceTest` | `HU529-CP11: un cliente que cancela un pedido consulta quién tiene sus productos en favoritos, para las alertas` | Aplicación · seguridad | AB#529 | PR pendiente | 🔍 |
+| HU529-CP11 | `SeguridadDeseosServiceTest` | `HU529-CP11: un administrador no consulta quién tiene un producto en favoritos` | Aplicación · seguridad | AB#529 | PR pendiente | 🔍 |
+| HU529-CP11 | `SeguridadDeseosServiceTest` | `HU529-CP11: sin sesión no se consulta quién tiene un producto en favoritos` | Aplicación · seguridad | AB#529 | PR pendiente | 🔍 |
+| HU529-CP12 | `ListaDeseosMongoAdapterTest` | `HU529-CP12: devuelve, sin repetir, los clientes que tienen el producto en sus favoritos, pero no en sus listas de deseos` | Infraestructura · persistencia | AB#529 | PR pendiente | 🔍 |
+| HU529-CP13 | `TipoClienteServiceTest` | `HU529-CP13: de los clientes indicados, devuelve solo los premium; los que no existen no lo son` | Aplicación | AB#529 | PR pendiente | 🔍 |
+| HU529-CP13 | `TipoClienteServiceTest` | `HU529-CP13: sin clientes no consulta nada` | Aplicación | AB#529 | PR pendiente | 🔍 |
+| HU529-CP13 | `SeguridadSesionUsuarioServiceTest` | `HU529-CP13: un vendedor que rebaja su producto consulta qué clientes son premium, para las alertas` | Aplicación · seguridad | AB#529 | PR pendiente | 🔍 |
+| HU529-CP13 | `SeguridadSesionUsuarioServiceTest` | `HU529-CP13: un cliente que cancela un pedido consulta qué clientes son premium, para las alertas` | Aplicación · seguridad | AB#529 | PR pendiente | 🔍 |
+| HU529-CP13 | `SeguridadSesionUsuarioServiceTest` | `HU529-CP13: un administrador no consulta qué clientes son premium por esta vía` | Aplicación · seguridad | AB#529 | PR pendiente | 🔍 |
+| HU529-CP13 | `SeguridadSesionUsuarioServiceTest` | `HU529-CP13: sin sesión no se consulta qué clientes son premium` | Aplicación · seguridad | AB#529 | PR pendiente | 🔍 |
+| HU529-CP14 | `AlertaDocumentMapperTest` | `HU529-CP14: una alerta de bajada de precio pasa a documento y vuelve sin perder ningún dato` | Infraestructura | AB#529 | PR pendiente | 🔍 |
+| HU529-CP14 | `AlertaDocumentMapperTest` | `HU529-CP14: una alerta de disponibilidad nueva pasa a documento sin id, no leída y sin precios` | Infraestructura | AB#529 | PR pendiente | 🔍 |
+| HU529-CP15 | `AlertaMongoAdapterTest` | `HU529-CP15: guarda varias alertas a la vez y cada cliente recupera solo las suyas, de la más reciente a la más antigua` | Infraestructura · persistencia | AB#529 | PR pendiente | 🔍 |
+| HU529-CP15 | `AlertaMongoAdapterTest` | `HU529-CP15: la alerta se guarda con tipo, cliente, producto, fecha, leída y fecha de creación, y los precios como número` | Infraestructura · persistencia | AB#529 | PR pendiente | 🔍 |
+| HU529-CP16 | `FavoritosAdapterTest` | `HU529-CP16: quién tiene el producto en favoritos se pide al módulo de deseos por su puerto de entrada` | Infraestructura | AB#529 | PR pendiente | 🔍 |
+| HU529-CP16 | `TiposClienteAdapterTest` | `HU529-CP16: qué clientes son premium se pide al módulo de usuarios por su puerto de entrada` | Infraestructura | AB#529 | PR pendiente | 🔍 |
+| HU529-CP16 | `ClienteEnSesionAdapterTest` (alertas) | `HU529-CP16: el id del cliente en sesión se pide al módulo de usuarios por su puerto de entrada` | Infraestructura | AB#529 | PR pendiente | 🔍 |
+| HU529-CP17 | `AlertasControllerTest` | `HU529-CP17: el cliente en sesión recibe 200 con un mensaje de éxito y sus alertas, con el producto de cada una` | Infraestructura · controlador | AB#529 | PR pendiente | 🔍 |
+| HU529-CP17 | `AlertasControllerTest` | `HU529-CP17: un cliente sin alertas recibe 200 con una lista vacía y un mensaje que lo dice` | Infraestructura · controlador | AB#529 | PR pendiente | 🔍 |
+| HU529-CP18 | `AlertasControllerTest` | `HU529-CP18: sin sesión no se consultan alertas (401)` | Infraestructura · controlador | AB#529 | PR pendiente | 🔍 |
+| HU529-CP18 | `AlertasControllerTest` | `HU529-CP18: un usuario que no es cliente no consulta alertas (403 ACCESS_DENIED)` (parametrizado) | Infraestructura · controlador | AB#529 | PR pendiente | 🔍 |
+| HU529-CP19 | `InicializadorColeccionesTest` | `HU529-CP19: la colección alertas admite alertas de los tres tipos, con o sin precios y varias por cliente` | Infraestructura · persistencia | AB#529 | PR pendiente | 🔍 |
+| HU529-CP19 | `InicializadorColeccionesTest` | `HU529-CP19: la colección alertas rechaza un tipo que no existe, un dato obligatorio ausente o un precio negativo` | Infraestructura · persistencia | AB#529 | PR pendiente | 🔍 |
+| HU529-CP19 | `InicializadorColeccionesTest` | `HU529-CP19: alertas tiene el índice por cliente y fecha (de la más reciente a la más antigua)` | Infraestructura · persistencia | AB#529 | PR pendiente | 🔍 |
+| HU529-CP19 | `InicializadorColeccionesTest` | `HU529-CP19: listas_deseos tiene el índice por producto, para buscar quién lo tiene en favoritos` | Infraestructura · persistencia | AB#529 | PR pendiente | 🔍 |
+| HU529-CP20 | `ProductoTest` | `HU529-CP20: un producto se puede comprar solo si está disponible y tiene stock` | Dominio | AB#529 | PR pendiente | 🔍 |
+| HU529-CP20 | `ProductoTest` | `HU529-CP20: reponer stock devuelve una copia con las unidades sumadas y el resto de datos iguales` | Dominio | AB#529 | PR pendiente | 🔍 |
+| HU529-CP21 | `ExistenciasProductosServiceTest` | `HU529-CP21: al reponer stock se avisa a las alertas con el producto como estaba y como queda` | Aplicación | AB#529 | PR pendiente | 🔍 |
+| HU529-CP21 | `ExistenciasProductosServiceTest` | `HU529-CP21: si el producto ya no existe, reponer no avisa a las alertas` | Aplicación | AB#529 | PR pendiente | 🔍 |
+| HU529-CP22 | `GestionProductosServiceTest` | `HU529-CP22: al modificar su producto se avisa a las alertas con el producto como estaba y como queda guardado` | Aplicación | AB#529 | PR pendiente | 🔍 |
+| HU529-CP22 | `GestionProductosServiceTest` | `HU529-CP22: al activar o desactivar su producto se avisa a las alertas con el producto como estaba y como queda` | Aplicación | AB#529 | PR pendiente | 🔍 |
+| HU529-CP22 | `GestionProductosServiceTest` | `HU529-CP22: si el cambio no se guarda (p. ej. un producto de otro vendedor), no se avisa a las alertas` | Aplicación | AB#529 | PR pendiente | 🔍 |
+| HU529-CP23 | `ProductoMongoAdapterTest` | `HU529-CP23: reponer stock devuelve el producto como estaba antes, para avisar a las alertas; vacío si no existe` | Infraestructura · persistencia | AB#529 | PR pendiente | 🔍 |
+| HU529-CP24 | `AlertasFavoritosAdapterTest` | `HU529-CP24: envía a las alertas el nombre, la imagen, el precio estándar y el premium y si se puede comprar, antes y después` | Infraestructura | AB#529 | PR pendiente | 🔍 |
+| HU529-CP24 | `AlertasFavoritosAdapterTest` | `HU529-CP24: si generar las alertas falla, el error no llega al vendedor ni al cliente` | Infraestructura | AB#529 | PR pendiente | 🔍 |
+| HU529-CP25 | `alerts.test.js` | `HU529-CP25: pide GET /api/customer/alerts y devuelve el mensaje y las alertas del cliente` | Frontend · API | AB#529 | PR pendiente | 🔍 |
+| HU529-CP25 | `alerts.test.js` | `HU529-CP25: un 403 llega como error con su estado y su código` | Frontend · API | AB#529 | PR pendiente | 🔍 |
+| HU529-CP26 | `AlertsPage.test.jsx` | `HU529-CP26: muestra cada alerta con su tipo, el producto enlazado a su detalle y la fecha, de la más reciente a la más antigua` | Frontend · página | AB#529 | PR pendiente | 🔍 |
+| HU529-CP26 | `AlertsPage.test.jsx` | `HU529-CP26: una bajada de precio muestra el precio nuevo, el anterior tachado, el descuento y lo que se ahorra; una de disponibilidad no muestra precios` | Frontend · página | AB#529 | PR pendiente | 🔍 |
+| HU529-CP26 | `AlertsPage.test.jsx` | `HU529-CP26: cada alerta muestra la imagen del producto o, si no tiene, un marcador` | Frontend · página | AB#529 | PR pendiente | 🔍 |
+| HU529-CP27 | `AlertsPage.test.jsx` | `HU529-CP27: sin alertas muestra un estado vacío que lleva a los favoritos` | Frontend · página | AB#529 | PR pendiente | 🔍 |
+| HU529-CP27 | `AlertsPage.test.jsx` | `HU529-CP27: muestra un indicador mientras carga` | Frontend · página | AB#529 | PR pendiente | 🔍 |
+| HU529-CP27 | `AlertsPage.test.jsx` | `HU529-CP27: si falla avisa con un error y «Reintentar» las vuelve a pedir` | Frontend · página | AB#529 | PR pendiente | 🔍 |
+| HU529-CP28 | `AlertsPage.test.jsx` | `HU529-CP28: sin sesión, Mis alertas lleva a iniciar sesión` | Frontend · página | AB#529 | PR pendiente | 🔍 |
+| HU529-CP28 | `AlertsPage.test.jsx` | `HU529-CP28: un vendedor no tiene alertas de favoritos: va a su página` | Frontend · página | AB#529 | PR pendiente | 🔍 |
+| HU529-CP29 | `AlertsLoginNotice.test.jsx` | `HU529-CP29: al iniciar sesión avisa de las alertas sin leer con una notificación que enlaza a Mis alertas` | Frontend · componente | AB#529 | PR pendiente | 🔍 |
+| HU529-CP29 | `AlertsLoginNotice.test.jsx` | `HU529-CP29: el aviso no se puede cerrar a mano: se va solo a los 8 segundos` | Frontend · componente | AB#529 | PR pendiente | 🔍 |
+| HU529-CP29 | `AlertsLoginNotice.test.jsx` | `HU529-CP29: sin alertas sin leer no hay aviso al iniciar sesión` | Frontend · componente | AB#529 | PR pendiente | 🔍 |
+| HU529-CP29 | `AlertsLoginNotice.test.jsx` | `HU529-CP29: si no viene de iniciar sesión, no hay aviso aunque tenga alertas sin leer` | Frontend · componente | AB#529 | PR pendiente | 🔍 |
+
+---
+
+## HU530 · Alertas nuevos productos
+
+### Tabla A · HU530 ↔ casos de prueba
+
+| Caso | Descripción | Tipo | Tests | Estado |
+|---|---|---|---|---|
+| HU530-CP01 | Una alerta de producto nuevo es nueva (no leída) y guarda el producto, su nombre, su imagen y su categoría, sin precios | Unitario (dominio) | 1 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP02 | Al activarse un producto, cada cliente con su categoría como favorita recibe una alerta de producto nuevo | Unitario (aplicación) | 1 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP03 | El vendedor del producto no recibe la alerta de su propio producto nuevo | Unitario (aplicación) | 1 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP04 | No se duplican: quien ya tiene la alerta de ese producto nuevo (leída o no) no recibe otra y cada cliente recibe una sola | Unitario (aplicación) | 1 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP05 | Si nadie tiene la categoría como favorita o todos tienen ya la alerta, no se guarda ninguna | Unitario (aplicación) | 1 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP06 | Solo el vendedor genera las alertas de producto nuevo; ni el cliente, ni el administrador, ni sin sesión. Seguridad en la capa de negocio (R8) | Unitario con Spring Security (sin MongoDB) | 4 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP07 | Persistencia en `alertas`: se encuentran, sin repetir, los clientes que ya tienen la alerta de un tipo y un producto, con el índice por producto y tipo | Integración MongoDB | 2 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP08 | Persistencia en `preferencias`: se encuentran, sin repetir, los clientes que tienen una categoría entre sus favoritas | Integración MongoDB | 1 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP09 | Preferencias devuelve los clientes que tienen una categoría entre sus favoritas | Unitario (aplicación) | 1 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP10 | Solo el vendedor consulta qué clientes tienen una categoría como favorita; ni el cliente, ni el administrador, ni sin sesión. Seguridad en la capa de negocio (R8) | Unitario con Spring Security (sin MongoDB) | 4 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP11 | El adaptador de alertas pregunta a preferencias por su puerto de entrada | Unitario (infraestructura) | 1 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP12 | Productos envía a las alertas el id, nombre, imagen, categoría y vendedor del producto activado; si las alertas fallan, el vendedor no recibe error | Unitario (infraestructura) | 2 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP13 | Crear un producto activo avisa de producto nuevo; crearlo inactivo o un alta rechazada, no | Unitario (aplicación) | 3 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP14 | Activar un producto que estaba inactivo avisa de producto nuevo, aunque no se acabe de crear; desactivarlo o activar uno ya activo, no | Unitario (aplicación) | 2 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP15 | Editar un producto (cambiarle el precio o la categoría) no avisa de producto nuevo, salvo que la edición lo active | Unitario (aplicación) | 3 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP16 | Una alerta de producto nuevo pasa a su documento con su categoría y vuelve sin perder datos; una antigua, sin categoría, se sigue leyendo | Unitario (infraestructura) | 2 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP17 | La colección `alertas` admite la categoría como texto (y rechaza otro tipo de dato) y tiene el índice por producto y tipo | Integración MongoDB | 2 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP18 | Al consultar, una alerta de producto nuevo lleva el precio que paga hoy el cliente y el nombre actual de su categoría; sin producto disponible o sin categoría activa, va sin ellos; sin productos nuevos no se consulta nada más | Unitario (aplicación) | 3 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP19 | Los adaptadores de alertas piden a productos el precio actual (solo si está disponible) y a categorías los nombres de las activas, por sus puertos de entrada | Unitario (infraestructura) | 3 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP20 | `GET /api/customer/alerts` da en una de producto nuevo `producto.precioActual` y `categoria` (`id` y `nombre`), o los dos a `null` | Controlador | 2 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP21 | El catálogo abierto con `?category=<id>` arranca filtrando por esa categoría y la muestra elegida | Frontend (página) | 0 | ⏸ Cubierto por HU7-CP04 de `develop` (PR #37) |
+| HU530-CP22 | En «Mis alertas», una de producto nuevo muestra «¡Novedad!», su precio actual y «Nuevo en» su categoría, que lleva al catálogo filtrado; sin producto disponible, «Ya no está disponible»; sin categoría activa, un texto genérico sin enlace | Frontend (página) | 3 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP23 | La notificación al iniciar sesión dice en qué categoría favorita es nuevo el producto y su precio actual | Frontend (componente) | 1 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP24 | El cliente marca todas sus alertas como leídas y sabe cuántas había sin leer; sin ninguna sin leer no es un error | Unitario (aplicación) | 2 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP25 | Solo el cliente con su propio correo marca todas sus alertas como leídas; ni otro cliente, ni el vendedor, ni el administrador, ni sin sesión. Seguridad en la capa de negocio (R8) | Unitario con Spring Security (sin MongoDB) | 5 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP26 | Persistencia en `alertas`: marcar todas cambia, en una operación, solo las no leídas de ese cliente y dice cuántas | Integración MongoDB | 1 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP27 | `PATCH /api/customer/alerts/read` responde 200 con un mensaje de éxito y cuántas se han marcado; sin sesión 401 y sin ser cliente 403 `ACCESS_DENIED` | Controlador | 2 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP28 | El cliente de la API pide `PATCH /api/customer/alerts/read`; un 403 llega como error con su estado y su código | Frontend · API | 2 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP29 | Al marcar una alerta como leída sale un aviso flotante premium (foto del producto con insignia ✓, nombre y barrita) que se va solo; si falla, el mismo aviso en rojo, que no se va con el ratón encima | Frontend (página) | 2 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP30 | «Marcar todas como leídas» en «Mis alertas» las marca de una vez, quita el contador y lo confirma con el aviso flotante | Frontend (página) | 1 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP31 | Al llegar desde la campanita con una alerta elegida, esa alerta se resalta y recibe el foco | Frontend (página) | 1 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP32 | La campanita abre un desplegable con las cinco alertas más recientes (tipo, producto, lo esencial y cuándo), las nuevas resaltadas, y «Ver todas las alertas»; sin alertas, lo dice. Al abrirse el foco entra en él; Escape o la ✕ lo cierran devolviendo el foco a la campanita, como el carrito | Frontend (componente) | 3 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP33 | Desde el desplegable se marca una alerta como leída sin salir de él, y la campanita baja su número | Frontend (componente) | 1 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP34 | «Marcar todas como leídas» del desplegable las marca de una vez y la campanita deja de avisar | Frontend (componente) | 1 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP35 | Pulsar una alerta del desplegable lo cierra, la marca como leída y abre «Mis alertas» con ella resaltada (también si ya se estaba allí); «Ver todas las alertas» lleva a la página | Frontend (componente) | 3 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP36 | Textos de las alertas: cuándo llegó cada una («Ahora», «Hace 5 min», «Hace 2 h», «Ayer», «Hace 3 días» o la fecha) y cuántas quedan sin leer | Unitario (frontend) | 3 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP37 | Solo un desplegable de la cabecera abierto a la vez: abrir la campanita cierra el carrito y al revés | Frontend (componente) | 1 | 🔍 Pendiente de PR (AB#530) |
+
+- **Número de HU:** la historia es la AB#530 de Azure Boards; como la AB#529, se traza como HU530. Rama `feature/alertas-nuevos-productos`. Por decisión del equipo, los casos se trazan contra AB#530 y no contra sus tasks.
+- **HU530-CP01 a CP37:** casos propuestos a partir de los requisitos de la HU (descripciones tomadas de los `DisplayName` de los tests), desarrollados con TDD. Pendientes de confirmar con el equipo y de añadir a la HU en Azure Boards.
+- **Decisiones del equipo:** la alerta de producto nuevo salta cada vez que un producto se activa, recién creado o no: al crearlo activo, al activarlo con el botón o al editarlo marcándolo como disponible. Editarlo sin activarlo (precio, categoría…) no avisa. No se avisa al propio vendedor, y quien ya tiene la alerta de ese producto (leída o no) no recibe otra si se vuelve a activar. Sin correo: la alerta sale en la bandeja de AB#529/AB#531/AB#532.
+- **Pantallas (decisión del equipo, opción C):** la tarjeta morada «¡Novedad!» de la bandeja muestra el precio que paga hoy el cliente y «Nuevo en [categoría →]», que abre el catálogo filtrado por ella (`/products?category=<id>`). Para que no queden desfasados, el precio y el nombre de la categoría no se guardan en la alerta: se leen al consultarla. Si el producto ya no está disponible se dice «Ya no está disponible»; si la categoría ya no está activa, «Nuevo en una de tus categorías favoritas», sin enlace. La notificación al iniciar sesión dice «¡Nuevo en <categoría>!» y el precio.
+- **Modelo:** reutiliza la colección `alertas` de AB#529 (el tipo `PRODUCTO_NUEVO` ya existía) con un índice nuevo `producto_tipo` en `AlertaDocument`. La consulta inversa de las categorías favoritas (AB#528 solo dejó el índice por `categorias`) es el puerto de entrada nuevo `CategoriasFavoritasUseCase` de `preferencias`, que las alertas usan con `CategoriasFavoritasPort`. `GeneracionAlertasUseCase` gana `notificarProductoNuevo` y `AlertasFavoritosPort` (productos), `notificarActivacion`. La alerta guarda además `categoriaId` (campo opcional de `DetalleAlerta`, del documento y del esquema). `ConsultaAlertasUseCase.consultar` devuelve `AlertaConsultada` (la alerta más el precio y la categoría actuales), con dos puertos de salida nuevos: `ProductosPort` (usa `CatalogoProductosUseCase.consultarResumen`) y `CategoriasPort` (usa `ConsultaCategoriasUseCase.listar`). Una consulta a productos por cada alerta de producto nuevo, como la lista de deseos. El catálogo filtrado por categoría usa el `?category=<id>` que `develop` añadió a `useListFilters` (PR #37); al fusionar `develop` se quitó el `?categoria=` propio de esta rama y su test HU530-CP21, que ya cubre HU7-CP04. La campanita conserva el texto visible «Mis alertas» que añadió esa PR.
+- **Campanita y lectura (cambio pedido por el equipo, en esta misma HU):** la campanita ya no lleva directa a «Mis alertas»: abre un desplegable con las cinco alertas más recientes (las nuevas con un punto y el fondo de la marca), un botón ✓ para marcar cada una, «Marcar todas como leídas» arriba y «Ver todas las alertas» abajo. Pulsar una la marca como leída y abre «Mis alertas» con ella resaltada (halo naranja y foco en su nombre). En «Mis alertas», marcar como leída (y sus errores) ya no sale en una barra de mensaje sino en un aviso flotante como el de eliminar (foto con insignia ✓ verde o roja y barrita de 4 s que se para con el ratón encima), y hay un botón «Marcar todas como leídas». Endpoint nuevo `PATCH /api/customer/alerts/read` → 200 `{ "mensaje": "Alertas marcadas como leídas", "marcadas": n }`; 401 sin sesión y 403 `ACCESS_DENIED` con otro rol. El desplegable es propio (no el `Popover` de Fluent): con el `Popover` en la cabecera, aunque estuviera cerrado, dejaba de abrirse el diálogo de listas de deseos de las ofertas repetidas del catálogo (lo detectó HU528-CP41). Copia la estética y el comportamiento del panel del carrito (`CartWidget`): mismo sitio, borde, sombra, cabecera `#FFF4EA` con ✕ y pie gris («Marcar todas como leídas» y «Ver todas las alertas», donde el carrito pone «Vaciar carrito»); se cierra con la ✕, con Escape o al cambiar de página, y al abrirse lleva el foco a su título. Solo uno abierto a la vez (`useDesplegableUnico`): abrir la campanita cierra el carrito y al revés.
+- **Tests modificados:** `GestionPreferenciasServiceTest` (repositorio en memoria con el método nuevo del puerto), `GeneracionAlertasServiceTest` y `SeguridadAlertasServiceTest` (el servicio recibe los puertos nuevos); `ConsultaAlertasServiceTest` (HU529-CP09 compara las alertas de `AlertaConsultada`) y `AlertasControllerTest` (HU529-CP17 devuelve `AlertaConsultada`); `AlertaMongoAdapterTest` (HU530-CP07 crea las alertas con su categoría). Sus casos no cambian. HU530-CP01 comprueba también la categoría y cambia su `DisplayName`. `AlertasConfigTest` y `PreferenciasConfigTest` (tests técnicos, sin caso) comprueban también las piezas nuevas. El comentario de HU528-CP20 apunta ahora a HU530-CP08. El mock de MSW añade al cliente de ejemplo una alerta de producto nuevo ya leída, para que la campanita y el aviso sigan contando una sola sin leer. Con la campanita como botón: HU531-CP11 de `AppHeader.test.jsx` la busca como botón y el test que llevaba a «Mis alertas» pasa por el desplegable («Ver todas las alertas»), ya sin `aria-current`; HU531-CP09 y HU532-CP08/CP09 de `AlertsPage.test.jsx` y HU529-CP29/HU531-CP12 de `AlertsLoginNotice.test.jsx` la buscan también como botón. Sus casos no cambian.
+
+### Tabla B · casos de prueba ↔ tests
+
+| Caso | Clase de test | Método | Capa | Task | Origen | Estado |
+|---|---|---|---|---|---|---|
+| HU530-CP01 | `AlertaTest` | `HU530-CP01: una alerta de producto nuevo es nueva (no leída) y guarda el producto, su nombre, su imagen y su categoría, sin precios` | Dominio | AB#530 | PR pendiente | 🔍 |
+| HU530-CP02 | `GeneracionAlertasServiceTest` | `HU530-CP02: al activarse un producto, cada cliente con su categoría como favorita recibe una alerta de producto nuevo` | Aplicación | AB#530 | PR pendiente | 🔍 |
+| HU530-CP03 | `GeneracionAlertasServiceTest` | `HU530-CP03: el vendedor del producto no recibe la alerta de su propio producto nuevo` | Aplicación | AB#530 | PR pendiente | 🔍 |
+| HU530-CP04 | `GeneracionAlertasServiceTest` | `HU530-CP04: no se duplican: quien ya tiene la alerta de ese producto nuevo no recibe otra y cada cliente recibe una sola` | Aplicación | AB#530 | PR pendiente | 🔍 |
+| HU530-CP05 | `GeneracionAlertasServiceTest` | `HU530-CP05: si nadie tiene la categoría como favorita o todos tienen ya la alerta, no se guarda ninguna` | Aplicación | AB#530 | PR pendiente | 🔍 |
+| HU530-CP06 | `SeguridadAlertasServiceTest` | `HU530-CP06: un vendedor genera las alertas de producto nuevo al activar su producto` | Aplicación · seguridad | AB#530 | PR pendiente | 🔍 |
+| HU530-CP06 | `SeguridadAlertasServiceTest` | `HU530-CP06: un cliente no genera alertas de producto nuevo` | Aplicación · seguridad | AB#530 | PR pendiente | 🔍 |
+| HU530-CP06 | `SeguridadAlertasServiceTest` | `HU530-CP06: un administrador no genera alertas de producto nuevo` | Aplicación · seguridad | AB#530 | PR pendiente | 🔍 |
+| HU530-CP06 | `SeguridadAlertasServiceTest` | `HU530-CP06: sin sesión no se generan alertas de producto nuevo` | Aplicación · seguridad | AB#530 | PR pendiente | 🔍 |
+| HU530-CP07 | `AlertaMongoAdapterTest` | `HU530-CP07: se encuentran los clientes que ya tienen la alerta de ese tipo y ese producto, leída o no, sin repetir` | Infraestructura · persistencia | AB#530 | PR pendiente | 🔍 |
+| HU530-CP07 | `AlertaMongoAdapterTest` | `HU530-CP07: buscar quién tiene ya la alerta de un producto usa el índice por producto y tipo` | Infraestructura · persistencia | AB#530 | PR pendiente | 🔍 |
+| HU530-CP08 | `PreferenciasMongoAdapterTest` | `HU530-CP08: el repositorio devuelve los clientes que tienen la categoría entre sus favoritas, sin repetir` | Infraestructura · persistencia | AB#530 | PR pendiente | 🔍 |
+| HU530-CP09 | `CategoriasFavoritasServiceTest` | `HU530-CP09: devuelve los clientes que tienen la categoría entre sus favoritas` | Aplicación | AB#530 | PR pendiente | 🔍 |
+| HU530-CP10 | `SeguridadPreferenciasServiceTest` | `HU530-CP10: un vendedor consulta qué clientes tienen una categoría como favorita al activar su producto` | Aplicación · seguridad | AB#530 | PR pendiente | 🔍 |
+| HU530-CP10 | `SeguridadPreferenciasServiceTest` | `HU530-CP10: un cliente no consulta qué clientes tienen una categoría como favorita` | Aplicación · seguridad | AB#530 | PR pendiente | 🔍 |
+| HU530-CP10 | `SeguridadPreferenciasServiceTest` | `HU530-CP10: un administrador no consulta qué clientes tienen una categoría como favorita` | Aplicación · seguridad | AB#530 | PR pendiente | 🔍 |
+| HU530-CP10 | `SeguridadPreferenciasServiceTest` | `HU530-CP10: sin sesión no se consulta qué clientes tienen una categoría como favorita` | Aplicación · seguridad | AB#530 | PR pendiente | 🔍 |
+| HU530-CP11 | `CategoriasFavoritasAdapterTest` | `HU530-CP11: quién tiene la categoría como favorita se pide al módulo de preferencias por su puerto de entrada` | Infraestructura | AB#530 | PR pendiente | 🔍 |
+| HU530-CP12 | `AlertasFavoritosAdapterTest` | `HU530-CP12: al activarse un producto envía a las alertas su id, nombre, imagen, categoría y vendedor` | Infraestructura | AB#530 | PR pendiente | 🔍 |
+| HU530-CP12 | `AlertasFavoritosAdapterTest` | `HU530-CP12: si generar las alertas de producto nuevo falla, el error no llega al vendedor` | Infraestructura | AB#530 | PR pendiente | 🔍 |
+| HU530-CP13 | `GestionProductosServiceTest` | `HU530-CP13: crear un producto activo avisa a las alertas de producto nuevo con el producto guardado` | Aplicación | AB#530 | PR pendiente | 🔍 |
+| HU530-CP13 | `GestionProductosServiceTest` | `HU530-CP13: crear un producto inactivo no avisa de producto nuevo` | Aplicación | AB#530 | PR pendiente | 🔍 |
+| HU530-CP13 | `GestionProductosServiceTest` | `HU530-CP13: si el alta no se guarda (p. ej. un nombre repetido), no se avisa de producto nuevo` | Aplicación | AB#530 | PR pendiente | 🔍 |
+| HU530-CP14 | `GestionProductosServiceTest` | `HU530-CP14: activar un producto que estaba inactivo avisa de producto nuevo, aunque no se acabe de crear` | Aplicación | AB#530 | PR pendiente | 🔍 |
+| HU530-CP14 | `GestionProductosServiceTest` | `HU530-CP14: desactivar un producto o activar uno que ya estaba activo no avisa de producto nuevo` | Aplicación | AB#530 | PR pendiente | 🔍 |
+| HU530-CP15 | `GestionProductosServiceTest` | `HU530-CP15: editar un producto activo (cambiarle el precio o la categoría) no avisa de producto nuevo` | Aplicación | AB#530 | PR pendiente | 🔍 |
+| HU530-CP15 | `GestionProductosServiceTest` | `HU530-CP15: editar un producto inactivo sin activarlo no avisa de producto nuevo` | Aplicación | AB#530 | PR pendiente | 🔍 |
+| HU530-CP15 | `GestionProductosServiceTest` | `HU530-CP15: editar un producto inactivo marcándolo como disponible lo activa y avisa de producto nuevo` | Aplicación | AB#530 | PR pendiente | 🔍 |
+| HU530-CP16 | `AlertaDocumentMapperTest` | `HU530-CP16: una alerta de producto nuevo pasa a documento con su categoría y vuelve sin perder ningún dato` | Infraestructura | AB#530 | PR pendiente | 🔍 |
+| HU530-CP16 | `AlertaDocumentMapperTest` | `HU530-CP16: una alerta guardada antes de AB#530, sin categoría, se sigue leyendo` | Infraestructura | AB#530 | PR pendiente | 🔍 |
+| HU530-CP17 | `InicializadorColeccionesTest` | `HU530-CP17: la colección alertas admite la categoría de un producto nuevo como texto y rechaza otro tipo de dato` | Infraestructura · persistencia | AB#530 | PR pendiente | 🔍 |
+| HU530-CP17 | `InicializadorColeccionesTest` | `HU530-CP17: alertas tiene el índice por producto y tipo, para no repetir la alerta de un producto nuevo` | Infraestructura · persistencia | AB#530 | PR pendiente | 🔍 |
+| HU530-CP18 | `ConsultaAlertasServiceTest` | `HU530-CP18: una alerta de producto nuevo se consulta con el precio que paga hoy el cliente y el nombre actual de su categoría` | Aplicación | AB#530 | PR pendiente | 🔍 |
+| HU530-CP18 | `ConsultaAlertasServiceTest` | `HU530-CP18: si el producto ya no está disponible o la categoría ya no está activa, la alerta va sin precio o sin categoría` | Aplicación | AB#530 | PR pendiente | 🔍 |
+| HU530-CP18 | `ConsultaAlertasServiceTest` | `HU530-CP18: sin alertas de producto nuevo no se consulta ni el tipo de cliente, ni productos, ni categorías` | Aplicación | AB#530 | PR pendiente | 🔍 |
+| HU530-CP19 | `ProductosAdapterTest` (alertas) | `HU530-CP19: el precio actual que paga el cliente se pide al módulo de productos si el producto está disponible` | Infraestructura | AB#530 | PR pendiente | 🔍 |
+| HU530-CP19 | `ProductosAdapterTest` (alertas) | `HU530-CP19: un producto desactivado o eliminado no tiene precio` | Infraestructura | AB#530 | PR pendiente | 🔍 |
+| HU530-CP19 | `CategoriasAdapterTest` (alertas) | `HU530-CP19: los nombres actuales de las categorías activas se piden al módulo de categorías` | Infraestructura | AB#530 | PR pendiente | 🔍 |
+| HU530-CP20 | `AlertasControllerTest` | `HU530-CP20: una alerta de producto nuevo llega con el precio actual del producto y su categoría (id y nombre)` | Infraestructura · controlador | AB#530 | PR pendiente | 🔍 |
+| HU530-CP20 | `AlertasControllerTest` | `HU530-CP20: sin precio actual ni categoría activa, la alerta llega con los dos a null` | Infraestructura · controlador | AB#530 | PR pendiente | 🔍 |
+| HU530-CP22 | `AlertsPage.test.jsx` | `HU530-CP22: una alerta de producto nuevo muestra su etiqueta, su precio actual y «Nuevo en» su categoría, enlazada al catálogo filtrado` | Frontend · página | AB#530 | PR pendiente | 🔍 |
+| HU530-CP22 | `AlertsPage.test.jsx` | `HU530-CP22: si el producto ya no está disponible lo dice sin precio, y si su categoría ya no está activa no la enlaza` | Frontend · página | AB#530 | PR pendiente | 🔍 |
+| HU530-CP22 | `AlertsPage.test.jsx` | `HU530-CP22: al pulsar la categoría se abre el catálogo filtrado por ella` | Frontend · página | AB#530 | PR pendiente | 🔍 |
+| HU530-CP23 | `AlertsLoginNotice.test.jsx` | `HU530-CP23: un producto nuevo dice en qué categoría favorita es nuevo y su precio actual` | Frontend · componente | AB#530 | PR pendiente | 🔍 |
+| HU530-CP24 | `GestionAlertasServiceTest` | `HU530-CP24: el cliente marca todas sus alertas como leídas y sabe cuántas había sin leer` | Aplicación | AB#530 | PR pendiente | 🔍 |
+| HU530-CP24 | `GestionAlertasServiceTest` | `HU530-CP24: si no tenía ninguna sin leer no es un error: no cambia nada` | Aplicación | AB#530 | PR pendiente | 🔍 |
+| HU530-CP25 | `SeguridadAlertasServiceTest` | `HU530-CP25: el cliente marca todas sus alertas como leídas con su propio correo` | Aplicación · seguridad | AB#530 | PR pendiente | 🔍 |
+| HU530-CP25 | `SeguridadAlertasServiceTest` | `HU530-CP25: un cliente no puede marcar como leídas todas las alertas de otro cliente` | Aplicación · seguridad | AB#530 | PR pendiente | 🔍 |
+| HU530-CP25 | `SeguridadAlertasServiceTest` | `HU530-CP25: un vendedor no marca todas las alertas como leídas, aunque use el mismo correo` | Aplicación · seguridad | AB#530 | PR pendiente | 🔍 |
+| HU530-CP25 | `SeguridadAlertasServiceTest` | `HU530-CP25: un administrador no marca todas las alertas como leídas` | Aplicación · seguridad | AB#530 | PR pendiente | 🔍 |
+| HU530-CP25 | `SeguridadAlertasServiceTest` | `HU530-CP25: sin sesión no se marcan todas las alertas como leídas` | Aplicación · seguridad | AB#530 | PR pendiente | 🔍 |
+| HU530-CP26 | `AlertaMongoAdapterTest` | `HU530-CP26: marcar todas como leídas cambia solo las no leídas de ese cliente, en una operación, y dice cuántas` | Infraestructura · persistencia | AB#530 | PR pendiente | 🔍 |
+| HU530-CP27 | `AlertasControllerTest` | `HU530-CP27: el cliente marca todas sus alertas como leídas: 200 con un mensaje de éxito y cuántas se han marcado` | Infraestructura · controlador | AB#530 | PR pendiente | 🔍 |
+| HU530-CP27 | `AlertasControllerTest` | `HU530-CP27: sin sesión (401) o sin ser cliente (403 ACCESS_DENIED) no se marcan todas como leídas` | Infraestructura · controlador | AB#530 | PR pendiente | 🔍 |
+| HU530-CP28 | `alerts.test.js` | `HU530-CP28: pide PATCH /api/customer/alerts/read y devuelve el mensaje y cuántas ha marcado` | Frontend · API | AB#530 | PR pendiente | 🔍 |
+| HU530-CP28 | `alerts.test.js` | `HU530-CP28: un 403 llega como error con su estado y su código` | Frontend · API | AB#530 | PR pendiente | 🔍 |
+| HU530-CP29 | `AlertsPage.test.jsx` | `HU530-CP29: al marcarla como leída sale un aviso flotante con la foto del producto y su nombre, que se va solo` | Frontend · página | AB#530 | PR pendiente | 🔍 |
+| HU530-CP29 | `AlertsPage.test.jsx` | `HU530-CP29: si no se puede marcar, el aviso flotante es de error y con el ratón encima no se va` | Frontend · página | AB#530 | PR pendiente | 🔍 |
+| HU530-CP30 | `AlertsPage.test.jsx` | `HU530-CP30: «Marcar todas como leídas» las marca todas de una vez, quita el contador y lo confirma con el aviso flotante` | Frontend · página | AB#530 | PR pendiente | 🔍 |
+| HU530-CP31 | `AlertsPage.test.jsx` | `HU530-CP31: al llegar desde la campanita con una alerta elegida, esa alerta se resalta y recibe el foco` | Frontend · página | AB#530 | PR pendiente | 🔍 |
+| HU530-CP32 | `AlertsPanel.test.jsx` | `HU530-CP32: al pulsar la campanita se abre un desplegable con las cinco alertas más recientes, las nuevas resaltadas` | Frontend · componente | AB#530 | PR pendiente | 🔍 |
+| HU530-CP32 | `AlertsPanel.test.jsx` | `HU530-CP32: sin alertas, el desplegable lo dice y sigue llevando a «Mis alertas»` | Frontend · componente | AB#530 | PR pendiente | 🔍 |
+| HU530-CP32 | `AlertsPanel.test.jsx` | `HU530-CP32: al abrirse el foco entra en el desplegable; Escape o la ✕ lo cierran y devuelven el foco a la campanita, como el carrito` | Frontend · componente | AB#530 | PR pendiente | 🔍 |
+| HU530-CP33 | `AlertsPanel.test.jsx` | `HU530-CP33: una alerta se marca como leída desde el desplegable sin salir de él, y la campanita baja su número` | Frontend · componente | AB#530 | PR pendiente | 🔍 |
+| HU530-CP34 | `AlertsPanel.test.jsx` | `HU530-CP34: «Marcar todas como leídas» del desplegable las marca de una vez y la campanita deja de avisar` | Frontend · componente | AB#530 | PR pendiente | 🔍 |
+| HU530-CP35 | `AlertsPanel.test.jsx` | `HU530-CP35: al pulsar una alerta se cierra el desplegable, se marca como leída y se abre «Mis alertas» con ella resaltada` | Frontend · componente | AB#530 | PR pendiente | 🔍 |
+| HU530-CP35 | `AlertsPanel.test.jsx` | `HU530-CP35: estando ya en «Mis alertas», pulsar una alerta del desplegable la resalta y la página la muestra ya leída` | Frontend · componente | AB#530 | PR pendiente | 🔍 |
+| HU530-CP35 | `AlertsPanel.test.jsx` | `HU530-CP35: «Ver todas las alertas» cierra el desplegable y lleva a «Mis alertas»` | Frontend · componente | AB#530 | PR pendiente | 🔍 |
+| HU530-CP36 | `alertsText.test.js` | `HU530-CP36: el desplegable dice cuándo llegó cada alerta: ahora, hace unos minutos u horas, ayer o hace unos días` | Frontend · unitario | AB#530 | PR pendiente | 🔍 |
+| HU530-CP36 | `alertsText.test.js` | `HU530-CP36: pasada una semana, da la fecha` | Frontend · unitario | AB#530 | PR pendiente | 🔍 |
+| HU530-CP36 | `alertsText.test.js` | `HU530-CP36: cuenta las alertas sin leer en singular o plural` | Frontend · unitario | AB#530 | PR pendiente | 🔍 |
+| HU530-CP37 | `AlertsPanel.test.jsx` | `HU530-CP37: solo un desplegable de la cabecera abierto a la vez: abrir la campanita cierra el carrito y al revés` | Frontend · componente | AB#530 | PR pendiente | 🔍 |
+
+---
+
+## HU531 · Lectura de alertas
+
+### Tabla A · HU531 ↔ casos de prueba
+
+| Caso | Descripción | Tipo | Tests | Estado |
+|---|---|---|---|---|
+| HU531-CP01 | Marcar una alerta nueva como leída da la misma alerta, ya leída y con todos sus datos; si ya estaba leída, la deja igual | Unitario (dominio) | 2 | 🔍 Pendiente de PR (AB#531) |
+| HU531-CP02 | El cliente marca una alerta suya como leída y se guarda leída; si ya lo estaba no se vuelve a guardar; si no existe o es de otro cliente no se encuentra y no se guarda nada | Unitario (aplicación) | 3 | 🔍 Pendiente de PR (AB#531) |
+| HU531-CP03 | Solo el cliente con su propio correo marca como leídas sus alertas; ni otro cliente, ni el vendedor, ni el administrador, ni sin sesión. Seguridad en la capa de negocio (R8) | Unitario con Spring Security (sin MongoDB) | 5 | 🔍 Pendiente de PR (AB#531) |
+| HU531-CP04 | Persistencia en `alertas`: una alerta se encuentra por id solo con su cliente, y guardarla leída la actualiza sin duplicarla y conserva su fecha de creación | Integración MongoDB | 2 | 🔍 Pendiente de PR (AB#531) |
+| HU531-CP05 | `PATCH /api/customer/alerts/{id}/read` responde 200 con un mensaje de éxito y la alerta leída; una inexistente o ajena, 404 `ALERT_NOT_FOUND` | Controlador | 2 | 🔍 Pendiente de PR (AB#531) |
+| HU531-CP06 | Sin sesión (401) o sin ser cliente (403 `ACCESS_DENIED`) no se marcan alertas como leídas | Controlador | 2 | 🔍 Pendiente de PR (AB#531) |
+| HU531-CP07 | El cliente de la API pide `PATCH /api/customer/alerts/{id}/read`; un 404 llega como error con su estado y el código `ALERT_NOT_FOUND` | Frontend · API | 2 | 🔍 Pendiente de PR (AB#531) |
+| HU531-CP08 | En «Mis alertas», una alerta nueva lleva la etiqueta «Nueva» y el botón para marcarla; una leída no, y se anuncia como leída; la página dice cuántas quedan sin leer | Frontend (página) | 2 | 🔍 Pendiente de PR (AB#531) |
+| HU531-CP09 | Al marcarla como leída sigue en la lista sin el distintivo de nueva, con un mensaje de éxito, el foco en «Ver producto» y la campanita de la cabecera actualizada | Frontend (página) | 2 | 🔍 Pendiente de PR (AB#531) |
+| HU531-CP10 | Si marcarla falla, se avisa con un error y sigue siendo nueva; si ya no existe, se avisa y se vuelve a pedir la lista | Frontend (página) | 2 | 🔍 Pendiente de PR (AB#531) |
+| HU531-CP11 | El cliente tiene en la cabecera una campanita que lleva a «Mis alertas» con el número de alertas sin leer (9+ a partir de diez), anunciado sin cambiar su nombre; sin alertas sin leer no lleva número; el vendedor no la tiene; «Mis alertas» ya no está en el menú de la cuenta | Frontend (componente) | 6 | 🔍 Pendiente de PR (AB#531) |
+| HU531-CP12 | Al iniciar sesión, la notificación sale abajo a la derecha y destaca la alerta sin leer más reciente: su tipo con su color, la foto, el porqué en grande y, si es una rebaja, los precios; dice cuántas más hay sin leer y la campanita suena. No se puede cerrar a mano (ni con Escape): se va sola a los 8 s, y la cuenta se para con el ratón encima o el foco dentro | Frontend (componente) | 6 | 🔍 Pendiente de PR (AB#531) |
+
+- **Número de HU:** la historia es la AB#531 de Azure Boards; como la AB#529, se traza como HU531. Rama `feature/alertas-lectura`. Las tasks no se han consultado: los casos se trazan contra AB#531.
+- **HU531-CP01 a CP12:** casos propuestos a partir de los requisitos de la HU, desarrollados con TDD. Pendientes de confirmar con el equipo y de añadir a la HU en Azure Boards.
+- **Modelo:** reutiliza la colección `alertas` de AB#529 sin cambios (el campo `leida` ya existía). Puerto de entrada nuevo `GestionAlertasUseCase` (lo ampliará AB#532 con eliminar) y `AlertaNoEncontradaException`.
+- **Endpoint:** `PATCH /api/customer/alerts/{id}/read` → 200 `{ "mensaje": "Alerta marcada como leída", "alerta": { … } }` (si ya estaba leída, igual); 404 `ALERT_NOT_FOUND` si no existe o es de otro cliente; 401 sin sesión y 403 `ACCESS_DENIED` con otro rol.
+- **Decisiones del equipo:** el contador cuenta las alertas sin leer, como una notificación real, y se calcula en el frontend a partir de `leida`. Entrar en «Mis alertas» no marca nada: se marca con el botón. Pantallas, opción A: campanita con contador que lleva a «Mis alertas»; en la página las nuevas conservan su color y llevan la etiqueta «Nueva» y el botón «Marcar como leída», y las leídas quedan con franja gris y la foto atenuada. La campanita sustituye al punto rojo del botón de la cuenta y a «Mis alertas» en su menú. El aviso al iniciar sesión sale abajo a la derecha y destaca la alerta sin leer más reciente (foto, el porqué en grande con el color de su tipo y los precios), mientras la campanita se balancea y hace latir su número; no tiene botón para cerrarla y se va sola a los 8 s (con una barrita del tiempo que queda, que se para con el ratón encima o el foco dentro); primero se probó anclado a la campanita, pero en el móvil la flecha podía apuntar fuera de la pantalla. El botón del carrito de la cabecera muestra solo el icono y el número. Eliminar alertas es de AB#532.
+- **Tests modificados:** los dos tests de HU529-CP30 del punto en el botón de la cuenta y el de «Mis alertas» en su menú se sustituyen por los de HU531-CP11. `AlertsLoginNotice.test.jsx` (HU529-CP29) ya no comprueba que la notificación esté dentro de la cabecera ni su texto antiguo («Novedades en tus favoritos»): busca el porqué de la alerta destacada y espera el número de la campanita en lugar del punto. `CartWidget.test.jsx` (HU9-CP05) espera solo el número en el botón del carrito, sin el texto «Mi carrito». `appHeader_conSesionDeCliente_dejaFavoritosEnCabeceraYElRestoEnElMenuDePerfil` (sin caso, ya fallaba en `develop`) deja de esperar «Mis alertas» en el menú. `AlertasConfigTest` (test técnico, sin caso) comprueba también `GestionAlertasUseCase`.
+
+### Tabla B · casos de prueba ↔ tests
+
+| Caso | Clase de test | Método | Capa | Task | Origen | Estado |
+|---|---|---|---|---|---|---|
+| HU531-CP01 | `AlertaTest` | `HU531-CP01: marcar una alerta nueva como leída da la misma alerta, ya leída y con todos sus datos` | Dominio | AB#531 | PR pendiente | 🔍 |
+| HU531-CP01 | `AlertaTest` | `HU531-CP01: marcar como leída una alerta que ya lo estaba la deja igual` | Dominio | AB#531 | PR pendiente | 🔍 |
+| HU531-CP02 | `GestionAlertasServiceTest` | `HU531-CP02: el cliente marca una alerta suya como leída y se guarda leída` | Aplicación | AB#531 | PR pendiente | 🔍 |
+| HU531-CP02 | `GestionAlertasServiceTest` | `HU531-CP02: marcar como leída una alerta que ya lo estaba no la vuelve a guardar` | Aplicación | AB#531 | PR pendiente | 🔍 |
+| HU531-CP02 | `GestionAlertasServiceTest` | `HU531-CP02: una alerta que no existe o es de otro cliente no se encuentra y no se guarda nada` | Aplicación | AB#531 | PR pendiente | 🔍 |
+| HU531-CP03 | `SeguridadAlertasServiceTest` | `HU531-CP03: el cliente marca como leída una alerta propia` | Aplicación · seguridad | AB#531 | PR pendiente | 🔍 |
+| HU531-CP03 | `SeguridadAlertasServiceTest` | `HU531-CP03: un cliente no puede marcar como leídas las alertas de otro cliente` | Aplicación · seguridad | AB#531 | PR pendiente | 🔍 |
+| HU531-CP03 | `SeguridadAlertasServiceTest` | `HU531-CP03: un vendedor no marca alertas como leídas, aunque use el mismo correo` | Aplicación · seguridad | AB#531 | PR pendiente | 🔍 |
+| HU531-CP03 | `SeguridadAlertasServiceTest` | `HU531-CP03: un administrador no marca alertas como leídas` | Aplicación · seguridad | AB#531 | PR pendiente | 🔍 |
+| HU531-CP03 | `SeguridadAlertasServiceTest` | `HU531-CP03: sin sesión no se marcan alertas como leídas` | Aplicación · seguridad | AB#531 | PR pendiente | 🔍 |
+| HU531-CP04 | `AlertaMongoAdapterTest` | `HU531-CP04: una alerta se encuentra por su id solo con su cliente; con otro cliente o un id que no existe, no` | Infraestructura · persistencia | AB#531 | PR pendiente | 🔍 |
+| HU531-CP04 | `AlertaMongoAdapterTest` | `HU531-CP04: guardar una alerta leída la actualiza sin duplicarla y conserva su fecha de creación` | Infraestructura · persistencia | AB#531 | PR pendiente | 🔍 |
+| HU531-CP05 | `AlertasControllerTest` | `HU531-CP05: el cliente marca una alerta suya como leída: 200 con un mensaje de éxito y la alerta, ya leída` | Infraestructura · controlador | AB#531 | PR pendiente | 🔍 |
+| HU531-CP05 | `AlertasControllerTest` | `HU531-CP05: marcar una alerta inexistente o de otro cliente devuelve 404 con el código ALERT_NOT_FOUND` | Infraestructura · controlador | AB#531 | PR pendiente | 🔍 |
+| HU531-CP06 | `AlertasControllerTest` | `HU531-CP06: sin sesión no se marcan alertas como leídas (401)` | Infraestructura · controlador | AB#531 | PR pendiente | 🔍 |
+| HU531-CP06 | `AlertasControllerTest` | `HU531-CP06: un usuario que no es cliente no marca alertas como leídas (403 ACCESS_DENIED)` | Infraestructura · controlador | AB#531 | PR pendiente | 🔍 |
+| HU531-CP07 | `alerts.test.js` | `HU531-CP07: pide PATCH /api/customer/alerts/{id}/read y devuelve el mensaje y la alerta ya leída` | Frontend · API | AB#531 | PR pendiente | 🔍 |
+| HU531-CP07 | `alerts.test.js` | `HU531-CP07: un 404 llega como error con su estado y el código ALERT_NOT_FOUND` | Frontend · API | AB#531 | PR pendiente | 🔍 |
+| HU531-CP08 | `AlertsPage.test.jsx` | `HU531-CP08: una alerta nueva lleva la etiqueta «Nueva» y el botón para marcarla; una leída no, y se anuncia como leída` | Frontend · página | AB#531 | PR pendiente | 🔍 |
+| HU531-CP08 | `AlertsPage.test.jsx` | `HU531-CP08: la página dice cuántas alertas quedan sin leer` | Frontend · página | AB#531 | PR pendiente | 🔍 |
+| HU531-CP09 | `AlertsPage.test.jsx` | `HU531-CP09: al marcarla como leída sigue en la lista sin el distintivo de nueva, con un mensaje de éxito y el foco en «Ver producto»` | Frontend · página | AB#531 | PR pendiente | 🔍 |
+| HU531-CP09 | `AlertsPage.test.jsx` | `HU531-CP09: al marcarla como leída, la campanita de la cabecera deja de avisar` | Frontend · página | AB#531 | PR pendiente | 🔍 |
+| HU531-CP10 | `AlertsPage.test.jsx` | `HU531-CP10: si falla, avisa con un error y la alerta sigue siendo nueva` | Frontend · página | AB#531 | PR pendiente | 🔍 |
+| HU531-CP10 | `AlertsPage.test.jsx` | `HU531-CP10: si la alerta ya no existe, lo avisa y vuelve a pedir la lista` | Frontend · página | AB#531 | PR pendiente | 🔍 |
+| HU531-CP11 | `AppHeader.test.jsx` | `HU531-CP11: el cliente tiene una campanita en la cabecera que lleva a «Mis alertas»` | Frontend · componente | AB#531 | PR pendiente | 🔍 |
+| HU531-CP11 | `AppHeader.test.jsx` | `HU531-CP11: con alertas sin leer, la campanita lleva su número y lo anuncia sin cambiar su nombre; el botón de la cuenta no lleva indicador` | Frontend · componente | AB#531 | PR pendiente | 🔍 |
+| HU531-CP11 | `AppHeader.test.jsx` | `HU531-CP11: con más de nueve alertas sin leer, la campanita muestra 9+ y anuncia el número exacto` | Frontend · componente | AB#531 | PR pendiente | 🔍 |
+| HU531-CP11 | `AppHeader.test.jsx` | `HU531-CP11: sin alertas sin leer, la campanita no lleva número ni descripción` | Frontend · componente | AB#531 | PR pendiente | 🔍 |
+| HU531-CP11 | `AppHeader.test.jsx` | `HU531-CP11: el vendedor no tiene campanita de alertas` | Frontend · componente | AB#531 | PR pendiente | 🔍 |
+| HU531-CP11 | `AppHeader.test.jsx` | `HU531-CP11: «Mis alertas» ya no está en el menú de la cuenta: se llega por la campanita` | Frontend · componente | AB#531 | PR pendiente | 🔍 |
+| HU531-CP12 | `AlertsLoginNotice.test.jsx` | `HU531-CP12: destaca la alerta sin leer más reciente con la foto, el porqué en grande y los precios, y la campanita suena` | Frontend · componente | AB#531 | PR pendiente | 🔍 |
+| HU531-CP12 | `AlertsLoginNotice.test.jsx` | `HU531-CP12: con varias sin leer destaca la más reciente y dice cuántas más hay; las leídas no cuentan` | Frontend · componente | AB#531 | PR pendiente | 🔍 |
+| HU531-CP12 | `AlertsLoginNotice.test.jsx` | `HU531-CP12: un producto nuevo de una categoría favorita se cuenta como novedad` | Frontend · componente | AB#531 | PR pendiente | 🔍 |
+| HU531-CP12 | `AlertsLoginNotice.test.jsx` | `HU531-CP12: con el ratón encima la cuenta se para, y al quitarlo termina de contar` | Frontend · componente | AB#531 | PR pendiente | 🔍 |
+| HU531-CP12 | `AlertsLoginNotice.test.jsx` | `HU531-CP12: con el foco en «Ver alertas» la cuenta se para` | Frontend · componente | AB#531 | PR pendiente | 🔍 |
+| HU531-CP12 | `AlertsLoginNotice.test.jsx` | `HU531-CP12: Escape no la cierra` | Frontend · componente | AB#531 | PR pendiente | 🔍 |
+
+---
+
+## HU532 · Eliminar alertas
+
+### Tabla A · HU532 ↔ casos de prueba
+
+| Caso | Descripción | Tipo | Tests | Estado |
+|---|---|---|---|---|
+| HU532-CP01 | El cliente elimina una alerta suya, buscándola por id y por su cliente; si no existe o es de otro cliente, no se encuentra | Unitario (aplicación) | 2 | 🔍 Pendiente de PR (AB#532) |
+| HU532-CP02 | Solo el cliente con su propio correo elimina sus alertas; ni otro cliente, ni el vendedor, ni el administrador, ni sin sesión. Seguridad en la capa de negocio (R8) | Unitario con Spring Security (sin MongoDB) | 5 | 🔍 Pendiente de PR (AB#532) |
+| HU532-CP03 | Persistencia en `alertas`: una alerta solo se elimina con su cliente; con otro cliente o un id que no existe no se borra nada | Integración MongoDB | 1 | 🔍 Pendiente de PR (AB#532) |
+| HU532-CP04 | `DELETE /api/customer/alerts/{id}` responde 200 con un mensaje de éxito; una inexistente o ajena, 404 `ALERT_NOT_FOUND` | Controlador | 2 | 🔍 Pendiente de PR (AB#532) |
+| HU532-CP05 | Sin sesión (401) o sin ser cliente (403 `ACCESS_DENIED`) no se eliminan alertas | Controlador | 2 | 🔍 Pendiente de PR (AB#532) |
+| HU532-CP06 | El cliente de la API pide `DELETE /api/customer/alerts/{id}`; un 404 llega como error con su estado y el código `ALERT_NOT_FOUND` | Frontend · API | 2 | 🔍 Pendiente de PR (AB#532) |
+| HU532-CP07 | En «Mis alertas», cada alerta, leída o no, tiene su botón «Eliminar» | Frontend (página) | 1 | 🔍 Pendiente de PR (AB#532) |
+| HU532-CP08 | Al eliminarla desaparece al momento, el foco pasa a la de al lado y un aviso flotante permite deshacerlo; pasado el plazo se elimina en el servidor, el aviso lo confirma con el mensaje del servidor y se va. Si era no leída, el contador de la página y la campanita se actualizan al momento | Frontend (página) | 2 | 🔍 Pendiente de PR (AB#532) |
+| HU532-CP09 | «Deshacer» la devuelve a la lista sin eliminarla en el servidor y con el foco en su «Eliminar»; con el ratón encima del aviso la cuenta se para; eliminar otra alerta o salir de la página envía ya la eliminación pendiente | Frontend (página) | 3 | 🔍 Pendiente de PR (AB#532) |
+| HU532-CP10 | Si eliminarla falla, vuelve a la lista y se avisa del error; si ya no existe, se avisa y se vuelve a pedir la lista | Frontend (página) | 2 | 🔍 Pendiente de PR (AB#532) |
+
+- **Número de HU:** la historia es la AB#532 de Azure Boards; como la AB#529 y la AB#531, se traza como HU532. Rama `feature/alertas-eliminar`. Por decisión del equipo, los casos se trazan contra AB#532 y no contra sus tasks.
+- **HU532-CP01 a CP10:** casos propuestos a partir de los requisitos de la HU (descripciones tomadas de los `DisplayName` de los tests). Pendientes de confirmar con el equipo y de añadir a la HU en Azure Boards. El backend se desarrolló con TDD.
+- **Modelo:** reutiliza la colección `alertas` de AB#529 sin cambios; el dominio no cambia. `GestionAlertasUseCase` (AB#531) gana `eliminar` y `AlertaRepositoryPort` gana `eliminarPorIdYCliente`, que borra por id y cliente en una sola consulta (`deleteByIdAndClienteId`).
+- **Endpoint:** `DELETE /api/customer/alerts/{id}` → 200 `{ "mensaje": "Alerta eliminada" }`; 404 `ALERT_NOT_FOUND` si no existe o es de otro cliente; 401 sin sesión y 403 `ACCESS_DENIED` con otro rol.
+- **Decisiones del equipo:** 200 con mensaje (no 204) para dar un mensaje de éxito como AB#531. Pantallas: botón «Eliminar» en cada alerta (píldora roja con papelera que se rellena al pasar por encima) con «Deshacer» durante 6 s, sin diálogo de confirmación. El «Deshacer» va en un aviso flotante abajo a la derecha con la estética de la notificación al iniciar sesión: foto apagada con una insignia, barrita del tiempo que se para con el ratón encima o el foco dentro y, eliminada, insignia verde con el mensaje del servidor durante 2,5 s. Al eliminar, el foco no pasa a «Deshacer» (pararía la cuenta) sino al «Eliminar» de la alerta de al lado. Las acciones de cada alerta («Marcar como leída», «Ver producto» y «Eliminar») tienen el mismo ancho, alto y borde; en el móvil, «Marcar como leída» ocupa la fila entera y debajo van «Ver producto» y «Eliminar» a partes iguales. La alerta desaparece al momento de la lista, del contador de la página y de la campanita (`ocultar`/`mostrar` en `AlertsProvider`), y el `DELETE` se envía al acabar el plazo, al eliminar otra, al marcar otra como leída o al salir de la página. No se tocan la generación de alertas ni la lógica de leídas.
+- **Tests modificados:** `servidorConEstado` de `AlertsPage.test.jsx` (usado por HU531-CP08 a CP10) responde también al `DELETE`; los casos de HU531 no cambian.
+
+### Tabla B · casos de prueba ↔ tests
+
+| Caso | Clase de test | Método | Capa | Task | Origen | Estado |
+|---|---|---|---|---|---|---|
+| HU532-CP01 | `GestionAlertasServiceTest` | `HU532-CP01: el cliente elimina una alerta suya: se borra buscándola por su id y por su cliente` | Aplicación | AB#532 | PR pendiente | 🔍 |
+| HU532-CP01 | `GestionAlertasServiceTest` | `HU532-CP01: eliminar una alerta que no existe o es de otro cliente lanza que no se encuentra` | Aplicación | AB#532 | PR pendiente | 🔍 |
+| HU532-CP02 | `SeguridadAlertasServiceTest` | `HU532-CP02: el cliente elimina una alerta propia` | Aplicación · seguridad | AB#532 | PR pendiente | 🔍 |
+| HU532-CP02 | `SeguridadAlertasServiceTest` | `HU532-CP02: un cliente no puede eliminar las alertas de otro cliente` | Aplicación · seguridad | AB#532 | PR pendiente | 🔍 |
+| HU532-CP02 | `SeguridadAlertasServiceTest` | `HU532-CP02: un vendedor no elimina alertas, aunque use el mismo correo` | Aplicación · seguridad | AB#532 | PR pendiente | 🔍 |
+| HU532-CP02 | `SeguridadAlertasServiceTest` | `HU532-CP02: un administrador no elimina alertas` | Aplicación · seguridad | AB#532 | PR pendiente | 🔍 |
+| HU532-CP02 | `SeguridadAlertasServiceTest` | `HU532-CP02: sin sesión no se eliminan alertas` | Aplicación · seguridad | AB#532 | PR pendiente | 🔍 |
+| HU532-CP03 | `AlertaMongoAdapterTest` | `HU532-CP03: una alerta solo se elimina con su cliente; con otro cliente o un id que no existe no se borra nada` | Infraestructura · persistencia | AB#532 | PR pendiente | 🔍 |
+| HU532-CP04 | `AlertasControllerTest` | `HU532-CP04: el cliente elimina una alerta suya: 200 con un mensaje de éxito` | Infraestructura · controlador | AB#532 | PR pendiente | 🔍 |
+| HU532-CP04 | `AlertasControllerTest` | `HU532-CP04: eliminar una alerta inexistente o de otro cliente devuelve 404 con el código ALERT_NOT_FOUND` | Infraestructura · controlador | AB#532 | PR pendiente | 🔍 |
+| HU532-CP05 | `AlertasControllerTest` | `HU532-CP05: sin sesión no se eliminan alertas (401)` | Infraestructura · controlador | AB#532 | PR pendiente | 🔍 |
+| HU532-CP05 | `AlertasControllerTest` | `HU532-CP05: un usuario que no es cliente no elimina alertas (403 ACCESS_DENIED)` | Infraestructura · controlador | AB#532 | PR pendiente | 🔍 |
+| HU532-CP06 | `alerts.test.js` | `HU532-CP06: pide DELETE /api/customer/alerts/{id} y devuelve el mensaje de éxito` | Frontend · API | AB#532 | PR pendiente | 🔍 |
+| HU532-CP06 | `alerts.test.js` | `HU532-CP06: un 404 llega como error con su estado y el código ALERT_NOT_FOUND` | Frontend · API | AB#532 | PR pendiente | 🔍 |
+| HU532-CP07 | `AlertsPage.test.jsx` | `HU532-CP07: cada alerta, leída o no, tiene su botón «Eliminar»` | Frontend · página | AB#532 | PR pendiente | 🔍 |
+| HU532-CP08 | `AlertsPage.test.jsx` | `HU532-CP08: al eliminarla desaparece al momento, el foco pasa a la de al lado y un aviso permite deshacerlo; pasado el plazo se elimina en el servidor, el aviso lo confirma y se va` | Frontend · página | AB#532 | PR pendiente | 🔍 |
+| HU532-CP08 | `AlertsPage.test.jsx` | `HU532-CP08: si era no leída, el contador de la página y la campanita se actualizan al momento` | Frontend · página | AB#532 | PR pendiente | 🔍 |
+| HU532-CP09 | `AlertsPage.test.jsx` | `HU532-CP09: «Deshacer» la devuelve a la lista sin eliminarla en el servidor y con el foco en su «Eliminar»` | Frontend · página | AB#532 | PR pendiente | 🔍 |
+| HU532-CP09 | `AlertsPage.test.jsx` | `HU532-CP09: con el ratón encima del aviso la cuenta se para y, al quitarlo, termina de contar` | Frontend · página | AB#532 | PR pendiente | 🔍 |
+| HU532-CP09 | `AlertsPage.test.jsx` | `HU532-CP09: eliminar otra alerta o salir de la página envía ya la eliminación pendiente` | Frontend · página | AB#532 | PR pendiente | 🔍 |
+| HU532-CP10 | `AlertsPage.test.jsx` | `HU532-CP10: si falla, la alerta vuelve a la lista y se avisa del error` | Frontend · página | AB#532 | PR pendiente | 🔍 |
+| HU532-CP10 | `AlertsPage.test.jsx` | `HU532-CP10: si la alerta ya no existe, lo avisa y vuelve a pedir la lista` | Frontend · página | AB#532 | PR pendiente | 🔍 |
+
+---
+
 ## HU192 · Marcar incidencia como resuelta
 
 ### Tabla A · HU192 ↔ casos de prueba
@@ -5197,6 +5585,16 @@ Rutas de las clases de test:
 
 ---
 
+## Revisión de los tests del frontend (30/11/2026)
+
+Revisión de toda la batería de Vitest sobre `hotfix-tests`, pendiente de commit y de PR. Cambian tests, su preparación (`frontend/src/test/`) y dos correcciones de código; no se añaden ni se eliminan casos ni tests.
+
+- **Tests renombrados** (los tres sin caso en la matriz), para que el nombre diga lo que comprueban:
+  - `appHeader_conSesionDeCliente_dejaFavoritosEnCabeceraYElRestoEnElMenuDePerfil` pasa a `appHeader_conSesionDeCliente_dejaCarritoYAlertasEnCabeceraYSusAccesosEnElMenuDePerfil` (`AppHeader.test.jsx`).
+  - `permite interactuar con las tarjetas repetidas de la cinta de ofertas` pasa a `cada tarjeta a la vista en la cinta de ofertas enlaza a la ficha de su producto` (`ProductsPage.test.jsx`).
+  - `sellerProductFormPage_muestraAmbosCamposDeDescuentoEnLaMismaFilaYSonOpcionales` pasa a `sellerProductFormPage_muestraAmbosCamposDeDescuentoYSonOpcionales` (`SellerProductFormPage.test.jsx`).
+- **Defectos del código de producción que detectaban los tests, corregidos:** `HU528-CP41` (el corazón de una oferta repetida no se podía pulsar y la cinta se quedaba parada tras un clic, `OffersStrip.jsx`) y `HU530-CP29` (el aviso flotante fallaba al cerrarse, `AlertsPage.jsx`).
+
 ## Tests técnicos sin caso de prueba
 
 Tests que no validan una HU concreta.
@@ -5239,7 +5637,7 @@ Tests que no validan una HU concreta.
 | `UsuarioMongoAdapterTest` | `guardaFechasDeCreacionYModificacion` | Que se guardan `createdAt` y `updatedAt` (auditoría de Spring Data) y que `createdAt` no cambia al actualizar (AB#210, PR #43) |
 | `ProductoMongoAdapterTest` | `guardarUnProductoLeidoLoActualiza` | Que guardar un producto leído lo actualiza sin duplicarlo y conserva `createdAt` (AB#202, PR #86) |
 | `ProductoMongoAdapterTest` | `elPrecioSeGuardaComoNumero` | Que el precio y los porcentajes de descuento se guardan como `Decimal128`, no como texto (AB#202, PR #86) |
-| `InicializadorColeccionesTest` | `creaLasQuinceColecciones` | Que al arrancar se crean las 15 colecciones: las 10 del modelo de BBDD, `metodos_pago`, `direcciones_envio`, `contadores`, `preferencias` e `incidencias` (AB#210, PR #43; ampliado en AB#271, PR #148, y en AB#105, PR #161; ampliado en AB#131, PR #166, y en AB#287, PR #220; ampliado en AB#291, PR #224) |
+| `InicializadorColeccionesTest` | `creaLasDieciseisColecciones` | Que al arrancar se crean las 16 colecciones: las 10 del modelo de BBDD, `metodos_pago`, `direcciones_envio`, `contadores`, `preferencias`, `incidencias` y `alertas` (AB#210, PR #43; ampliado en AB#271, PR #148, y en AB#105, PR #161; ampliado en AB#131, PR #166, y en AB#287, PR #220; ampliado en AB#291, PR #224; ampliado en AB#529, PR pendiente) |
 | `InicializadorColeccionesTest` | `sePuedeEjecutarOtraVez` | Que el inicializador se puede ejecutar en cada arranque sin fallar ni duplicar índices (AB#210, PR #43) |
 | `InicializadorColeccionesTest` | `actualizaLaValidacionDeUnaColeccionExistente` | Que aplica la validación a una colección que ya existía sin ella (AB#210, PR #43) |
 | `InicializadorColeccionesTest` | `sinPermisoParaCambiarLaValidacionNoFalla` | Que sin permiso `collMod` (usuario de la aplicación en Atlas) avisa y la aplicación arranca igual (AB#210, PR #43) |
@@ -5257,6 +5655,10 @@ Tests que no validan una HU concreta.
 | `ProductosConfigTest` | `elContextoConectaElAnalisisDeImagenesConVirusTotal` | Que Spring conecta el análisis antivirus de las imágenes (`AnalisisImagenPort`) con `VirusTotalAdapter`, con una API key falsa (HU31; AB#397, PR #189) |
 | `ProductosConfigTest` | `elContextoConectaLaActualizacionDeLaValoracion` | Que Spring conecta la actualización de la valoración de los productos (`ValoracionesProductoUseCase`) con `ValoracionesProductoService` (HU13; AB#415, PR #195) |
 | `ProductosConfigTest` | `elContextoConectaElInventarioDelVendedor` | Que Spring conecta el inventario del vendedor (`InventarioVendedorUseCase`) con `InventarioVendedorService` (HU17; AB#280, PR #212) |
+| `ProductosConfigTest` | `elContextoConectaLasAlertasDeLosFavoritos` | Que Spring conecta los cambios de los productos (`AlertasFavoritosPort`) con `AlertasFavoritosAdapter`, hacia el módulo de alertas (HU529; AB#529, PR pendiente) |
+| `AlertasConfigTest` | `elContextoConectaLasPiezasDeLasAlertas` | Que Spring conecta los servicios de las alertas con su adaptador de MongoDB y los adaptadores hacia deseos y usuarios (HU529; AB#529, PR pendiente) |
+| `DeseosConfigTest` | `elContextoConectaLosFavoritosDeUnProducto` | Que Spring conecta la consulta de quién tiene un producto en favoritos (`FavoritosProductoUseCase`) con `FavoritosProductoService` (HU529; AB#529, PR pendiente) |
+| `UsuariosConfigTest` | `elContextoConectaElTipoDeCliente` | Que Spring conecta la consulta de qué clientes son premium (`TipoClienteUseCase`) con `TipoClienteService` (HU529; AB#529, PR pendiente) |
 | `EstadisticasConfigTest` | `elContextoConectaLasPiezasDeLasEstadisticas` | Que Spring conecta las estadísticas del vendedor (`EstadisticasVendedorService`) con sus adaptadores hacia usuarios, pedidos y productos (HU17; AB#279, PR #212) |
 | `Home.test.jsx` (frontend) | `home_alRenderizar_explicaComoFuncionaParaQuienCompra` | Que la home explica «Cómo funciona» con la pestaña «Quiero comprar» elegida y sus 4 pasos (rama `fix/mejora-home`, sin HU ni AB#) |
 | `Home.test.jsx` (frontend) | `home_alElegirOtroPerfil_muestraSusPasos` | Que al elegir «Quiero vender» o «Administro» se muestran los pasos de ese perfil y no los del anterior (rama `fix/mejora-home`, sin HU ni AB#) |

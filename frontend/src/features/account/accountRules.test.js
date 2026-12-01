@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import {
   REQUISITOS_PASSWORD,
   esNombreValido,
@@ -10,6 +10,16 @@ import {
 } from './accountRules'
 
 const requisito = (texto) => REQUISITOS_PASSWORD.find((candidato) => candidato.texto === texto)
+
+// Fecha fija para los cálculos de edad (solo se simula Date)
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2026, 5, 15, 12))
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 describe('REQUISITOS_PASSWORD', () => {
   it('requisitosPassword_sonCincoReglas', () => {

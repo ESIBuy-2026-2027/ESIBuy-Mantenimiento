@@ -1,3 +1,4 @@
+
 import { describe, it, expect } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -5,6 +6,7 @@ import { http, HttpResponse } from 'msw'
 import { server } from '../../mocks/server'
 import { login } from '../../api/auth'
 import { abrirSesionPorApi, renderApp } from '../../test/renderApp'
+import { espiarFetch } from '../../test/utils'
 
 const CLAVE = 'Mock-Clave-1!'
 
@@ -34,7 +36,8 @@ async function esperarRuta(ruta) {
   await waitFor(() => expect(screen.getByTestId('ruta-actual')).toHaveTextContent(new RegExp(`^${ruta}$`)))
 }
 
-describe('Login (HU2): redirección por rol', () => {\n  it('login_elLogotipoLlevaALaHome', async () => {
+describe('Login (HU2): redirección por rol', () => {
+  it('login_elLogotipoLlevaALaHome', async () => {
     const user = userEvent.setup()
     renderApp('/login')
 
@@ -43,7 +46,6 @@ describe('Login (HU2): redirección por rol', () => {\n  it('login_elLogotipoLle
     await esperarRuta('/')
   })
 
-
   it('login_administrador_redirigeAlPanelDeAdmin', async () => {
     const user = userEvent.setup()
     renderApp('/login')
@@ -51,6 +53,8 @@ describe('Login (HU2): redirección por rol', () => {\n  it('login_elLogotipoLle
     await completarLogin(user, 'admin@esibuy.test')
 
     await esperarRuta('/admin')
+
+    expect(screen.getByTestId('ruta-actual')).toHaveTextContent(/^\/admin$/)
   })
 
   it('login_vendedor_redirigeASusProductos', async () => {
@@ -99,7 +103,7 @@ describe('Login (HU2): paso 1, credenciales', () => {
     renderApp('/login')
     await user.type(await screen.findByLabelText(/correo electrónico/i), 'correo-invalido')
     await user.type(screen.getByLabelText(/^contraseña/i), CLAVE)
-    await user.click(screen.getByRole('button', { name: /continuar/i }))
+    await user.click(screen.getByRole('button', { name: /entrar/i }))
 
     expect(screen.getByText(/ejemplo: email@dominio\.es/i)).toBeInTheDocument()
   })
@@ -209,6 +213,19 @@ describe('Login (HU2): paso 1, credenciales', () => {
     expect(await screen.findByText(/demasiados intentos/i)).toBeInTheDocument()
   })
 
+  it('login_429_muestraElTiempoDeEsperaIndicadoPorElBackend', async () => {
+    server.use(http.post('/api/auth/login', () => new HttpResponse(null, {
+      status: 429,
+      headers: { 'Retry-After': '120' },
+    })))
+    const user = userEvent.setup()
+    renderApp('/login')
+
+    await escribirCredenciales(user, 'admin@esibuy.test', CLAVE)
+
+    expect(await screen.findByText(/vuelve a intentarlo dentro de 2 minutos/i)).toBeInTheDocument()
+  })
+
   it('login_conErrorDeServidor_muestraMensajeDeConexionSinDetallesInternos', async () => {
     server.use(
       http.post('/api/auth/login', () =>
@@ -254,9 +271,11 @@ describe('Login (HU2): paso 2, código por correo', () => {
 
     await escribirCredenciales(user, 'admin@esibuy.test', CLAVE)
     await user.type(await screen.findByLabelText(/recibido por correo/i), '123')
+    const peticiones = espiarFetch()
     await user.click(screen.getByRole('button', { name: /verificar/i }))
 
     expect(screen.getByText(/el código tiene 6 dígitos/i)).toBeInTheDocument()
+    expect(peticiones).not.toHaveBeenCalled()
   })
 
   it('volverAlInicio_desdeElCodigo_regresaAlFormularioDeCredenciales', async () => {
@@ -291,9 +310,11 @@ describe('Login (HU2): paso 3, Microsoft Authenticator', () => {
     await escribirCredenciales(user, 'admin@esibuy.test', CLAVE)
     await resolverCodigoDeCorreo(user)
     await user.type(await screen.findByLabelText(/código de microsoft authenticator/i), '123')
+    const peticiones = espiarFetch()
     await user.click(screen.getByRole('button', { name: /verificar/i }))
 
     expect(screen.getByText(/el código tiene 6 dígitos/i)).toBeInTheDocument()
+    expect(peticiones).not.toHaveBeenCalled()
     expect(screen.getByTestId('ruta-actual')).toHaveTextContent(/^\/login$/)
   })
 

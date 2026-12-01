@@ -27,3 +27,12 @@ const dateTimeFormatter = new Intl.DateTimeFormat('es-ES', {
 
 // Recibe un instante ISO-8601 (como `2026-11-06T10:15:30Z`) y lo muestra en la hora local como DD/MM/AAAA, HH:MM.
 export const formatDateTime = (isoDateTime) => dateTimeFormatter.format(new Date(isoDateTime))
+
+export function resolveImageUrl(url) {
+  if (!url) return ''
+  const apiBase = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
+  if (url.startsWith('/')) {
+    return `${apiBase}${url}`
+  }
+  return url.replace(/^http:\/\/localhost:8080/, apiBase)
+}

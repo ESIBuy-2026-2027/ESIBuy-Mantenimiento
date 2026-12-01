@@ -1,9 +1,10 @@
 import { afterEach, describe, it, expect } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { delay, http, HttpResponse } from 'msw'
+import { http, HttpResponse } from 'msw'
 import { server } from '../mocks/server'
 import { abrirSesionPorApi, renderApp } from '../test/renderApp'
+import { retener } from '../test/utils'
 
 // Detalle de un pedido del cliente (HU11, T376) contra el contrato del backend (T377, PR #186):
 // GET /api/customer/orders/{id} devuelve el pedido, o 400 con el code ORDER_NOT_FOUND si no existe o es de otro
@@ -12,6 +13,14 @@ import { abrirSesionPorApi, renderApp } from '../test/renderApp'
 // de otra clienta (Nora).
 
 const CLIENTE = 'cliente@esibuy.test'
+
+const pasoDelEnvio = (descripcion) => {
+  const [etiqueta, estado] = descripcion.split(': ')
+  return within(screen.getByRole('list', { name: /pasos del envío/i }))
+    .getAllByRole('listitem')
+    .find((paso) => within(paso).queryByText(etiqueta, { exact: true })
+      && new RegExp(estado, 'i').test(paso.textContent))
+}
 
 async function abrirPedido(id) {
   await abrirSesionPorApi(CLIENTE)
@@ -73,12 +82,23 @@ describe('OrderDetailPage (HU11): detalle', () => {
   it('HU11-CP15: un pedido entregado tiene los cuatro pasos completados y ninguno como actual', async () => {
     await abrirPedido('o-102')
 
-    await screen.findByRole('list', { name: /estado del envío/i })
-    expect(pasoDelEnvio('Enviado: completado')).toBeInTheDocument()
-    const enviado = pasoDelEnvio('Enviado: completado')
-    const entregado = pasoDelEnvio('Entregado: estado actual')
-    expect(entregado).toHaveAttribute('aria-current', 'step')
-    expect(entregado.className).toBe(enviado.className)
+    await screen.findByRole('list', { name: /pasos del envío/i })
+    const pasos = pasosDelEnvio()
+    expect(pasos).toHaveLength(4)
+    pasos.forEach((paso) => {
+      expect(paso).toHaveTextContent('Completado')
+      expect(paso).not.toHaveAttribute('aria-current')
+    })
+    expect(pasoDelEnvio('Entregado: completado')).toBeInTheDocument()
+  })
+
+  it('HU11-CP15: un pedido recién pagado está en el primer paso, la preparación', async () => {
+    await abrirPedidoDe(NORA, 'o-201')
+
+    await screen.findByRole('list', { name: /pasos del envío/i })
+    expect(pasosDelEnvio()[0]).toHaveTextContent('Estado actual')
+    expect(pasosDelEnvio()[0]).toHaveAttribute('aria-current', 'step')
+    expect(pasosDelEnvio()[1]).toHaveTextContent('Pendiente')
   })
 
   it('HU11-CP16: un pedido cancelado lo indica en lugar de la línea de estados del envío', async () => {
@@ -271,9 +291,10 @@ describe('OrderDetailPage (PBI 540): confirmar la recepción', () => {
 
   it('HU11-CP34: un pedido entregado o cancelado no tiene el botón', async () => {
     await abrirSesionPorApi(CLIENTE)
-    for (const id of ['o-102', 'o-101']) {
+    // Cada uno, con su estado ya a la vista
+    for (const [id, estado] of [['o-102', 'Entregado el 25/10/2026'], ['o-101', /este pedido está cancelado/i]]) {
       const { unmount } = renderApp(`/orders/${id}`)
-      await screen.findByRole('heading', { level: 1, name: /pedido ESB-/i })
+      expect(await screen.findByText(estado)).toBeInTheDocument()
 
       expect(screen.queryByRole('button', { name: /confirmar recepción/i })).not.toBeInTheDocument()
       unmount()
@@ -320,7 +341,9 @@ describe('OrderDetailPage (PBI 540): confirmar la recepción', () => {
     expect(await screen.findByText(/recepción confirmada/i)).toBeInTheDocument()
     for (const paso of pasosDelEnvio()) expect(paso).toHaveTextContent('Completado')
     expect(screen.getByText(/entregado el \d{2}\/\d{2}\/\d{4}/i)).toBeInTheDocument()
-    expect(screen.getByText('Entregado', { selector: '.fui-Badge' })).toBeInTheDocument()
+    // Además del paso de la línea de tiempo, la insignia del pedido pasa a «Entregado»
+    const lineaDeTiempo = screen.getByRole('list', { name: /pasos del envío/i })
+    expect(screen.getAllByText('Entregado').filter((texto) => !lineaDeTiempo.contains(texto))).toHaveLength(1)
     expect(screen.queryByRole('button', { name: /confirmar recepción/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
@@ -361,9 +384,10 @@ describe('OrderDetailPage (PBI 540): confirmar la recepción', () => {
 
 describe('OrderDetailPage (PBI 540): carga y errores del seguimiento', () => {
   it('HU11-CP38: mientras llega el seguimiento muestra que está cargando, sin bloquear el resto del detalle', async () => {
+    const carga = retener()
     server.use(
       http.get('/api/customer/orders/o-103/tracking', async () => {
-        await delay(150)
+        await carga.espera
         return HttpResponse.json({
           pedidoId: 'o-103',
           estado: 'ENVIADO',
@@ -376,7 +400,8 @@ describe('OrderDetailPage (PBI 540): carga y errores del seguimiento', () => {
     await abrirPedido('o-103')
 
     expect(await screen.findByText(/cargando seguimiento/i)).toBeInTheDocument()
-    expect(screen.getByRole('table', { name: /productos del pedido/i })).toBeInTheDocument()
+    expect(await screen.findByRole('table', { name: /productos del pedido/i })).toBeInTheDocument()
+    carga.soltar()
     expect(await screen.findByRole('list', { name: /pasos del envío/i })).toBeInTheDocument()
   })
 

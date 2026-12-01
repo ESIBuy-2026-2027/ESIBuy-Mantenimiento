@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../api/client'
@@ -43,7 +43,8 @@ describe('CartWidget (HU9): acceso en la cabecera', () => {
     pintar()
 
     expect(botonDelCarrito()).toHaveAccessibleName('Carrito, 4 productos')
-    expect(botonDelCarrito()).toHaveTextContent('Mi carrito')
+    // El texto «Carrito» acompaña al icono y al número
+    expect(botonDelCarrito()).toHaveTextContent(/^Carrito\(4\)$/)
   })
 
   it('HU9-CP05: con un solo producto lo dice en singular', () => {
@@ -140,8 +141,10 @@ describe('CartWidget (HU9): panel del carrito', () => {
 
     expect(within(panel).queryByRole('link', { name: /proceder al pago/i })).not.toBeInTheDocument()
     const enlaces = within(panel).getAllByRole('link', { name: /^pagar a /i })
-    expect(enlaces.length).toBeGreaterThan(0)
-    expect(enlaces[0]).toHaveAttribute('href', expect.stringMatching(/^\/checkout\?vendedor=u-/))
+    expect(enlaces.map((enlace) => [enlace.textContent, enlace.getAttribute('href')])).toEqual([
+      ['Pagar a TecnoVera', '/checkout?vendedor=u-2'],
+      ['Pagar a Casa Vicente', '/checkout?vendedor=u-5'],
+    ])
   })
 })
 
@@ -309,6 +312,11 @@ describe('CartWidget (HU9): con el carrito del servidor', () => {
     await screen.findByRole('heading', { level: 1, name: /mis productos/i })
 
     expect(screen.queryByRole('button', { name: /^carrito/i })).not.toBeInTheDocument()
+    cleanup()
+
+    await abrirSesionPorApi('cliente@esibuy.test')
+    renderApp('/products')
+    expect(await screen.findByRole('button', { name: /^carrito/i })).toBeInTheDocument()
   })
 
   it('HU9-CP05: un producto añadido desde el listado aparece en el carrito, bajo su proveedor', async () => {
@@ -317,10 +325,9 @@ describe('CartWidget (HU9): con el carrito del servidor', () => {
     renderApp('/products')
     expect(await screen.findByRole('button', { name: 'Carrito, vacío' })).toBeInTheDocument()
 
-    await user.click(await screen.findByRole('button', { name: /ver todos los productos/i }))
     const lista = await screen.findByRole('list', { name: /^productos$/i })
     await waitFor(() => expect(within(lista).getAllByRole('listitem').length).toBeGreaterThan(0))
-    const tarjeta = within(lista).getByRole('link', { name: /auriculares/i }).closest('li')
+    const tarjeta = within(lista).getByRole('link', { name: /^(?!valorar ).*auriculares/i }).closest('li')
     await user.click(within(tarjeta).getByRole('button', { name: /añadir al carrito/i }))
 
     await user.click(await screen.findByRole('button', { name: 'Carrito, 1 producto' }))
@@ -333,10 +340,9 @@ describe('CartWidget (HU9): con el carrito del servidor', () => {
     const user = userEvent.setup()
     await abrirSesionPorApi('cliente@esibuy.test')
     const primera = renderApp('/products')
-    await user.click(await screen.findByRole('button', { name: /ver todos los productos/i }))
     const lista = await screen.findByRole('list', { name: /^productos$/i })
     await waitFor(() => expect(within(lista).getAllByRole('listitem').length).toBeGreaterThan(0))
-    await user.click(within(within(lista).getByRole('link', { name: /auriculares/i }).closest('li')).getByRole('button', { name: /añadir al carrito/i }))
+    await user.click(within(within(lista).getByRole('link', { name: /^(?!valorar ).*auriculares/i }).closest('li')).getByRole('button', { name: /añadir al carrito/i }))
     await screen.findByRole('button', { name: 'Carrito, 1 producto' })
     primera.unmount()
 

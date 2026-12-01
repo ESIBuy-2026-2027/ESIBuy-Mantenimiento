@@ -36,22 +36,22 @@ class ConsultaComprasServiceTest {
 
     private static final String EMAIL = "cliente@esibuy.test";
 
-    private final PedidosPagadosFijos pedidos = new PedidosPagadosFijos();
+    private final PedidosEntregadosFijos pedidos = new PedidosEntregadosFijos();
     private final ConsultaComprasService servicio = new ConsultaComprasService(pedidos, new ClienteFijo());
 
     @Test
-    @DisplayName("HU13-CP06: el cliente ha comprado un producto si tiene un pedido pagado con él")
-    void haCompradoSiTieneUnPedidoPagadoConElProducto() {
-        pedidos.pagados.add(par("c-1", "p-1"));
+    @DisplayName("HU13-CP06: el cliente puede valorar un producto si tiene un pedido entregado con él")
+    void haCompradoSiTieneUnPedidoEntregadoConElProducto() {
+        pedidos.entregados.add(par("c-1", "p-1"));
 
         assertTrue(servicio.haComprado(EMAIL, "p-1"));
     }
 
     @Test
-    @DisplayName("HU13-CP06: el cliente no ha comprado un producto si no tiene ningún pedido pagado con él")
-    void noHaCompradoSiNoTienePedidoPagadoConElProducto() {
-        pedidos.pagados.add(par("c-1", "p-1"));
-        pedidos.pagados.add(par("c-2", "p-2"));
+    @DisplayName("HU13-CP06: el cliente no puede valorar un producto si no tiene un pedido entregado con él")
+    void noHaCompradoSiNoTienePedidoEntregadoConElProducto() {
+        pedidos.entregados.add(par("c-1", "p-1"));
+        pedidos.entregados.add(par("c-2", "p-2"));
 
         assertFalse(servicio.haComprado(EMAIL, "p-2"));
     }
@@ -142,12 +142,12 @@ class ConsultaComprasServiceTest {
         }
     }
 
-    // Pedidos pagados guardados como pares cliente|producto; apunta cada consulta
+    // Pedidos entregados guardados como pares cliente|producto; apunta cada consulta
     // que recibe.
     // Para el historial (HU11), los pedidos de cada cliente ya ordenados y los
     // pedidos por id.
-    private static final class PedidosPagadosFijos implements PedidoRepositoryPort {
-        private final Set<String> pagados = new HashSet<>();
+    private static final class PedidosEntregadosFijos implements PedidoRepositoryPort {
+        private final Set<String> entregados = new HashSet<>();
         private final List<String> consultas = new ArrayList<>();
         private final Map<String, List<Pedido>> delCliente = new HashMap<>();
         private final Map<String, Pedido> porId = new HashMap<>();
@@ -159,9 +159,9 @@ class ConsultaComprasServiceTest {
         }
 
         @Override
-        public boolean existePagadoConProducto(String clienteId, String productoId) {
+        public boolean existeEntregadoConProducto(String clienteId, String productoId) {
             consultas.add(par(clienteId, productoId));
-            return pagados.contains(par(clienteId, productoId));
+            return entregados.contains(par(clienteId, productoId));
         }
 
         @Override
@@ -178,6 +178,11 @@ class ConsultaComprasServiceTest {
         @Override
         public List<Pedido> buscarPorVendedor(String vendedorId) {
             throw new UnsupportedOperationException("La consulta de compras no busca por vendedor");
+        }
+
+        @Override
+        public List<Pedido> buscarTodos() {
+            throw new UnsupportedOperationException("La consulta de compras no busca todos los pedidos");
         }
     }
 }

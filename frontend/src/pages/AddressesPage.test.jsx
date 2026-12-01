@@ -75,15 +75,18 @@ describe('AddressesPage (HU5): listado', () => {
 })
 
 describe('AddressesPage (HU5): acceso', () => {
-  it('HU5-CP19: el cliente tiene el enlace «Direcciones» en la cabecera y llega a la vista', async () => {
+  // Las direcciones ya no tienen enlace propio en la cabecera: se gestionan dentro de «Mi perfil».
+  it('HU5-CP19: el cliente llega a sus direcciones desde «Mi perfil» en el desplegable de la cabecera', async () => {
     const usuario = userEvent.setup()
     await abrirSesionPorApi('cliente@esibuy.test')
-    renderApp('/')
+    renderApp('/products')
 
     const cuenta = await screen.findByRole('navigation', { name: 'Cuenta' })
-    await usuario.click(within(cuenta).getByRole('link', { name: /direcciones/i }))
+    await usuario.click(within(cuenta).getByRole('button', { name: 'Mi perfil' }))
+    await usuario.click(await screen.findByRole('menuitem', { name: 'Mi perfil' }))
 
-    expect(await screen.findByRole('heading', { level: 1, name: /direcciones de envío/i })).toBeInTheDocument()
+    const direcciones = await screen.findByRole('region', { name: /direcciones de envío/i })
+    expect(within(direcciones).getByRole('heading', { level: 2, name: /direcciones de envío/i })).toBeInTheDocument()
   })
 
   it.each(['vendedor@esibuy.test', 'admin@esibuy.test'])(

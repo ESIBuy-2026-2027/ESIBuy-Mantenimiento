@@ -42,7 +42,7 @@ const useStyles = makeStyles({
   ticket: {
     position: 'relative',
     width: '100%',
-    maxWidth: '440px',
+    maxWidth: '520px',
     boxSizing: 'border-box',
     overflow: 'hidden',
     display: 'flex',

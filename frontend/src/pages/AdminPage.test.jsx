@@ -23,11 +23,14 @@ describe('AdminPage (HU18)', () => {
   it('adminPage_botonesDeGestion_recibenFocoConTeclado', async () => {
     await abrirSesionPorApi('admin@esibuy.test')
     renderApp('/admin')
+    await screen.findByRole('button', { name: /clientes/i })
 
-    const boton = await screen.findByRole('button', { name: /clientes/i })
-    boton.focus()
-
-    expect(boton).toHaveFocus()
+    for (const name of [/clientes/i, /vendedores/i, /administradores/i]) {
+      const boton = screen.getByRole('button', { name })
+      boton.focus()
+      expect(boton).toHaveFocus()
+      expect(boton).not.toHaveAttribute('tabindex', '-1')
+    }
   })
 
   it('adminPage_alPulsarClientes_abreElListadoDeClientes', async () => {
@@ -48,6 +51,20 @@ describe('AdminPage (HU18)', () => {
     await user.click(await screen.findByRole('button', { name: /administradores/i }))
 
     await waitFor(() => expect(screen.getByTestId('ruta-actual')).toHaveTextContent(/^\/admin\/admins$/))
+  })
+
+  it('HU546-CP05: desde la tarjeta Estadísticas se abre el panel de rankings', async () => {
+    const user = userEvent.setup()
+    await abrirSesionPorApi('admin@esibuy.test')
+    renderApp('/admin')
+
+    await user.click(await screen.findByRole('button', { name: /estadísticas/i }))
+
+    await waitFor(() =>
+      expect(screen.getByTestId('ruta-actual')).toHaveTextContent(/^\/admin\/statistics$/),
+    )
+    expect(await screen.findByRole('heading', { level: 1, name: /estadísticas de la plataforma/i }))
+      .toBeInTheDocument()
   })
 
   it('HU39-CP15: el panel tiene la tarjeta Categorías, con su descripción', async () => {

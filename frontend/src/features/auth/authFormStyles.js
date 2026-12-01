@@ -57,6 +57,7 @@ export const useAuthPageStyles = makeStyles({
 // Rediseño del acceso: composición de dos columnas, sin cabecera global.
 // Se mantienen los tokens del tema de ESIBuy para que el naranja sea el único acento cromático.
 const MOBILE = '@media (max-width: 820px)'
+const MOBILE_STACK = '@media (max-width: 768px)'
 
 export const useLoginPageStyles = makeStyles({
   page: {
@@ -73,6 +74,12 @@ export const useLoginPageStyles = makeStyles({
       minHeight: '100dvh',
       gridTemplateColumns: '1fr',
       overflow: 'visible',
+    },
+    [MOBILE_STACK]: {
+      display: 'flex',
+      flexDirection: 'column',
+      paddingTop: 'calc(20px + env(safe-area-inset-top, 0px))',
+      paddingBottom: 'calc(32px + env(safe-area-inset-bottom, 0px))',
     },
   },
   brandPanel: {
@@ -93,11 +100,18 @@ export const useLoginPageStyles = makeStyles({
       padding: '28px 24px 34px',
       gap: tokens.spacingVerticalXXL,
     },
+    [MOBILE_STACK]: {
+      display: 'contents',
+    },
   },
   brandTop: {
     position: 'relative',
     zIndex: 1,
     display: 'flex',
+    [MOBILE_STACK]: {
+      order: -3,
+      padding: '0 24px 12px',
+    },
     alignItems: 'center',
   },
   logo: {
@@ -132,6 +146,7 @@ export const useLoginPageStyles = makeStyles({
     maxWidth: '650px',
     marginTop: 'clamp(10px, 1.8vh, 24px)',
     [MOBILE]: { marginTop: 0 },
+    [MOBILE_STACK]: { order: -2, padding: '8px 24px 16px' },
   },
   eyebrow: {
     display: 'flex',
@@ -178,6 +193,7 @@ export const useLoginPageStyles = makeStyles({
     flex: '1 1 auto',
     marginTop: 'clamp(12px, 2.5vh, 28px)',
     [MOBILE]: { minHeight: 'auto', marginTop: 0, justifyContent: 'center' },
+    [MOBILE_STACK]: { display: 'none' },
   },
   visualStage: {
     position: 'relative',
@@ -270,6 +286,10 @@ export const useLoginPageStyles = makeStyles({
       minHeight: 'auto',
       padding: '28px 20px 48px',
       placeItems: 'center',
+    },
+    [MOBILE_STACK]: {
+      order: -1,
+      padding: '8px 20px 28px',
     },
   },
   card: {

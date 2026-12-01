@@ -6,11 +6,20 @@ const useStyles = makeStyles({
   stepper: {
     display: 'inline-flex',
     alignItems: 'center',
+    width: 'fit-content',
+    maxWidth: '100%',
     border: `1px solid ${tokens.colorNeutralStroke1}`,
     borderRadius: tokens.borderRadiusMedium,
     backgroundColor: tokens.colorNeutralBackground1,
+    '& > button': {
+      width: '32px',
+      minWidth: '32px',
+      paddingLeft: 0,
+      paddingRight: 0,
+    },
   },
   value: {
+    width: '2.2em',
     minWidth: '2.2em',
     textAlign: 'center',
     fontWeight: tokens.fontWeightSemibold,

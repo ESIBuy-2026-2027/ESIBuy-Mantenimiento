@@ -1,7 +1,8 @@
 import '@testing-library/jest-dom/vitest'
-import { afterAll, afterEach, beforeAll, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, expect, vi } from 'vitest'
 import { cleanup, configure } from '@testing-library/react'
 import { resetAddressesMock } from '../mocks/addressesHandlers'
+import { resetAlertsMock } from '../mocks/alertsHandlers'
 import { resetAdminCategoriesMock } from '../mocks/adminCategoriesHandlers'
 import { resetAdminSellersMock } from '../mocks/adminSellersHandlers'
 import { resetAdminsMock } from '../mocks/adminsHandlers'
@@ -44,15 +45,30 @@ beforeAll(() => {
   server.listen({ onUnhandledRequest: 'error' })
 })
 
+// Peticiones sin handler del test en curso: MSW solo las escribe en la consola, así que se comprueban al terminar
+// para que no pasen desapercibidas.
+let sinHandler = []
+
+beforeEach(() => {
+  sinHandler = []
+  server.events.on('request:unhandled', ({ request }) => sinHandler.push(`${request.method} ${request.url}`))
+})
+
 afterEach(() => {
   cleanup()
+  server.events.removeAllListeners()
   server.resetHandlers()
+  vi.restoreAllMocks()
+  window.localStorage.clear()
+  window.sessionStorage.clear()
+  document.cookie = 'XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/'
   resetAuthMock()
   resetCartMock()
   resetIncidentsMock()
   resetOrdersMock()
   resetPaymentMethodsMock()
   resetPreferencesMock()
+  resetAlertsMock()
   resetAddressesMock()
   resetAdminCategoriesMock()
   resetAdminSellersMock()
@@ -63,6 +79,7 @@ afterEach(() => {
   resetUsersMock()
   resetWishlistMock()
   resetSecurityMock()
+  expect(sinHandler, 'peticiones sin handler de MSW').toEqual([])
 })
 
 afterAll(() => {

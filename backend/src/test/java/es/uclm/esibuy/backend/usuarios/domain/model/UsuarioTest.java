@@ -527,4 +527,44 @@ class UsuarioTest {
         assertThrows(UsuarioInvalidoException.class, administrador::pasarAPremium);
     }
 
+
+    @Test
+    @DisplayName("Seguridad: cada bloqueo consecutivo duplica la duración hasta un máximo de 24 horas")
+    void aplicaBloqueoProgresivoTrasCadaSerieDeCincoFallos() {
+        Usuario usuario = cliente();
+        Instant inicio = Instant.parse("2026-10-12T10:00:00Z");
+
+        for (int intento = 0; intento < 5; intento++) {
+            usuario.registrarIntentoFallido(inicio);
+        }
+        assertEquals(inicio.plus(Duration.ofMinutes(15)), usuario.getBloqueadoHasta());
+
+        Instant segundoBloqueo = usuario.getBloqueadoHasta().plusSeconds(1);
+        for (int intento = 0; intento < 5; intento++) {
+            usuario.registrarIntentoFallido(segundoBloqueo);
+        }
+        assertEquals(segundoBloqueo.plus(Duration.ofMinutes(30)), usuario.getBloqueadoHasta());
+
+        Instant tercerBloqueo = usuario.getBloqueadoHasta().plusSeconds(1);
+        for (int intento = 0; intento < 5; intento++) {
+            usuario.registrarIntentoFallido(tercerBloqueo);
+        }
+        assertEquals(tercerBloqueo.plus(Duration.ofMinutes(60)), usuario.getBloqueadoHasta());
+    }
+
+    @Test
+    @DisplayName("Seguridad: completar autenticación reinicia también el nivel de bloqueo progresivo")
+    void reiniciarIntentosReiniciaNivelDeBloqueo() {
+        Usuario usuario = cliente();
+        Instant inicio = Instant.parse("2026-10-12T10:00:00Z");
+        for (int intento = 0; intento < 5; intento++) {
+            usuario.registrarIntentoFallido(inicio);
+        }
+        usuario.reiniciarIntentos();
+
+        assertEquals(0, usuario.getBloqueosConsecutivos());
+        assertEquals(0, usuario.getIntentosFallidos());
+        assertNull(usuario.getBloqueadoHasta());
+    }
+
 }

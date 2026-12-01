@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ApiError } from '../../api/client'
 import { ROLES } from '../../auth/roles'
@@ -72,8 +72,16 @@ describe('ProfileEditor (HU22): campos', () => {
   })
 
   it('profileEditor_deUnClienteOUnVendedor_noMuestraLaFechaDeAlta', () => {
-    renderizar()
-    expect(screen.queryByLabelText('Fecha de alta')).not.toBeInTheDocument()
+    for (const [rol, usuario] of [
+      [ROLES.CLIENTE, CLIENTE],
+      [ROLES.VENDEDOR, VENDEDOR],
+    ]) {
+      renderizar({ rol, usuario })
+
+      expect(screen.getByLabelText(/^nombre(?! comercial)/i)).toHaveValue(usuario.nombre)
+      expect(screen.queryByLabelText('Fecha de alta')).not.toBeInTheDocument()
+      cleanup()
+    }
   })
 
   it('profileEditor_deUnCliente_muestraSusDatosActualesEnLosCampos', () => {

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Carrito de ESIBuy</title>
+  <g fill="none" stroke="#F56612" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.8">
+    <path d="M8 13h6l6.5 29h29L56 20H17"/>
+    <path d="M20 28h33M22 36h29"/>
+  </g>
+  <g fill="#F56612">
+    <circle cx="25" cy="53" r="4.2"/>
+    <circle cx="46" cy="53" r="4.2"/>
+  </g>
+</svg>

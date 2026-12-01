@@ -54,7 +54,8 @@ async function rellenar(usuario, valores) {
   for (const [campo, valor] of Object.entries(valores)) {
     const input = screen.getByLabelText(etiquetas[campo])
     await usuario.clear(input)
-    if (valor) await usuario.type(input, valor)
+    // Se pega de una vez: tecleando carácter a carácter (hay textos de 150), los tests rozaban el tiempo máximo
+    if (valor) await usuario.paste(valor)
   }
 }
 

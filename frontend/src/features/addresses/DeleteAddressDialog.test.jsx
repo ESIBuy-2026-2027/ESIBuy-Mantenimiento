@@ -79,7 +79,7 @@ describe('DeleteAddressDialog (HU5): sustituta', () => {
 
     // Hasta elegir la sustituta no se puede eliminar; la que se elimina no está entre las opciones
     expect(screen.getByRole('button', { name: /^eliminar$/i })).toBeDisabled()
-    const sustituta = screen.getByRole('combobox', { name: /nueva dirección principal/i })
+    const sustituta = screen.getByRole('combobox', { name: /nueva dirección predeterminada/i })
     expect(screen.queryByRole('option', { name: /calle mayor 1/i })).not.toBeInTheDocument()
 
     await usuario.selectOptions(sustituta, screen.getByRole('option', { name: /calle ancha 3/i }))
@@ -94,7 +94,7 @@ describe('DeleteAddressDialog (HU5): sustituta', () => {
     const usuario = userEvent.setup()
     const { onDeleted } = abrirDialogo(MAYOR, [MAYOR])
 
-    expect(screen.queryByRole('combobox', { name: /nueva dirección principal/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: /nueva dirección predeterminada/i })).not.toBeInTheDocument()
     await usuario.click(screen.getByRole('button', { name: /^eliminar$/i }))
 
     await waitFor(() => expect(onDeleted).toHaveBeenCalled())

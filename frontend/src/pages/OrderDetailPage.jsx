@@ -30,7 +30,7 @@ import CancelOrderDialog from '../features/orders/CancelOrderDialog'
 import ShipmentTrackingSection from '../features/orders/ShipmentTrackingSection'
 import { CANCELADO, colorDeEstado, esCancelable, etiquetaDeEstado } from '../features/orders/orderStatus'
 import { useApiQuery } from '../hooks/useApiQuery'
-import { PATHS } from '../routes/paths'
+import { getProductReviewPath, PATHS } from '../routes/paths'
 import { formatDate, formatPrice } from '../utils/format'
 
 const useStyles = makeStyles({
@@ -114,6 +114,7 @@ function DetalleDelPedido({ pedido, onCancelar, onEntregado, onDesactualizado })
               <TableHeaderCell className={styles.number}>Cantidad</TableHeaderCell>
               <TableHeaderCell className={styles.number}>Precio unitario</TableHeaderCell>
               <TableHeaderCell className={styles.number}>Subtotal</TableHeaderCell>
+              {pedido.estado === 'ENTREGADO' && <TableHeaderCell>Valoración</TableHeaderCell>}
             </TableRow>
           </TableHeader>
 
@@ -124,6 +125,18 @@ function DetalleDelPedido({ pedido, onCancelar, onEntregado, onDesactualizado })
                 <TableCell className={styles.number}>{linea.cantidad}</TableCell>
                 <TableCell className={styles.number}>{formatPrice(linea.precioUnitario)}</TableCell>
                 <TableCell className={styles.number}>{formatPrice(linea.subtotal)}</TableCell>
+                {pedido.estado === 'ENTREGADO' && (
+                  <TableCell>
+                    <LinkButton
+                      to={getProductReviewPath(linea.productoId)}
+                      appearance="secondary"
+                      size="small"
+                      aria-label={`Valorar ${linea.nombre}`}
+                    >
+                      Valorar
+                    </LinkButton>
+                  </TableCell>
+                )}
               </TableRow>
             ))}
 
@@ -136,6 +149,7 @@ function DetalleDelPedido({ pedido, onCancelar, onEntregado, onDesactualizado })
               <TableCell className={styles.number}>
                 <Text weight="semibold">{formatPrice(pedido.total)}</Text>
               </TableCell>
+              {pedido.estado === 'ENTREGADO' && <TableCell />}
             </TableRow>
           </TableBody>
         </Table>

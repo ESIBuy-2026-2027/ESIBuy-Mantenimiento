@@ -52,12 +52,14 @@ describe('OrdersPage (HU11): historial', () => {
     expect(screen.getByRole('link', { name: /ver los productos/i })).toHaveAttribute('href', '/products')
   })
 
-  it('HU11-CP20: desde Mis pedidos se puede volver al catálogo con «Seguir comprando» y desde el menú con «Catálogo»', async () => {
+  // La cabecera del cliente ya no tiene la entrada «Catálogo» (decisión del equipo): se vuelve con el logotipo
+  it('HU11-CP20: desde Mis pedidos se puede volver al catálogo con «Seguir comprando» y con el logotipo de la cabecera', async () => {
     await abrirMisPedidos()
     await screen.findByRole('list', { name: /tus pedidos/i })
 
     expect(screen.getByRole('link', { name: /seguir comprando/i })).toHaveAttribute('href', '/products')
-    expect(await screen.findByRole('link', { name: 'Catálogo' })).toHaveAttribute('href', '/products')
+    expect(screen.getByRole('link', { name: 'ESIBuy' })).toHaveAttribute('href', '/products')
+    expect(screen.queryByRole('link', { name: 'Catálogo' })).not.toBeInTheDocument()
   })
 
   it('HU11-CP11: si no se pueden cargar los pedidos lo avisa y permite reintentar', async () => {

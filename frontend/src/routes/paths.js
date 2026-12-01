@@ -16,6 +16,7 @@ export const PATHS = {
   ORDER_DETAIL: '/orders/:id',
   FAVORITES: '/favorites',
   WISHLIST: '/wishlist',
+  ALERTS: '/alerts',
   INCIDENTS: '/incidents',
   INCIDENT_NEW: '/incidents/new',
   ADMIN: '/admin',
@@ -24,6 +25,7 @@ export const PATHS = {
   ADMIN_SELLERS: '/admin/sellers',
   ADMIN_CATEGORIES: '/admin/categories',
   ADMIN_INCIDENTS: '/admin/incidents',
+  ADMIN_STATISTICS: '/admin/statistics',
   ADMIN_ADMINS: '/admin/admins',
   ADMIN_NEW_ADMIN: '/admin/admins/new',
   SELLER_PRODUCTS: '/seller/products',
@@ -35,6 +37,12 @@ export const PATHS = {
 }
 
 export const getProductDetailPath = (productId) => `/products/${encodeURIComponent(productId)}`
+
+// Catálogo ya filtrado por una categoría (AB#530: «Nuevo en <categoría>» de una alerta)
+export const getCatalogCategoryPath = (categoryId) => `${PATHS.PRODUCTS}?category=${encodeURIComponent(categoryId)}`
+
+export const getProductReviewPath = (productId) =>
+  `${getProductDetailPath(productId)}#valoraciones-producto`
 
 export const getOrderDetailPath = (orderId) => `/orders/${encodeURIComponent(orderId)}`
 

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { ROLES } from '../../auth/roles'
 import {
   initialValues,
@@ -62,6 +62,16 @@ const hacerAnios = (anios, dias = 0) => {
   const dia = String(fecha.getDate()).padStart(2, '0')
   return `${fecha.getFullYear()}-${mes}-${dia}`
 }
+
+// Fecha fija para los cálculos de edad (solo se simula Date)
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2026, 5, 15, 12))
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 describe('campos editables por tipo de usuario (HU22)', () => {
   it('profileFields_deUnCliente_permiteModificarTodoMenosElEmail', () => {

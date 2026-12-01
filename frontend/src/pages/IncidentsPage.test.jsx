@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { delay, http, HttpResponse } from 'msw'
+import { http, HttpResponse } from 'msw'
 import { server } from '../mocks/server'
 import { abrirSesionPorApi, renderApp } from '../test/renderApp'
+import { retener } from '../test/utils'
 
 // «Mis incidencias» (HU44, T289 y T290) contra el contrato del backend (PR #224): GET /api/perfil/incidencias devuelve
 // las incidencias del usuario en sesión, de las más antiguas a las más recientes, por páginas (page desde 1).
@@ -84,9 +85,10 @@ describe('IncidentsPage (HU44): lista', () => {
   })
 
   it('HU44-CP27: mientras carga muestra un indicador de carga y no la lista', async () => {
+    const carga = retener()
     server.use(
       http.get(URL_INCIDENCIAS, async () => {
-        await delay(150)
+        await carga.espera
         return HttpResponse.json({ items: [], page: 1, size: 10, totalItems: 0, totalPages: 0 })
       }),
     )
@@ -94,6 +96,7 @@ describe('IncidentsPage (HU44): lista', () => {
 
     expect(screen.getByText('Cargando incidencias…')).toBeInTheDocument()
     expect(screen.queryByRole('list', { name: 'Tus incidencias' })).not.toBeInTheDocument()
+    carga.soltar()
     await screen.findByText(/todavía no has reportado ninguna incidencia/i)
     expect(screen.queryByText('Cargando incidencias…')).not.toBeInTheDocument()
   })

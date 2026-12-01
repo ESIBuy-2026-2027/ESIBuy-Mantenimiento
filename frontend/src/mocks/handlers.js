@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw'
 import { addressesHandlers } from './addressesHandlers'
+import { alertsHandlers } from './alertsHandlers'
 import { adminCategoriesHandlers } from './adminCategoriesHandlers'
 import { adminSellersHandlers } from './adminSellersHandlers'
 import { adminsHandlers } from './adminsHandlers'
@@ -30,6 +31,7 @@ export const handlers = [
   ...usersHandlers,
   ...profileHandlers,
   ...preferencesHandlers,
+  ...alertsHandlers,
   ...incidentsHandlers,
   ...statisticsHandlers,
   ...adminCategoriesHandlers,
@@ -39,8 +41,8 @@ export const handlers = [
   ...registroHandlers,
   http.get('/api/categorias', () =>
     HttpResponse.json([
-      { id: 'cat-1', nombre: 'Tecnología' },
-      { id: 'cat-2', nombre: 'Hogar' },
+      { id: 'cat-1', nombre: 'Tecnología', descripcion: 'Ordenadores, móviles y accesorios.' },
+      { id: 'cat-2', nombre: 'Hogar', descripcion: 'Muebles, decoración y menaje.' },
     ]),
   ),
 ]

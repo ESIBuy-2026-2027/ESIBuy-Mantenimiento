@@ -18,22 +18,15 @@ const PRODUCTO_NO_DISPONIBLE = 'p-6'
 async function abrirFicha(productId = PRODUCTO_CON_DESCUENTOS) {
   await abrirSesionPorApi('vendedor@esibuy.test')
   const onClose = vi.fn()
-  const onToggleAvailability = vi.fn()
-  const onDelete = vi.fn()
   render(
     <MemoryRouter>
       <FluentProvider theme={webLightTheme}>
-        <ProductDetailDialog
-          productId={productId}
-          onClose={onClose}
-          onToggleAvailability={onToggleAvailability}
-          onDelete={onDelete}
-        />
+        <ProductDetailDialog productId={productId} onClose={onClose} />
       </FluentProvider>
     </MemoryRouter>,
   )
   const dialogo = await screen.findByRole('dialog', { name: /información del producto/i })
-  return { dialogo, onClose, onToggleAvailability, onDelete }
+  return { dialogo, onClose }
 }
 
 describe('ProductDetailDialog (HU33): datos', () => {
@@ -46,7 +39,8 @@ describe('ProductDetailDialog (HU33): datos', () => {
     expect(within(dialogo).getByLabelText('Precio').value).toMatch(/^59,90\s€$/)
     expect(within(dialogo).getByLabelText('Stock')).toHaveValue('34')
     expect(await within(dialogo).findByDisplayValue('Tecnología')).toBe(within(dialogo).getByLabelText('Categoría'))
-    expect(within(dialogo).getByLabelText('Imagen')).toHaveValue('Sin imagen')
+    // La imagen se ve como vista previa, no como un campo de texto (fa2e94fa)
+    expect(within(dialogo).getByRole('img', { name: 'Imagen de Auriculares inalámbricos' })).toBeInTheDocument()
     expect(within(dialogo).getByLabelText('Estado')).toHaveValue('Disponible')
     expect(within(dialogo).getByLabelText('Descuento')).toHaveValue('10 %')
     expect(within(dialogo).getByLabelText('Descuento premium')).toHaveValue('15 %')
@@ -56,44 +50,39 @@ describe('ProductDetailDialog (HU33): datos', () => {
     const { dialogo } = await abrirFicha()
     await within(dialogo).findByLabelText('Nombre')
 
+    // Nombre, descripción, precio, stock, categoría, estado, descuento y descuento premium
     const campos = within(dialogo).getAllByRole('textbox')
-    expect(campos).toHaveLength(9)
+    expect(campos).toHaveLength(8)
     campos.forEach((campo) => expect(campo).toHaveAttribute('readonly'))
   })
 })
 
+// Desde fa2e94fa la ficha es solo de consulta (decisión del equipo): editar (HU34), eliminar (HU35) y activar o
+// desactivar (HU16) se hacen desde la fila del producto en el listado (SellerProductsPage.test.jsx).
 describe('ProductDetailDialog (HU33): acciones', () => {
-  // Editar lleva al formulario de edición (HU34) y Eliminar pide la confirmación del listado (HU35).
-  it('HU33-CP08: muestra las acciones Editar, que lleva al formulario de edición, y Eliminar, que avisa con el producto', async () => {
-    const user = userEvent.setup()
-    const { dialogo, onDelete } = await abrirFicha()
+  it('HU33-CP08: la ficha es solo de consulta: no ofrece Editar ni Eliminar, que están en la fila del listado', async () => {
+    const { dialogo } = await abrirFicha()
     await within(dialogo).findByLabelText('Nombre')
 
-    expect(within(dialogo).getByRole('link', { name: 'Editar' })).toHaveAttribute('href', '/seller/products/p-1/edit')
-    await user.click(within(dialogo).getByRole('button', { name: 'Eliminar' }))
-    expect(onDelete).toHaveBeenCalledWith(expect.objectContaining({ id: 'p-1', nombre: 'Auriculares inalámbricos' }))
+    expect(within(dialogo).queryByRole('link', { name: /editar/i })).not.toBeInTheDocument()
+    expect(within(dialogo).queryByRole('button', { name: /eliminar/i })).not.toBeInTheDocument()
+    expect(within(dialogo).getByRole('button', { name: 'Cerrar' })).toBeInTheDocument()
   })
 })
 
 describe('ProductDetailDialog (HU16): activar y desactivar', () => {
-  it('HU16-CP05: un producto disponible ofrece Desactivar, que avisa con el producto', async () => {
-    const user = userEvent.setup()
-    const { dialogo, onToggleAvailability } = await abrirFicha()
-    await within(dialogo).findByLabelText('Nombre')
+  it('HU16-CP05: un producto disponible muestra su estado sin ofrecer Desactivar, que está en la fila del listado', async () => {
+    const { dialogo } = await abrirFicha()
 
-    expect(within(dialogo).queryByRole('button', { name: 'Activar' })).not.toBeInTheDocument()
-    await user.click(within(dialogo).getByRole('button', { name: 'Desactivar' }))
-    expect(onToggleAvailability).toHaveBeenCalledWith(expect.objectContaining({ id: 'p-1', disponible: true }))
+    expect(await within(dialogo).findByLabelText('Estado')).toHaveValue('Disponible')
+    expect(within(dialogo).queryByRole('button', { name: /desactivar|ocultar/i })).not.toBeInTheDocument()
   })
 
-  it('HU16-CP05: un producto no disponible ofrece Activar, que avisa con el producto', async () => {
-    const user = userEvent.setup()
-    const { dialogo, onToggleAvailability } = await abrirFicha(PRODUCTO_NO_DISPONIBLE)
-    await within(dialogo).findByLabelText('Nombre')
+  it('HU16-CP05: un producto no disponible muestra su estado sin ofrecer Activar, que está en la fila del listado', async () => {
+    const { dialogo } = await abrirFicha(PRODUCTO_NO_DISPONIBLE)
 
-    expect(within(dialogo).queryByRole('button', { name: 'Desactivar' })).not.toBeInTheDocument()
-    await user.click(within(dialogo).getByRole('button', { name: 'Activar' }))
-    expect(onToggleAvailability).toHaveBeenCalledWith(expect.objectContaining({ id: 'p-6', disponible: false }))
+    expect(await within(dialogo).findByLabelText('Estado')).toHaveValue('No disponible')
+    expect(within(dialogo).queryByRole('button', { name: /activar|mostrar/i })).not.toBeInTheDocument()
   })
 })
 

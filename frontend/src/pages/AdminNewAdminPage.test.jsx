@@ -1,14 +1,21 @@
-import { beforeEach, describe, it, expect, vi } from 'vitest'
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { server } from '../mocks/server'
 import { abrirSesionPorApi, renderApp } from '../test/renderApp'
+import { espiarFetch } from '../test/utils'
 
 const RUTA = '/admin/admins/new'
 
 beforeEach(() => {
   Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() })
+})
+
+// jsdom no trae scrollIntoView: se deja como estaba
+afterEach(() => {
+  delete HTMLElement.prototype.scrollIntoView
+  vi.useRealTimers()
 })
 
 async function abrirFormulario() {
@@ -54,14 +61,14 @@ describe('AdminNewAdminPage (HU21): formulario', () => {
   })
 
   it('adminNewAdminPage_laFechaDeIncorporacionEsLaDeHoyYNoSeEdita', async () => {
+    // Fecha fija (solo se simula Date), para que el resultado no dependa del día en que se ejecute
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 2, 7, 12))
     await abrirFormulario()
-    const hoy = new Intl.DateTimeFormat('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(
-      new Date(),
-    )
 
     const fecha = screen.getByLabelText(/fecha de incorporación/i)
 
-    expect(fecha).toHaveValue(hoy)
+    expect(fecha).toHaveValue('07/03/2026')
     expect(fecha).toHaveAttribute('readonly')
   })
 
@@ -90,10 +97,12 @@ describe('AdminNewAdminPage (HU21): validaciones', () => {
   it('adminNewAdminPage_alEnviarVacio_muestraTodosLosErroresALaVezYNoCreaNada', async () => {
     const user = userEvent.setup()
     await abrirFormulario()
+    const peticiones = espiarFetch()
 
     await crear(user)
 
     expect(screen.getAllByText(/este campo es obligatorio/i)).toHaveLength(5)
+    expect(peticiones).not.toHaveBeenCalled()
     expect(screen.queryByText(/administrador creado/i)).not.toBeInTheDocument()
   })
 

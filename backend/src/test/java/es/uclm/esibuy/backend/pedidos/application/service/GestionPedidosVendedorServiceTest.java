@@ -114,7 +114,7 @@ class GestionPedidosVendedorServiceTest {
         }
 
         @Override
-        public boolean existePagadoConProducto(String clienteId, String productoId) {
+        public boolean existeEntregadoConProducto(String clienteId, String productoId) {
             throw new UnsupportedOperationException();
         }
 
@@ -132,6 +132,11 @@ class GestionPedidosVendedorServiceTest {
         public List<Pedido> buscarPorVendedor(String vendedorId) {
             consultasVendedor.add(vendedorId);
             return porVendedor.getOrDefault(vendedorId, List.of());
+        }
+
+        @Override
+        public List<Pedido> buscarTodos() {
+            throw new UnsupportedOperationException("La gestión del vendedor no consulta todos los pedidos");
         }
     }
 

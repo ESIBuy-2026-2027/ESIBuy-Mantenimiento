@@ -63,15 +63,18 @@ describe('PaymentMethodsPage (HU6): listado', () => {
 })
 
 describe('PaymentMethodsPage (HU6): acceso', () => {
-  it('HU6-CP27: el cliente tiene el enlace «Métodos de pago» en la cabecera y llega a la vista', async () => {
+  // Los métodos de pago ya no tienen enlace propio en la cabecera: se gestionan dentro de «Mi perfil».
+  it('HU6-CP27: el cliente llega a sus métodos de pago desde «Mi perfil» en el desplegable de la cabecera', async () => {
     const usuario = userEvent.setup()
     await abrirSesionPorApi('cliente@esibuy.test')
-    renderApp('/')
+    renderApp('/products')
 
     const cuenta = await screen.findByRole('navigation', { name: 'Cuenta' })
-    await usuario.click(within(cuenta).getByRole('link', { name: /métodos de pago/i }))
+    await usuario.click(within(cuenta).getByRole('button', { name: 'Mi perfil' }))
+    await usuario.click(await screen.findByRole('menuitem', { name: 'Mi perfil' }))
 
-    expect(await screen.findByRole('heading', { level: 1, name: /métodos de pago/i })).toBeInTheDocument()
+    const metodos = await screen.findByRole('region', { name: /métodos de pago/i })
+    expect(within(metodos).getByRole('heading', { level: 2, name: /métodos de pago/i })).toBeInTheDocument()
   })
 
   it.each(['vendedor@esibuy.test', 'admin@esibuy.test'])(
@@ -131,19 +134,23 @@ describe('PaymentMethodsPage (HU6): edición', () => {
   it('permite editar un método y actualiza su máscara en el listado', async () => {
     const usuario = userEvent.setup()
     const actualizado = { id: 'm-2', tipo: 'BIZUM', mascara: '•••• 999', predeterminado: false }
+    let bizumGuardado = { ...actualizado, mascara: '•••• 678' }
+    const peticion = {}
     server.use(
       http.put(`${URL_METODOS}/:id`, async ({ params, request }) => {
-        expect(params.id).toBe('m-2')
-        expect(await request.json()).toEqual({ tipo: 'BIZUM', telefonoBizum: '612345999' })
+        peticion.id = params.id
+        peticion.cuerpo = await request.json()
+        bizumGuardado = actualizado
         return HttpResponse.json(actualizado)
       }),
       http.get(URL_METODOS, () => HttpResponse.json([
         { id: 'm-1', tipo: 'TARJETA', mascara: '•••• 1111', predeterminado: true },
-        actualizado,
+        bizumGuardado,
       ])),
     )
     await abrirMetodosDePago()
     const [, bizum] = await screen.findAllByRole('listitem')
+    expect(bizum).toHaveTextContent('•••• 678')
     await usuario.click(within(bizum).getByRole('button', { name: /editar/i }))
     const panel = screen.getByRole('region', { name: /actualizar método de pago/i })
     await usuario.type(within(panel).getByLabelText(/teléfono de bizum/i), '612345999')
@@ -151,6 +158,7 @@ describe('PaymentMethodsPage (HU6): edición', () => {
 
     expect(await screen.findByText('Método de pago actualizado.')).toBeInTheDocument()
     await waitFor(() => expect(tarjetasDeMetodo()[1]).toHaveTextContent('•••• 999'))
+    expect(peticion).toEqual({ id: 'm-2', cuerpo: { tipo: 'BIZUM', telefonoBizum: '612345999' } })
   })
 })
 

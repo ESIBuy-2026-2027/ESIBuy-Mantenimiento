@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse } from 'msw'
 import { server } from '../mocks/server'
 import { abrirSesionPorApi, renderApp } from '../test/renderApp'
+import { espiarFetch, peticionesAtendidas, retener } from '../test/utils'
 
 const CLIENTE = 'cliente@esibuy.test'
 
@@ -199,9 +200,10 @@ describe('ProductDetailPage (HU8): disponibilidad', () => {
 
 describe('ProductDetailPage (HU8): estados de la pantalla', () => {
   it('HU8-CP05: mientras carga muestra un indicador de carga', async () => {
+    const carga = retener()
     server.use(
       http.get('/api/products/:id', async () => {
-        await new Promise((resolver) => setTimeout(resolver, 200))
+        await carga.espera
         return HttpResponse.json(DETALLE)
       }),
     )
@@ -209,6 +211,7 @@ describe('ProductDetailPage (HU8): estados de la pantalla', () => {
     renderApp('/products/p-2')
 
     expect(await screen.findByText(/cargando producto/i)).toBeInTheDocument()
+    carga.soltar()
     expect(await screen.findByRole('heading', { level: 1, name: 'Teclado mecánico' })).toBeInTheDocument()
   })
 
@@ -336,6 +339,13 @@ const VALORACIONES = [
   { id: 'v-3', productoId: 'p-2', puntuacion: 3, comentario: 'Hace algo de ruido.', nombreCliente: 'Lucía Martín', fechaCreacion: '2026-01-03T10:00:00Z' },
 ]
 
+// Abre el detalle y espera a que hayan llegado todas las respuestas, para comprobar lo que sigue sin aparecer
+async function abrirDetalleCargado() {
+  const peticiones = espiarFetch()
+  await abrirDetalle()
+  await peticionesAtendidas(peticiones)
+}
+
 const responderValoraciones = (valoraciones) =>
   server.use(http.get('/api/products/:id/valoraciones', () => HttpResponse.json(valoraciones)))
 
@@ -439,7 +449,10 @@ const rechazarCon = (status, code) => () => HttpResponse.json({ code }, { status
 const responderEstadoValoracion = (estado) =>
   server.use(http.get('/api/products/:id/valoraciones/estado', () => HttpResponse.json(estado)))
 
+// Desde 3d415f71 solo se valora un producto de un pedido entregado: el formulario se prueba con un cliente que lo
+// tiene entregado y aún no lo ha valorado, sin depender de los pedidos de ejemplo del mock.
 async function abrirFormulario() {
+  responderEstadoValoracion({ haComprado: true, haValorado: false, miValoracionId: null })
   await abrirDetalle()
   return screen.findByRole('form', { name: /valora este producto/i })
 }
@@ -508,7 +521,7 @@ describe('ProductDetailPage (HU13): valorar el producto', () => {
     await user.click(within(formulario).getByRole('radio', { name: '3 estrellas' }))
     await user.click(within(formulario).getByRole('button', { name: /enviar valoración/i }))
 
-    expect(await within(formulario).findByText(/solo puedes valorar productos que has comprado/i)).toBeInTheDocument()
+    expect(await within(formulario).findByText(/solo puedes valorar productos de pedidos entregados/i)).toBeInTheDocument()
     expect(screen.getByRole('form', { name: /valora este producto/i })).toBeInTheDocument()
   })
 
@@ -556,7 +569,7 @@ describe('ProductDetailPage (CLI-04): estado de compra y valoración', () => {
     responderEstadoValoracion({ haComprado: false, haValorado: false, miValoracionId: null })
     await abrirDetalle()
 
-    expect(await screen.findByText(/solo puedes valorar productos que has comprado/i)).toBeInTheDocument()
+    expect(await screen.findByText(/solo puedes valorar productos de pedidos entregados/i)).toBeInTheDocument()
     expect(screen.queryByRole('form', { name: /valora este producto/i })).not.toBeInTheDocument()
   })
 
@@ -584,6 +597,7 @@ describe('ProductDetailPage (CLI-04): estado de compra y valoración', () => {
     responderCon()
     responderEstadoValoracion({ haComprado: true, haValorado: false, miValoracionId: null })
     await abrirDetalle()
+    await screen.findByRole('form', { name: /valora este producto/i })
 
     expect(screen.queryByRole('link', { name: /ver mi valoración/i })).not.toBeInTheDocument()
   })
@@ -659,7 +673,7 @@ describe('ProductDetailPage (HU14): favoritos', () => {
   it('HU14-CP38: si no se pueden leer los favoritos, se ofrece añadirlo sin avisar de ningún error', async () => {
     responderCon()
     server.use(http.get('/api/customer/wishlist', () => new HttpResponse(null, { status: 500 })))
-    await abrirDetalle()
+    await abrirDetalleCargado()
 
     expect(await screen.findByRole('button', { name: 'Añadir a favoritos' })).toBeEnabled()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
@@ -778,10 +792,18 @@ describe('ProductDetailPage (HU14): favoritos', () => {
     responderCon()
     await abrirDetalle()
 
+    await user.click(await screen.findByRole('button', { name: 'Guardar en una lista' }))
+    const dialogo = screen.getByRole('dialog', { name: 'Guardar en lista de deseos' })
+    await user.type(await within(dialogo).findByLabelText('Nueva lista'), 'Setup')
+    await user.click(within(dialogo).getByRole('button', { name: 'Crear y guardar' }))
+    await within(dialogo).findByRole('checkbox', { name: 'Setup (1)' })
+    await user.click(within(dialogo).getByRole('button', { name: 'Cerrar' }))
+    expect(await screen.findByRole('button', { name: 'Guardado en una lista' })).toBeInTheDocument()
+
     await user.click(await screen.findByRole('button', { name: 'Añadir a favoritos' }))
 
     expect(await screen.findByRole('button', { name: 'Quitar de favoritos' })).toBeEnabled()
-    expect(screen.getByRole('button', { name: 'Guardar en una lista' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Guardado en una lista' })).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })
@@ -822,16 +844,16 @@ describe('ProductDetailPage (AB#528): categoría favorita', () => {
 
   it('HU528-CP22: si la categoría del producto no está activa, no se puede añadir', async () => {
     responderCon({ categoriaId: 'cat-9' })
-    await abrirDetalle()
+    await abrirDetalleCargado()
 
-    await screen.findByRole('button', { name: 'Añadir a favoritos' })
+    expect(screen.getByRole('button', { name: 'Añadir a favoritos' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /favoritas/ })).not.toBeInTheDocument()
   })
 
   it('HU528-CP22: si no se pueden leer las favoritas, se ofrece añadirla sin avisar de ningún error', async () => {
     responderCon()
     server.use(http.get('/api/customer/preferences', () => new HttpResponse(null, { status: 500 })))
-    await abrirDetalle()
+    await abrirDetalleCargado()
 
     expect(await screen.findByRole('button', { name: ANADIR })).toBeEnabled()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
@@ -964,9 +986,9 @@ describe('ProductDetailPage (AB#528): categoría favorita', () => {
 
   it('HU528-CP42: si la categoría no está activa se ve como texto, sin pastilla', async () => {
     responderCon({ categoriaId: 'cat-9' })
-    await abrirDetalle()
+    await abrirDetalleCargado()
 
-    await screen.findByRole('button', { name: 'Añadir a favoritos' })
     expect(screen.getAllByText('—').length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: /favoritas/ })).not.toBeInTheDocument()
   })
 })

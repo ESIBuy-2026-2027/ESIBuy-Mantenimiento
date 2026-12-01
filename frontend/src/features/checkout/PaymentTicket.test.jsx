@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import { renderWithProviders } from '../../test/utils'
 import PaymentTicket from './PaymentTicket'
@@ -11,19 +11,21 @@ const TARJETA = { id: 'mp-1', tipo: 'TARJETA', mascara: '**** **** **** 4242', p
 const PAGADO_EL = new Date(2026, 9, 28, 10, 30)
 
 // jsdom no trae matchMedia: se simula si el usuario ha pedido reducir el movimiento.
-const preferirMenosMovimiento = (reducir) =>
-  vi.stubGlobal('matchMedia', (consulta) => ({
+const matchMediaOriginal = window.matchMedia
+const preferirMenosMovimiento = (reducir) => {
+  window.matchMedia = (consulta) => ({
     matches: reducir && consulta.includes('prefers-reduced-motion: reduce'),
     media: consulta,
     addEventListener: () => {},
     removeEventListener: () => {},
-  }))
+  })
+}
 
 const renderTicket = () =>
   renderWithProviders(<PaymentTicket orders={PEDIDOS} paymentMethod={TARJETA} paidAt={PAGADO_EL} />)
 
 afterEach(() => {
-  vi.unstubAllGlobals()
+  window.matchMedia = matchMediaOriginal
 })
 
 describe('PaymentTicket (HU10): contenido del recibo', () => {

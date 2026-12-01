@@ -10,6 +10,10 @@ export const usePageStyles = makeStyles({
     flexDirection: 'column',
     gap: tokens.spacingVerticalXL,
     padding: `${tokens.spacingVerticalXL} ${tokens.spacingHorizontalL} ${tokens.spacingVerticalXXXL}`,
+    '@media (max-width: 767px)': {
+      gap: tokens.spacingVerticalL,
+      padding: `${tokens.spacingVerticalL} ${tokens.spacingHorizontalM} calc(${tokens.spacingVerticalXXL} + env(safe-area-inset-bottom, 0px))`,
+    },
   },
   heading: {
     display: 'flex',

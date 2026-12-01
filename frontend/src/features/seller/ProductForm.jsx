@@ -69,6 +69,11 @@ const useStyles = makeStyles({
     gap: tokens.spacingVerticalXS,
   },
   actions: { display: 'flex', flexWrap: 'wrap', gap: tokens.spacingHorizontalM },
+  previewContainer: {
+    display: 'flex',
+    justifyContent: 'center',
+    width: '100%',
+  },
   preview: { maxWidth: '240px', maxHeight: '180px', objectFit: 'contain', borderRadius: tokens.borderRadiusMedium },
   imageDropzone: {
     position: 'relative',
@@ -256,7 +261,9 @@ export default function ProductForm({ initialValues, categories, saving, saveErr
       {(previewUrl || values.imagen) && (
         <div>
           <Text weight="semibold">Vista previa</Text>
-          <div><img className={styles.preview} src={previewUrl || values.imagen} alt="Vista previa de la imagen del producto" /></div>
+          <div className={styles.previewContainer}>
+            <img className={styles.preview} src={previewUrl || values.imagen} alt="Vista previa de la imagen del producto" />
+          </div>
         </div>
       )}
       <div className={styles.pair}>

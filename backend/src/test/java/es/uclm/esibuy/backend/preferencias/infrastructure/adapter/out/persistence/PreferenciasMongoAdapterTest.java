@@ -122,7 +122,7 @@ class PreferenciasMongoAdapterTest {
         assertEquals(2, mongoTemplate.getCollection(COLECCION).countDocuments());
     }
 
-    // El modelo permite la consulta que usará AB#530 (avisos de nuevos productos); el método del puerto llegará con ella
+    // El modelo permite la consulta de AB#530 (avisos de nuevos productos); el método del puerto se prueba en HU530-CP08
     @Test
     @DisplayName("HU528-CP20: se pueden buscar los clientes que tienen una categoría como favorita")
     void seBuscanLosClientesDeUnaCategoria() {
@@ -144,6 +144,21 @@ class PreferenciasMongoAdapterTest {
 
         Document explicacion = mongoTemplate.getCollection(COLECCION).find(new Document("categorias", "cat-2")).explain();
         assertTrue(explicacion.toJson().contains("IXSCAN"), explicacion.toJson());
+    }
+
+    // Avisos de productos nuevos (AB#530). PENDIENTE DE CONFIRMAR CON EL EQUIPO: caso HU530-CP08, propuesto.
+    @Test
+    @DisplayName("HU530-CP08: el repositorio devuelve los clientes que tienen la categoría entre sus favoritas, sin repetir")
+    void devuelveLosClientesConLaCategoriaFavorita() {
+        adapter.guardar(new Preferencias(null, "cliente-1", List.of("cat-1", "cat-2")));
+        adapter.guardar(new Preferencias(null, "cliente-2", List.of("cat-2")));
+        adapter.guardar(new Preferencias(null, "cliente-3", List.of("cat-3")));
+
+        List<String> clientes = adapter.clientesConCategoria("cat-2");
+
+        assertEquals(Set.of("cliente-1", "cliente-2"), Set.copyOf(clientes));
+        assertEquals(2, clientes.size());
+        assertTrue(adapter.clientesConCategoria("cat-9").isEmpty());
     }
 
     private Set<String> clientesConFavorita(String categoriaId) {

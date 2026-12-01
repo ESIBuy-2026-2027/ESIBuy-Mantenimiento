@@ -43,12 +43,14 @@ export function getProductReviews(productId) {
   return request(`/api/products/${encodeURIComponent(productId)}/valoraciones`)
 }
 
-// Estado de compra y valoración del cliente autenticado (CLI-04). La identidad se resuelve en el backend mediante la sesión.
+// Estado de compra y valoración del cliente autenticado (CLI-04). Solo los pedidos entregados habilitan la valoración;
+// la identidad se resuelve en el backend mediante la sesión.
 export function getProductReviewStatus(productId) {
   return request(`/api/products/${encodeURIComponent(productId)}/valoraciones/estado`)
 }
 
-// Valora un producto comprado (HU13; backend en T370, PR #179) con { puntuacion (1 a 5), comentario (hasta 500) }.
+// Valora un producto de un pedido entregado (HU13; backend en T370, PR #179) con { puntuacion (1 a 5), comentario
+// (hasta 500) }. El cliente solo puede valorar una vez cada producto, aunque lo haya comprado en varios pedidos.
 // Responde 201 con la valoración; 400 VALIDATION_ERROR si los datos no son válidos, 403 PRODUCT_NOT_PURCHASED si el
 // cliente no lo ha comprado y 409 REVIEW_ALREADY_EXISTS si ya lo valoró.
 export function createProductReview(productId, review) {
@@ -69,6 +71,10 @@ export function updateSellerProductAvailability(productId, disponible) {
 // Selección pública de la portada: no requiere sesión ni expone datos comerciales.
 export function getFeaturedProducts(limit = 10) {
   return request(`/api/products/featured?${buildQuery({ limit })}`)
+}
+
+export function getMostSoldProducts() {
+  return request('/api/products/mas-vendidos')
 }
 
 export function getCatalogProducts({

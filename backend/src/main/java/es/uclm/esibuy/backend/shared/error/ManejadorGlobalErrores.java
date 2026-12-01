@@ -1,5 +1,6 @@
 package es.uclm.esibuy.backend.shared.error;
 
+import es.uclm.esibuy.backend.alertas.domain.exception.AlertaNoEncontradaException;
 import es.uclm.esibuy.backend.categorias.domain.exception.CategoriaConProductosException;
 import es.uclm.esibuy.backend.categorias.domain.exception.CategoriaConVendedoresException;
 import es.uclm.esibuy.backend.categorias.domain.exception.CategoriaDuplicadaException;
@@ -456,6 +457,14 @@ public class ManejadorGlobalErrores {
         return new RespuestaError("La dirección de envío no existe", "ADDRESS_NOT_FOUND");
     }
 
+    // 404 + code al marcar como leída una alerta (AB#531): una ajena se responde igual que una inexistente, para no
+    // revelar que existe
+    @ExceptionHandler(AlertaNoEncontradaException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public RespuestaError alertaNoEncontrada() {
+        return new RespuestaError("La alerta no existe", "ALERT_NOT_FOUND");
+    }
+
     // 409 + code al eliminar la dirección principal sin elegir cuál la sustituye
     // (HU5)
     @ExceptionHandler(NuevaPrincipalObligatoriaException.class)
@@ -534,11 +543,11 @@ public class ManejadorGlobalErrores {
         return new RespuestaError("La valoración es inválida", CODIGO_VALIDACION);
     }
 
-    // Solo se valora lo comprado: un pedido PAGADO con el producto
+    // Solo se valoran productos de pedidos entregados.
     @ExceptionHandler(ProductoNoCompradoException.class)
     @ResponseStatus(HttpStatus.FORBIDDEN)
     public RespuestaError productoNoComprado() {
-        return new RespuestaError("Solo puedes valorar productos que has comprado", "PRODUCT_NOT_PURCHASED");
+        return new RespuestaError("Solo puedes valorar productos de pedidos entregados", "PRODUCT_NOT_PURCHASED");
     }
 
     // Una valoración por cliente y producto, también si llegan dos a la vez (índice

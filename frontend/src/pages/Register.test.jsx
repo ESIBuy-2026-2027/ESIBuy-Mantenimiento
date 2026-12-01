@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Route, Routes } from 'react-router-dom'
 import { registrarCliente, registrarVendedor } from '../api/auth'
 import { getCategories } from '../api/products'
@@ -71,19 +71,24 @@ async function rellenarFormularioValido() {
 describe('Register', () => {
   beforeEach(() => {
     Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() })
-    vi.clearAllMocks()
+    vi.resetAllMocks()
     getCategories.mockResolvedValue([
       { id: 'cat-1', nombre: 'Tecnología' },
       { id: 'cat-2', nombre: 'Hogar' },
     ])
   })
 
+  // jsdom no trae scrollIntoView: se deja como estaba
+  afterEach(() => {
+    delete HTMLElement.prototype.scrollIntoView
+  })
+
   it('register_alRenderizar_muestraOpcionesClienteYVendedor', () => {
     renderRegister()
 
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument()
-    expect(screen.getByText(/cliente/i)).toBeInTheDocument()
-    expect(screen.getByText(/vendedor/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^cliente/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^vendedor/i })).toBeInTheDocument()
   })
 
   it('register_alElegirCliente_muestraFormularioDeCliente', async () => {
@@ -164,9 +169,9 @@ describe('Register', () => {
     expect(screen.getAllByRole('radio', { name: /avatar/i })).toHaveLength(3)
     expect(screen.getByRole('radio', { name: /avatar 1/i })).toBeChecked()
 
-    await userEvent.click(screen.getByRole('button', { name: /avatar 2/i }))
+    await userEvent.click(screen.getByRole('radio', { name: /avatar 2/i }))
 
-    expect(screen.getByRole('button', { name: /avatar 2/i })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('radio', { name: /avatar 2/i })).toBeChecked()
   })
 
   it('register_alElegirVendedor_marcaLaCategoriaComoObligatoria', async () => {
@@ -265,7 +270,7 @@ describe('Register', () => {
     registrarVendedor.mockResolvedValue({})
     await renderYElegirVendedor()
     await rellenarFormularioVendedorValido()
-    await userEvent.click(screen.getByRole('button', { name: /avatar 2/i }))
+    await userEvent.click(screen.getByRole('radio', { name: /avatar 2/i }))
     await userEvent.click(screen.getByRole('button', { name: /registrarse/i }))
 
     expect(registrarVendedor).toHaveBeenCalledWith(
@@ -365,7 +370,8 @@ describe('Register', () => {
     expect(requisitos).toHaveTextContent(/un número/i)
     expect(requisitos).toHaveTextContent(/un símbolo/i)
     items.forEach((item) => {
-      expect(within(item).getByRole('img', { name: /pendiente/i })).toBeInTheDocument()
+      expect(within(item).getByText('Pendiente')).toBeInTheDocument()
+      expect(within(item).queryByRole('img', { name: 'Cumplido' })).not.toBeInTheDocument()
     })
   })
 
@@ -377,9 +383,9 @@ describe('Register', () => {
 
     expect(within(requisito(/al menos 8 caracteres/i)).getByRole('img', { name: /cumplido/i })).toBeInTheDocument()
     expect(within(requisito(/una minúscula/i)).getByRole('img', { name: /cumplido/i })).toBeInTheDocument()
-    expect(within(requisito(/una mayúscula/i)).getByRole('img', { name: /pendiente/i })).toBeInTheDocument()
-    expect(within(requisito(/un número/i)).getByRole('img', { name: /pendiente/i })).toBeInTheDocument()
-    expect(within(requisito(/un símbolo/i)).getByRole('img', { name: /pendiente/i })).toBeInTheDocument()
+    expect(within(requisito(/una mayúscula/i)).getByText('Pendiente')).toBeInTheDocument()
+    expect(within(requisito(/un número/i)).getByText('Pendiente')).toBeInTheDocument()
+    expect(within(requisito(/un símbolo/i)).getByText('Pendiente')).toBeInTheDocument()
   })
 
   it('register_siElPasswordNoCumpleLosRequisitos_muestraErrorYNoLlamaAlServicio', async () => {
@@ -691,7 +697,8 @@ describe('Register', () => {
     expect(screen.getByLabelText(/correo electrónico/i)).toBeRequired()
     expect(screen.getByLabelText(/^contraseña/i)).toBeRequired()
     expect(screen.getByLabelText(/^repetir contraseña/i)).toBeRequired()
-    expect(screen.getByLabelText(/tipo/i)).toBeRequired()
+    // El tipo de cliente no se puede dejar vacío: Estándar viene elegido por defecto
+    expect(screen.getByRole('button', { name: /^estándar/i })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByLabelText(/teléfono/i)).not.toBeRequired()
   })
 
@@ -699,10 +706,10 @@ describe('Register', () => {
     registrarCliente.mockResolvedValue({})
     await renderYElegirCliente()
 
-    expect(screen.getAllByRole('button', { name: /avatar/i })).toHaveLength(3)
+    expect(screen.getAllByRole('radio', { name: /avatar/i })).toHaveLength(3)
 
-    await userEvent.click(screen.getByRole('button', { name: /avatar 2/i }))
-    expect(screen.getByRole('button', { name: /avatar 2/i })).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(screen.getByRole('radio', { name: /avatar 2/i }))
+    expect(screen.getByRole('radio', { name: /avatar 2/i })).toBeChecked()
 
     await rellenarFormularioValido()
     await userEvent.click(screen.getByRole('button', { name: /registrarse/i }))

@@ -19,8 +19,9 @@ import {
   Dismiss20Regular,
 } from '@fluentui/react-icons'
 import LinkButton from '../../components/LinkButton'
+import { useDesplegableUnico } from '../../hooks/useDesplegableUnico'
 import { PATHS, getProductDetailPath } from '../../routes/paths'
-import { formatPrice } from '../../utils/format'
+import { formatPrice, resolveImageUrl } from '../../utils/format'
 import QuantityStepper from './QuantityStepper'
 import { useCart } from './useCart'
 
@@ -72,8 +73,11 @@ const useStyles = makeStyles({
     top: '72px',
     right: tokens.spacingHorizontalL,
     '@media (max-width: 767px)': {
-      top: '112px',
-      right: tokens.spacingHorizontalM,
+      top: 'calc(64px + env(safe-area-inset-top, 0px))',
+      left: tokens.spacingHorizontalS,
+      right: tokens.spacingHorizontalS,
+      width: 'auto',
+      maxHeight: 'calc(100dvh - 88px)',
     },
     zIndex: 1200,
     display: 'flex',
@@ -246,7 +250,7 @@ function VendorGroup({ group, busy, onQuantity, onRemove, styles }) {
       <ul className={styles.lines}>
         {group.lineas.map((line) => (
           <li key={line.productoId} className={styles.line}>
-            <img className={styles.thumb} src={line.imagen || undefined} alt="" />
+            <img className={styles.thumb} src={resolveImageUrl(line.imagen) || undefined} alt="" />
             <div className={styles.lineInfo}>
               <Link to={getProductDetailPath(line.productoId)} className={styles.lineName}>
                 {line.nombre}
@@ -297,6 +301,8 @@ export default function CartWidget() {
   const [error, setError] = useState('')
   const panel = useRef(null)
   const button = useRef(null)
+  // Si se abre la campanita de alertas, el carrito se cierra (AB#530)
+  useDesplegableUnico('carrito', open, () => setOpenPath(null))
 
   // Al abrir el panel, el foco pasa a él (para que Escape lo cierre); al cerrarlo, vuelve al botón.
   // Al abrir el panel, el foco pasa a él. Escape cierra el panel y devuelve el foco al botón.
@@ -423,10 +429,12 @@ export default function CartWidget() {
           className={mergeClasses(styles.fabButton, open && styles.fabButtonActive)}
           icon={<Cart24Regular />}
           aria-label={buttonLabel(status, count)}
+          title="Mi carrito"
           aria-expanded={open}
           onClick={() => setOpenPath(open ? null : pathname)}
         >
-          Mi carrito
+          {/* El nombre acompaña al icono y al contador de productos. */}
+          <span>Carrito</span>
           {status === 'ready' && count > 0 && <span className={styles.countInline}>({count})</span>}
         </Button>
       </div>

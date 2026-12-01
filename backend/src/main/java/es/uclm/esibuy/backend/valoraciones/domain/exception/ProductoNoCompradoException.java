@@ -4,6 +4,6 @@ package es.uclm.esibuy.backend.valoraciones.domain.exception;
 public class ProductoNoCompradoException extends RuntimeException {
 
     public ProductoNoCompradoException() {
-        super("Solo puedes valorar productos que has comprado");
+        super("Solo puedes valorar productos de pedidos entregados");
     }
 }

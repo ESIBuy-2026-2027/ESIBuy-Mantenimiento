@@ -337,7 +337,7 @@ class RealizacionPedidoServiceTest {
         }
 
         @Override
-        public boolean existePagadoConProducto(String clienteId, String productoId) {
+        public boolean existeEntregadoConProducto(String clienteId, String productoId) {
             throw new UnsupportedOperationException("Realizar un pedido no consulta compras");
         }
 
@@ -354,6 +354,11 @@ class RealizacionPedidoServiceTest {
         @Override
         public List<Pedido> buscarPorVendedor(String vendedorId) {
             throw new UnsupportedOperationException("Realizar un pedido no busca por vendedor");
+        }
+
+        @Override
+        public List<Pedido> buscarTodos() {
+            throw new UnsupportedOperationException("Realizar un pedido no consulta todos los pedidos");
         }
     }
 }

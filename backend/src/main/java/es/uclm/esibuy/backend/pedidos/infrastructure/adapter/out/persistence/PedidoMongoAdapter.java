@@ -1,5 +1,6 @@
 package es.uclm.esibuy.backend.pedidos.infrastructure.adapter.out.persistence;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -24,8 +25,8 @@ public class PedidoMongoAdapter implements PedidoRepositoryPort {
     }
 
     @Override
-    public boolean existePagadoConProducto(String clienteId, String productoId) {
-        return repository.existsByClienteIdAndEstadoAndLineasProductoId(clienteId, EstadoPedido.PAGADO.name(),
+    public boolean existeEntregadoConProducto(String clienteId, String productoId) {
+        return repository.existsByClienteIdAndEstadoAndLineasProductoId(clienteId, EstadoPedido.ENTREGADO.name(),
                 productoId);
     }
 
@@ -43,5 +44,18 @@ public class PedidoMongoAdapter implements PedidoRepositoryPort {
     public List<Pedido> buscarPorVendedor(String vendedorId) {
         return repository.findByVendedorIdOrderByCreatedAtDesc(vendedorId).stream()
                 .map(mapper::aDominio).toList();
+    }
+
+    @Override
+    public List<Pedido> buscarPorVendedor(String vendedorId, Instant desde, Instant hasta) {
+        return repository
+                .findByVendedorIdAndCreatedAtGreaterThanEqualAndCreatedAtLessThanOrderByCreatedAtDesc(
+                        vendedorId, desde, hasta)
+                .stream().map(mapper::aDominio).toList();
+    }
+
+    @Override
+    public List<Pedido> buscarTodos() {
+        return repository.findAll().stream().map(mapper::aDominio).toList();
     }
 }

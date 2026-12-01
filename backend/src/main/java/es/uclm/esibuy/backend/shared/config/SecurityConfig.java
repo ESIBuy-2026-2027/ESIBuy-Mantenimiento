@@ -1,15 +1,26 @@
 package es.uclm.esibuy.backend.shared.config;
 
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import tools.jackson.databind.json.JsonMapper;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import es.uclm.esibuy.backend.shared.error.ManejadorAccesoDenegado;
 
@@ -92,6 +103,8 @@ public class SecurityConfig {
         private static final String RUTAS_CATALOGO = "/api/products/**";
         // Consulta pública y de solo lectura de los productos destacados de la portada.
         private static final String RUTA_PRODUCTOS_DESTACADOS = "/api/products/featured";
+        // Ranking público de los productos disponibles con más ventas.
+        private static final String RUTA_PRODUCTOS_MAS_VENDIDOS = "/api/products/mas-vendidos";
         // Valorar un producto (HU13): solo el CLIENTE, y solo esta ruta, no cualquier
         // POST bajo /api/products
         private static final String RUTA_VALORACIONES = "/api/products/*/valoraciones";
@@ -99,8 +112,19 @@ public class SecurityConfig {
         private static final String RUTAS_SEGURIDAD = "/api/seguridad/**";
 
         @Bean
-        SecurityFilterChain securityFilterChain(HttpSecurity http) {
+        SecurityFilterChain securityFilterChain(HttpSecurity http,
+                        ObjectProvider<MongoTemplate> mongoTemplateProvider,
+                        ObjectProvider<JsonMapper> objectMapperProvider,
+                        @Value("${esibuy.cookies.secure:true}") boolean cookieSecure,
+                        @Value("${esibuy.cookies.same-site:Strict}") String cookieSameSite) {
+                http.addFilterBefore(new DuracionAbsolutaSesionFilter(), AuthorizationFilter.class);
+                MongoTemplate mongoTemplate = mongoTemplateProvider.getIfAvailable();
+                JsonMapper objectMapper = objectMapperProvider.getIfAvailable();
+                if (mongoTemplate != null && objectMapper != null) {
+                        http.addFilterBefore(new RateLimitFilter(mongoTemplate, objectMapper), AuthorizationFilter.class);
+                }
                 http
+                                .cors(Customizer.withDefaults())
                                 .authorizeHttpRequests(auth -> auth
                                                 .requestMatchers(HttpMethod.POST, RUTA_REGISTRO, RUTA_REGISTRO_VENDEDOR,
                                                                 RUTA_LOGIN, RUTA_CODIGO_EMAIL,
@@ -117,6 +141,7 @@ public class SecurityConfig {
                                                 .requestMatchers(RUTAS_CLIENTE).hasRole(ROL_CLIENTE)
                                                 .requestMatchers(RUTAS_PERFIL).hasAnyRole(ROL_CLIENTE, ROL_VENDEDOR)
                                                 .requestMatchers(HttpMethod.GET, RUTA_PRODUCTOS_DESTACADOS).permitAll()
+                                                .requestMatchers(HttpMethod.GET, RUTA_PRODUCTOS_MAS_VENDIDOS).permitAll()
                                                 // Las imágenes de productos se muestran en el catálogo público y en la portada.
                                                 .requestMatchers(HttpMethod.GET, "/api/product-images/**").permitAll()
                                                 .requestMatchers(HttpMethod.GET, RUTAS_CATALOGO).hasRole(ROL_CLIENTE)
@@ -138,14 +163,41 @@ public class SecurityConfig {
                                 // HttpOnly=false is required for that flow; Secure and SameSite=Strict
                                 // limit transport and cross-site exposure. JSESSIONID remains HttpOnly.
                                 .csrf(csrf -> csrf
-                                                .spa()
-                                                .csrfTokenRepository(repositorioTokenCsrf()));
+                                .spa()
+                                .ignoringRequestMatchers(request -> {
+                                        String origin = request.getHeader("Origin");
+                                        String clientHeader = request.getHeader("X-App-Client");
+                                        boolean isValidMobileOrigin = origin == null
+                                                || "http://localhost".equals(origin)
+                                                || "https://localhost".equals(origin)
+                                                || "capacitor://localhost".equals(origin);
+                                        return isValidMobileOrigin && "esibuy-mobile".equals(clientHeader);
+                                })
+                                .csrfTokenRepository(repositorioTokenCsrf(cookieSecure, cookieSameSite))
+                                );
                 return http.build();
         }
 
-        private static CookieCsrfTokenRepository repositorioTokenCsrf() {
+        @Bean
+        CorsConfigurationSource corsConfigurationSource() {
+                CorsConfiguration config = new CorsConfiguration();
+                config.setAllowedOriginPatterns(List.of(
+                                "capacitor://localhost",
+                                "http://localhost",
+                                "https://localhost",
+                                "http://localhost:*",
+                                "https://localhost:*"));
+                config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+                config.setAllowedHeaders(List.of("*"));
+                config.setAllowCredentials(true);
+                UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+                source.registerCorsConfiguration("/**", config);
+                return source;
+        }
+
+        private static CookieCsrfTokenRepository repositorioTokenCsrf(boolean secure, String sameSite) {
                 CookieCsrfTokenRepository repositorio = CookieCsrfTokenRepository.withHttpOnlyFalse();
-                repositorio.setCookieCustomizer(cookie -> cookie.secure(true).sameSite("Strict"));
+                repositorio.setCookieCustomizer(cookie -> cookie.secure(secure).sameSite(sameSite));
                 return repositorio;
         }
 

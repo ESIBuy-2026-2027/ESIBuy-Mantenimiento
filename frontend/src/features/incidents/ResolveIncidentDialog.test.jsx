@@ -1,9 +1,9 @@
 import { describe, it, expect, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { delay, http, HttpResponse } from 'msw'
+import { http, HttpResponse } from 'msw'
 import { server } from '../../mocks/server'
-import { renderWithProviders } from '../../test/utils'
+import { renderWithProviders, retener } from '../../test/utils'
 import ResolveIncidentDialog from './ResolveIncidentDialog'
 
 // Confirmación para marcar como resuelta una incidencia abierta (HU192) con
@@ -24,12 +24,12 @@ const RESUELTA = { ...ABIERTA, estado: 'RESUELTA', fechaResolucion: '2026-11-25T
 const ERROR_GENERICO = 'No se ha podido marcar la incidencia como resuelta. Inténtalo de nuevo.'
 
 // Guarda las resoluciones que llegan al backend
-function registrarResoluciones(espera = 0) {
+function registrarResoluciones(espera) {
   const resoluciones = []
   server.use(
     http.patch(URL_RESOLVER, async ({ params }) => {
       resoluciones.push(params.id)
-      await delay(espera)
+      await espera
       return HttpResponse.json(RESUELTA)
     }),
   )
@@ -77,7 +77,8 @@ describe('ResolveIncidentDialog (HU192): resolver', () => {
   })
 
   it('HU192-CP24: mientras resuelve muestra la carga, no repite la petición y no se puede cerrar', async () => {
-    const resoluciones = registrarResoluciones(100)
+    const envio = retener()
+    const resoluciones = registrarResoluciones(envio.espera)
     const user = userEvent.setup()
     const { onClose, onResolved } = abrirDialogo()
 
@@ -90,6 +91,7 @@ describe('ResolveIncidentDialog (HU192): resolver', () => {
     await user.click(cargando)
     await user.keyboard('{Escape}')
     expect(onClose).not.toHaveBeenCalled()
+    envio.soltar()
     await waitFor(() => expect(onResolved).toHaveBeenCalledTimes(1))
     expect(resoluciones).toEqual(['inc-2'])
   })

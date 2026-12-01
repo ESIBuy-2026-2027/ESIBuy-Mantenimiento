@@ -19,6 +19,12 @@ describe('erroresDelServidor', () => {
           nombreComercial: 'Este nombre comercial ya está registrado',
         },
       })
+    expect(erroresDelServidor(new ApiError(400, 'Datos de registro no válidos', 'PASSWORD_COMPROMISED')))
+      .toEqual({
+        campos: {
+          password: 'Esta contraseña se ha detectado en filtraciones de datos. Elige otra contraseña.',
+        },
+      })
   })
 
   it('HU1-CP23: un code sin campo o desconocido da el mensaje general', () => {
@@ -46,12 +52,4 @@ describe('erroresDelServidor', () => {
       campos: { telefono: 'El teléfono debe tener 9 números' },
     })
   })
-
-  expect(erroresDelServidor(new ApiError(400, 'Datos de registro no válidos', 'PASSWORD_COMPROMISED')))
-    .toEqual({
-      campos: {
-        password: 'Esta contraseña se ha detectado en filtraciones de datos. Elige otra contraseña.',
-      },
-    })
-
 })

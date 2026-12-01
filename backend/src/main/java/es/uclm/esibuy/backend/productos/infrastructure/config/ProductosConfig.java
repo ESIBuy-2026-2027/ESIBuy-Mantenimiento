@@ -10,7 +10,10 @@ import org.springframework.data.mongodb.gridfs.GridFsTemplate;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
+import es.uclm.esibuy.backend.alertas.application.port.in.GeneracionAlertasUseCase;
 import es.uclm.esibuy.backend.categorias.application.port.out.CategoriaRepositoryPort;
+import es.uclm.esibuy.backend.productos.application.port.out.AlertasFavoritosPort;
+import es.uclm.esibuy.backend.productos.infrastructure.adapter.out.alertas.AlertasFavoritosAdapter;
 import es.uclm.esibuy.backend.productos.application.port.in.CatalogoProductosUseCase;
 import es.uclm.esibuy.backend.productos.application.port.in.ExistenciasProductosUseCase;
 import es.uclm.esibuy.backend.productos.application.port.in.ConteoProductosUseCase;
@@ -20,6 +23,7 @@ import es.uclm.esibuy.backend.productos.application.port.in.InventarioVendedorUs
 import es.uclm.esibuy.backend.productos.application.port.in.ListadoProductosUseCase;
 import es.uclm.esibuy.backend.productos.application.port.in.SupervisionProductosUseCase;
 import es.uclm.esibuy.backend.productos.application.port.in.ValoracionesProductoUseCase;
+import es.uclm.esibuy.backend.productos.application.port.in.ProductosPlataformaUseCase;
 import es.uclm.esibuy.backend.productos.application.port.out.AnalisisImagenPort;
 import es.uclm.esibuy.backend.productos.application.port.out.ImagenStoragePort;
 import es.uclm.esibuy.backend.productos.application.port.out.ProductoRepositoryPort;
@@ -36,6 +40,7 @@ import es.uclm.esibuy.backend.productos.application.service.InventarioVendedorSe
 import es.uclm.esibuy.backend.productos.application.service.ListadoProductosService;
 import es.uclm.esibuy.backend.productos.application.service.SupervisionProductosService;
 import es.uclm.esibuy.backend.productos.application.service.ValoracionesProductoService;
+import es.uclm.esibuy.backend.productos.application.service.ProductosPlataformaService;
 import es.uclm.esibuy.backend.productos.infrastructure.adapter.out.antivirus.VirusTotalAdapter;
 import es.uclm.esibuy.backend.productos.infrastructure.adapter.out.imagen.GridFsImagenAdapter;
 import es.uclm.esibuy.backend.productos.infrastructure.adapter.out.persistence.ProductoDocumentMapper;
@@ -93,12 +98,18 @@ public class ProductosConfig {
         return new SupervisionProductosService(productoRepositoryPort, vendedorPort);
     }
 
+    // Alertas de los productos favoritos (AB#529): el módulo de alertas decide a quién avisar de cada cambio
+    @Bean
+    AlertasFavoritosPort productosAlertasPort(GeneracionAlertasUseCase generacionAlertasUseCase) {
+        return new AlertasFavoritosAdapter(generacionAlertasUseCase);
+    }
+
     @Bean
     GestionProductosUseCase gestionProductosUseCase(ProductoRepositoryPort productoRepositoryPort,
             CategoriaRepositoryPort categoriaRepositoryPort, UsuarioEnSesionPort usuarioEnSesionPort,
-            AnalisisImagenPort analisisImagenPort) {
+            AnalisisImagenPort analisisImagenPort, AlertasFavoritosPort productosAlertasPort) {
         return new GestionProductosService(productoRepositoryPort, categoriaRepositoryPort, usuarioEnSesionPort,
-                analisisImagenPort);
+                analisisImagenPort, productosAlertasPort);
     }
 
     @Bean
@@ -114,8 +125,9 @@ public class ProductosConfig {
     }
 
     @Bean
-    ExistenciasProductosUseCase existenciasProductosUseCase(ProductoRepositoryPort productoRepositoryPort) {
-        return new ExistenciasProductosService(productoRepositoryPort);
+    ExistenciasProductosUseCase existenciasProductosUseCase(ProductoRepositoryPort productoRepositoryPort,
+            AlertasFavoritosPort productosAlertasPort) {
+        return new ExistenciasProductosService(productoRepositoryPort, productosAlertasPort);
     }
 
     // HU13: el módulo de valoraciones deja aquí la media y el número de valoraciones de cada producto
@@ -133,6 +145,11 @@ public class ProductosConfig {
     @Bean
     ConteoProductosUseCase conteoProductosUseCase(ProductoRepositoryPort productoRepositoryPort) {
         return new ConteoProductosService(productoRepositoryPort);
+    }
+
+    @Bean
+    ProductosPlataformaUseCase productosPlataformaUseCase(ProductoRepositoryPort productoRepositoryPort) {
+        return new ProductosPlataformaService(productoRepositoryPort);
     }
 
     // HU17: el módulo de estadísticas pide aquí los productos del vendedor

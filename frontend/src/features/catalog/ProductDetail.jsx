@@ -9,7 +9,7 @@ import {
   Heart20Filled,
   Heart20Regular,
 } from '@fluentui/react-icons'
-import { formatRating } from '../../utils/format'
+import { formatRating, resolveImageUrl } from '../../utils/format'
 import AddToCartButton from '../cart/AddToCartButton'
 import QuantityStepper from '../cart/QuantityStepper'
 import { productDetailPropType, reviewPropType, reviewStatusPropType } from '../../utils/propTypes'
@@ -229,7 +229,7 @@ const useStyles = makeStyles({
     borderRadius: tokens.borderRadiusXLarge,
     boxShadow: tokens.shadow4,
   },
-  // Las valoraciones ocupan todo el ancho: a la izquierda la nota y el formulario, a la derecha las opiniones
+  // Las valoraciones ocupan el ancho completo: a la izquierda la nota y el formulario, a la derecha las opiniones
   reviews: {
     display: 'grid',
     gridTemplateColumns: 'minmax(0, 1fr)',
@@ -339,7 +339,7 @@ function renderReviewAccess({
 
   return (
     <Text className={styles.muted}>
-      Solo puedes valorar productos que has comprado.
+      Solo puedes valorar productos de pedidos entregados.
     </Text>
   )
 }
@@ -427,7 +427,7 @@ export default function ProductDetail({
             <img
               ref={imageRef}
               className={styles.image}
-              src={product.imagen}
+              src={resolveImageUrl(product.imagen)}
               alt={product.nombre}
             />
           ) : (

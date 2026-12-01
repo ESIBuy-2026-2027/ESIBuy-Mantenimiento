@@ -14,6 +14,21 @@ const useStyles = makeStyles({
   empty: {
     color: tokens.colorNeutralForeground4,
   },
+  halfStar: {
+    position: 'relative',
+    display: 'inline-block',
+    flexShrink: 0,
+    lineHeight: 0,
+  },
+  halfStarBase: {
+    display: 'block',
+    color: tokens.colorNeutralForeground4,
+  },
+  halfStarFill: {
+    position: 'absolute',
+    inset: 0,
+    clipPath: 'inset(0 50% 0 0)',
+  },
   srOnly: {
     position: 'absolute',
     width: '1px',
@@ -45,11 +60,18 @@ export default function RatingStars({ value, size = 20 }) {
         {Array.from({ length: TOTAL_ESTRELLAS }, (_, indice) => {
           const Estrella = estrellaDe(indice + 1, value)
           return (
-            <Estrella
-              key={indice}
-              fontSize={size}
-              className={Estrella === Star20Regular ? styles.empty : undefined}
-            />
+            Estrella === StarHalf20Filled ? (
+              <span key={indice} className={styles.halfStar} style={{ width: size, height: size }}>
+                <Star20Regular fontSize={size} className={styles.halfStarBase} />
+                <Star20Filled fontSize={size} className={styles.halfStarFill} />
+              </span>
+            ) : (
+              <Estrella
+                key={indice}
+                fontSize={size}
+                className={Estrella === Star20Regular ? styles.empty : undefined}
+              />
+            )
           )
         })}
       </span>

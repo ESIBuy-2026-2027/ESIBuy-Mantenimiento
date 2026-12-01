@@ -1,4 +1,6 @@
-import { useCallback, useState } from 'react'
+
+import PropTypes from 'prop-types'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Badge,
   Button,
@@ -148,6 +150,42 @@ const useStyles = makeStyles({
   },
 })
 
+// Miniatura del producto con imagen alternativa si la original no se puede cargar.
+// El listener se registra mediante useEffect para no asignar eventos directamente al JSX.
+function OrderProductImage({ imagen, nombre }) {
+  const imageRef = useRef(null)
+  const [imageFailed, setImageFailed] = useState(false)
+
+  useEffect(() => {
+    const image = imageRef.current
+    if (!image) return undefined
+
+    const handleError = () => setImageFailed(true)
+
+    image.addEventListener('error', handleError)
+
+    if (image.complete && image.naturalWidth === 0) {
+      handleError()
+    }
+
+    return () => image.removeEventListener('error', handleError)
+  }, [imagen, nombre])
+
+  return (
+    <img
+      ref={imageRef}
+      className={useStyles().thumbnail}
+      src={!imagen || imageFailed ? fallbackImage(nombre) : imagen}
+      alt={`Miniatura de ${nombre}`}
+    />
+  )
+}
+
+OrderProductImage.propTypes = {
+  imagen: PropTypes.string,
+  nombre: PropTypes.string.isRequired,
+}
+
 export default function SellerOrderDetailPage() {
   const pageStyles = usePageStyles()
   const styles = useStyles()
@@ -217,22 +255,28 @@ export default function SellerOrderDetailPage() {
           ← Volver a mis pedidos
         </LinkButton>
       </div>
+
       {aviso && (
         <MessageBar intent={aviso.intent}>
           <MessageBarBody>{aviso.texto}</MessageBarBody>
         </MessageBar>
       )}
+
       {noEncontrado && (
         <MessageBar intent="warning">
           <MessageBarBody>Pedido no encontrado.</MessageBarBody>
         </MessageBar>
       )}
+
       {failed && !noEncontrado && (
         <MessageBar intent="error">
           <MessageBarBody>No se ha podido cargar el pedido. Inténtalo de nuevo.</MessageBarBody>
         </MessageBar>
       )}
-      {!pedido && !failed && <Spinner label="Cargando pedido…" className={pageStyles.loading} />}
+
+      {!pedido && !failed && (
+        <Spinner label="Cargando pedido…" className={pageStyles.loading} />
+      )}
 
       {pedido && (
         <>
@@ -241,22 +285,28 @@ export default function SellerOrderDetailPage() {
               <Title1 as="h1" className={pageStyles.title}>
                 Pedido {pedido.numeroPedido}
               </Title1>
-              <Text className={pageStyles.subtitle}>{formatDateTime(pedido.createdAt)}</Text>
+              <Text className={pageStyles.subtitle}>
+                {formatDateTime(pedido.createdAt)}
+              </Text>
             </div>
+
             <div className={styles.headingActions}>
               <Badge appearance="tint" size="large" color={colorDeEstado(pedido.estado)}>
                 {etiquetaDeEstado(pedido.estado)}
               </Badge>
+
               {puedeRetroceder && (
                 <Button appearance="secondary" onClick={retroceder} disabled={ocupado}>
                   Retroceder estado
                 </Button>
               )}
+
               {puedeCancelar && (
                 <Button appearance="secondary" onClick={cancelar} disabled={ocupado}>
                   Cancelar pedido
                 </Button>
               )}
+
               {puedeAvanzar && (
                 <Button appearance="primary" onClick={avanzar} disabled={ocupado}>
                   {ACCION_AVANZAR_VENDEDOR[pedido.estado]}
@@ -268,6 +318,7 @@ export default function SellerOrderDetailPage() {
           {PASOS_DEL_ENVIO.includes(pedido.estado) && (
             <Card className={styles.section}>
               <Title3 as="h2">Estado del envío</Title3>
+
               <div className={styles.steps}>
                 {PASOS_DEL_ENVIO.map((paso, idx) => (
                   <div
@@ -276,7 +327,9 @@ export default function SellerOrderDetailPage() {
                       styles.step,
                       idx < pasoActualIdx && styles.stepDone,
                       idx === pasoActualIdx &&
-                        (pedido.estado === 'ENTREGADO' ? styles.stepCurrentDone : styles.stepCurrent)
+                      (pedido.estado === 'ENTREGADO'
+                        ? styles.stepCurrentDone
+                        : styles.stepCurrent)
                     )}
                   >
                     {etiquetaDeEstado(paso)}
@@ -296,12 +349,14 @@ export default function SellerOrderDetailPage() {
 
           <Card className={styles.section}>
             <Title3 as="h2">Cliente y envío</Title3>
+
             <div className={styles.grid2}>
               <div className={styles.fieldBlock}>
                 <span className={styles.lbl}>Destinatario</span>
                 <Text weight="semibold">{pedido.direccionEnvio.destinatario}</Text>
                 <Text className={styles.muted}>{pedido.direccionEnvio.telefono}</Text>
               </div>
+
               <div className={styles.fieldBlock}>
                 <span className={styles.lbl}>Dirección de entrega</span>
                 <Text>{resumenDeDireccion(pedido.direccionEnvio)}</Text>
@@ -311,6 +366,7 @@ export default function SellerOrderDetailPage() {
 
           <Card className={styles.section}>
             <Title3 as="h2">Productos</Title3>
+
             <Table aria-label="Productos del pedido">
               <TableHeader>
                 <TableRow>
@@ -320,30 +376,34 @@ export default function SellerOrderDetailPage() {
                   <TableHeaderCell className={styles.thRight}>Subtotal</TableHeaderCell>
                 </TableRow>
               </TableHeader>
+
               <TableBody>
                 {pedido.lineas.map((linea) => (
                   <TableRow key={linea.productoId}>
                     <TableCell>
                       <div className={styles.productCell}>
-                        <img
-                          className={styles.thumbnail}
-                          src={linea.imagen || fallbackImage(linea.nombre)}
-                          alt={`Miniatura de ${linea.nombre}`}
-                          onError={(event) => {
-                            event.currentTarget.onerror = null
-                            event.currentTarget.src = fallbackImage(linea.nombre)
-                          }}
+                        <OrderProductImage
+                          imagen={linea.imagen}
+                          nombre={linea.nombre}
                         />
                         <Text>{linea.nombre}</Text>
                       </div>
                     </TableCell>
-                    <TableCell className={styles.tdRight}>{linea.cantidad}</TableCell>
+
+                    <TableCell className={styles.tdRight}>
+                      {linea.cantidad}
+                    </TableCell>
+
                     <TableCell className={styles.tdRight}>
                       {formatPrice(linea.precioUnitario)}
                     </TableCell>
-                    <TableCell className={styles.tdRight}>{formatPrice(linea.subtotal)}</TableCell>
+
+                    <TableCell className={styles.tdRight}>
+                      {formatPrice(linea.subtotal)}
+                    </TableCell>
                   </TableRow>
                 ))}
+
                 <TableRow>
                   <TableCell>
                     <Text weight="semibold">Total</Text>

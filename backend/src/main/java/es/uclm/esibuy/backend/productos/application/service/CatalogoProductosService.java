@@ -39,6 +39,15 @@ public class CatalogoProductosService implements CatalogoProductosUseCase {
         this.usuarioEnSesion = usuarioEnSesion;
     }
 
+    @PreAuthorize(Permisos.PUBLICO)
+    @Override
+    public List<ProductoDisponible> buscarDisponiblesParaRanking() {
+        return productoRepository.listarTodos().stream()
+                .filter(Producto::isDisponible)
+                .map(producto -> new ProductoDisponible(producto.getId(), producto.getNombre(), producto.getImagen()))
+                .toList();
+    }
+
     @Override
     public List<Producto> buscarDestacados(int limite) {
         BuscarCatalogoQuery query = new BuscarCatalogoQuery(
