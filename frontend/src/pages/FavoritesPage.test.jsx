@@ -510,3 +510,57 @@ describe('FavoritesPage (AB#528): categorías favoritas', () => {
     expect(await categoriasDeMisFavoritos(user)).toEqual(['Hogar'])
   })
 })
+
+ 
+describe('FavoritesPage: paginación', () => {
+  it('muestra diez favoritos por página y permite consultar el resto', async () => {
+    const favoritos = {
+      items: Array.from({ length: 12 }, (_, index) => ({
+        ...LISTA.items[0],
+        productoId: `producto-${index + 1}`,
+        nombre: `Producto favorito ${index + 1}`,
+      })),
+    }
+    const user = userEvent.setup()
+    await abrirMisFavoritos(favoritos)
+
+    expect(filas()).toHaveLength(10)
+    expect(screen.getByText('Mostrando 1–10 de 12 productos favoritos')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /siguiente/i }))
+
+    expect(filas()).toHaveLength(2)
+    expect(screen.getByText('Producto favorito 11')).toBeInTheDocument()
+    expect(screen.getByText('Mostrando 11–12 de 12 productos favoritos')).toBeInTheDocument()
+  })
+})
+
+
+describe('FavoritesPage: paginación de categorías', () => {
+  it('muestra diez categorías favoritas por página', async () => {
+    const categorias = Array.from({ length: 12 }, (_, index) => ({
+      id: `cat-${index + 1}`,
+      nombre: `Categoría favorita ${index + 1}`,
+      descripcion: `Descripción ${index + 1}`,
+    }))
+    const user = userEvent.setup()
+    server.use(
+      http.get('/api/customer/preferences', () => HttpResponse.json({
+        categorias: categorias.map((categoria) => categoria.id),
+      })),
+      http.get('/api/categorias', () => HttpResponse.json(categorias)),
+    )
+    await abrirSesionPorApi('cliente@esibuy.test')
+    renderApp('/favorites')
+    await user.click(await screen.findByRole('tab', { name: 'Categorías' }))
+
+    const lista = await screen.findByRole('list', { name: 'Tus categorías favoritas' })
+    expect(within(lista).getAllByRole('listitem')).toHaveLength(10)
+
+    await user.click(screen.getByRole('button', { name: /siguiente/i }))
+
+    expect(within(lista).getAllByRole('listitem')).toHaveLength(2)
+    expect(within(lista).getByText('Categoría favorita 11')).toBeInTheDocument()
+    expect(screen.getByText('Mostrando 11–12 de 12 categorías favoritas')).toBeInTheDocument()
+  })
+})

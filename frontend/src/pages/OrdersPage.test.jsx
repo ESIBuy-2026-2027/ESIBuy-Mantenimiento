@@ -99,3 +99,29 @@ describe('OrdersPage (HU11): acceso', () => {
     await waitFor(() => expect(screen.getByTestId('ruta-actual')).toHaveTextContent(new RegExp('^/seller/products$')))
   })
 })
+
+ 
+describe('OrdersPage: paginación', () => {
+  it('muestra diez pedidos por página y conserva el orden recibido', async () => {
+    const pedidos = Array.from({ length: 12 }, (_, index) => ({
+      id: `pedido-${index + 1}`,
+      numeroPedido: `ESB-2026-000${String(index + 1).padStart(3, '0')}`,
+      vendedor: { id: 'v-1', nombreComercial: 'Tienda de prueba' },
+      total: 25,
+      estado: 'PAGADO',
+      createdAt: `2026-11-${String(index + 1).padStart(2, '0')}T10:00:00Z`,
+    }))
+    const user = userEvent.setup()
+    server.use(http.get(URL_PEDIDOS, () => HttpResponse.json(pedidos)))
+    await abrirMisPedidos()
+
+    expect(filasDePedido()).toHaveLength(10)
+    expect(filasDePedido()[0]).toHaveTextContent('ESB-2026-000001')
+
+    await user.click(screen.getByRole('button', { name: /siguiente/i }))
+
+    expect(filasDePedido()).toHaveLength(2)
+    expect(filasDePedido()[0]).toHaveTextContent('ESB-2026-000011')
+    expect(screen.getByText('Mostrando 11–12 de 12 pedidos')).toBeInTheDocument()
+  })
+})

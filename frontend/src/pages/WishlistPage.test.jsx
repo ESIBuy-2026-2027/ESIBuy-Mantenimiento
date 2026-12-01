@@ -246,3 +246,24 @@ describe('WishlistPage (PBI 534): crear, consultar, editar y eliminar listas', (
     await screen.findByText('Aún no tienes listas de deseos')
   })
 })
+
+ 
+describe('WishlistPage: paginación de productos', () => {
+  it('pagina los productos de cada lista sin afectar a las demás listas', async () => {
+    const user = userEvent.setup()
+    const muchosProductos = Array.from({ length: 12 }, (_, index) => ({
+      ...LISTAS[0].items[0],
+      productoId: `producto-${index + 1}`,
+      nombre: `Producto de lista ${index + 1}`,
+    }))
+    await abrirListas([{ ...LISTAS[0], items: muchosProductos }])
+
+    const lista = await screen.findByRole('list', { name: 'Productos de Regalos' })
+    expect(within(lista).getAllByRole('listitem')).toHaveLength(10)
+
+    await user.click(screen.getByRole('button', { name: /siguiente/i }))
+
+    expect(within(lista).getAllByRole('listitem')).toHaveLength(2)
+    expect(within(lista).getByText('Producto de lista 11')).toBeInTheDocument()
+  })
+})
