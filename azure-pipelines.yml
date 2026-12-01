@@ -1,5 +1,13 @@
-# CI en Azure Pipelines. Hace lo mismo que .github/workflows/ci.yml (conviven los dos)
-# y además publica en Azure los resultados de los tests y la cobertura del backend.
+# CI y despliegue continuo en Azure Pipelines.
+# En pushes a main/develop se validan Backend y Frontend.
+# Solo en main, y únicamente si ambas validaciones terminan correctamente, se solicita
+# a Render el despliegue mediante Deploy Hooks. SonarQube no bloquea este flujo.
+#
+# Variables secretas necesarias en Azure Pipelines:
+#   - RENDER_DEPLOY_HOOK_BACKEND
+#   - RENDER_DEPLOY_HOOK_FRONTEND
+# Se obtienen en Render → servicio → Settings → Deploy Hook.
+# No guardar los valores de estos hooks en el repositorio.
 
 trigger:
   branches:
@@ -12,12 +20,10 @@ pr:
     include:
       - main
       - develop
-  # Un push nuevo a un PR cancela la ejecución anterior (como el concurrency de GitHub).
   autoCancel: true
 
 pool:
-  # Fijada a Ubuntu 24.04: desde el 19/10/2026 ubuntu-latest es Ubuntu 26 y en esa imagen fallan los tests
-  # que levantan MongoDB con Testcontainers. Volver a ubuntu-latest cuando funcionen en Ubuntu 26.
+  # Ubuntu 24.04: los tests de integración del backend usan MongoDB con Testcontainers.
   vmImage: ubuntu-24.04
 
 variables:
@@ -25,8 +31,6 @@ variables:
   npm_config_cache: $(Pipeline.Workspace)/.npm
 
 stages:
-  # Equivale a dorny/paths-filter: en un PR solo se lanza el stage de la parte que ha cambiado.
-  # En un push a main o develop se lanzan los dos.
   - stage: changes
     displayName: Detectar cambios
     jobs:
@@ -34,19 +38,15 @@ stages:
         displayName: Detectar cambios
         timeoutInMinutes: 5
         steps:
-          # Con fetchDepth: 0 el checkout ya trae todas las ramas como origin/*, así que el
-          # script no necesita hacer git fetch (no tendría credenciales: el checkout las borra).
           - checkout: self
             fetchDepth: 0
 
           - bash: |
-              # Si algo falla (p. ej. el diff), el paso sale en rojo en vez de saltar los stages.
               set -euo pipefail
               if [ "$BUILD_REASON" != "PullRequest" ]; then
                 backend=true
                 frontend=true
               else
-                # En GitHub la rama destino llega como "develop"; en Azure Repos, como "refs/heads/develop".
                 target="${TARGET_BRANCH#refs/heads/}"
                 changed=$(git diff --name-only "origin/$target"...HEAD)
                 echo "Archivos modificados:"
@@ -68,15 +68,16 @@ stages:
   - stage: backend
     displayName: Backend
     dependsOn: changes
-    # Entre stages la salida se lee como <stage>.outputs['<job>.<paso>.<variable>'].
     condition: and(succeeded(), eq(dependencies.changes.outputs['changes.filter.backend'], 'true'))
     jobs:
       - job: backend
         displayName: Backend (Maven)
-        timeoutInMinutes: 15
+        timeoutInMinutes: 20
         steps:
+          - checkout: self
+
           - task: JavaToolInstaller@0
-            displayName: Set up JDK 25
+            displayName: Configurar JDK 25
             inputs:
               versionSpec: '25'
               jdkArchitectureOption: x64
@@ -91,10 +92,9 @@ stages:
               path: $(MAVEN_CACHE_FOLDER)
 
           - bash: ./mvnw -B verify -Dmaven.repo.local=$(MAVEN_CACHE_FOLDER)
-            displayName: Build and test
+            displayName: Compilar, ejecutar tests y comprobar cobertura
             workingDirectory: backend
 
-          # Se publican aunque fallen los tests, para ver en Azure cuáles han fallado.
           - task: PublishTestResults@2
             displayName: Publicar resultados de los tests
             condition: succeededOrFailed()
@@ -104,13 +104,13 @@ stages:
               testRunTitle: Backend
 
           - task: PublishCodeCoverageResults@2
-            displayName: Publicar cobertura (JaCoCo)
+            displayName: Publicar cobertura JaCoCo
             condition: succeededOrFailed()
             inputs:
               summaryFileLocation: backend/target/site/jacoco/jacoco.xml
 
           - publish: backend/target/surefire-reports
-            displayName: Upload test reports
+            displayName: Guardar informes de tests si fallan
             artifact: backend-test-reports
             condition: failed()
 
@@ -121,10 +121,12 @@ stages:
     jobs:
       - job: frontend
         displayName: Frontend (Vite)
-        timeoutInMinutes: 10
+        timeoutInMinutes: 15
         steps:
+          - checkout: self
+
           - task: UseNode@1
-            displayName: Set up Node
+            displayName: Configurar Node 22
             inputs:
               version: '22.x'
 
@@ -137,13 +139,46 @@ stages:
               path: $(npm_config_cache)
 
           - script: npm ci
-            displayName: Install dependencies
+            displayName: Instalar dependencias
             workingDirectory: frontend
 
           - script: npm run lint
             displayName: Lint
             workingDirectory: frontend
 
-          - script: npm run build
-            displayName: Build
+          - script: npm run test:coverage
+            displayName: Tests con cobertura
             workingDirectory: frontend
+
+          - script: npm run build
+            displayName: Build de producción
+            workingDirectory: frontend
+
+  # Para despliegues de producción deben pasar ambos stages de validación.
+  # En develop se ejecutan las comprobaciones, pero no se despliega.
+  - stage: deploy
+    displayName: Desplegar en Render
+    dependsOn:
+      - backend
+      - frontend
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - job: render
+        displayName: Solicitar despliegue de frontend y backend
+        steps:
+          - checkout: none
+
+          - bash: |
+              set -euo pipefail
+              if [ -z "$RENDER_DEPLOY_HOOK_BACKEND" ] || [ -z "$RENDER_DEPLOY_HOOK_FRONTEND" ]; then
+                echo "Faltan los Deploy Hooks de Render en las variables secretas de Azure."
+                exit 1
+              fi
+              curl --fail --silent --show-error --max-time 30 --request POST "$RENDER_DEPLOY_HOOK_BACKEND"
+              echo "Solicitud de despliegue del backend enviada a Render."
+              curl --fail --silent --show-error --max-time 30 --request POST "$RENDER_DEPLOY_HOOK_FRONTEND"
+              echo "Solicitud de despliegue del frontend enviada a Render."
+            displayName: Desplegar servicios en Render
+            env:
+              RENDER_DEPLOY_HOOK_BACKEND: $(RENDER_DEPLOY_HOOK_BACKEND)
+              RENDER_DEPLOY_HOOK_FRONTEND: $(RENDER_DEPLOY_HOOK_FRONTEND)
