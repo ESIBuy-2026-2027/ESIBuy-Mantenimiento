@@ -1,6 +1,7 @@
 package es.uclm.esibuy.backend.shared.error;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -29,7 +30,7 @@ class UsuarioPersistidoInvalidoExceptionWebTest {
 
     @Test
     void usuarioPersistidoInvalidoRespondeComoErrorInternoYNoComoDniInvalido() throws Exception {
-        mockMvc.perform(get("/prueba/usuario-persistido-invalido"))
+        mockMvc.perform(get("/prueba/usuario-persistido-invalido").with(user("prueba")))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.mensaje").value("No se ha podido completar la operación"))
                 .andExpect(jsonPath("$.code").value("INTERNAL_SERVER_ERROR"));
@@ -37,7 +38,7 @@ class UsuarioPersistidoInvalidoExceptionWebTest {
 
     @Test
     void dniInvalidoEnUnaPeticionSigueRespondiendoComoErrorDeCliente() throws Exception {
-        mockMvc.perform(get("/prueba/dni-invalido"))
+        mockMvc.perform(get("/prueba/dni-invalido").with(user("prueba")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_DNI"));
     }
