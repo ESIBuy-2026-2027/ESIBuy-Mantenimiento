@@ -5585,6 +5585,16 @@ Rutas de las clases de test:
 
 ---
 
+## Revisión de los tests del frontend (30/11/2026)
+
+Revisión de toda la batería de Vitest sobre `hotfix-tests`, pendiente de commit y de PR. Cambian tests, su preparación (`frontend/src/test/`) y dos correcciones de código; no se añaden ni se eliminan casos ni tests.
+
+- **Tests renombrados** (los tres sin caso en la matriz), para que el nombre diga lo que comprueban:
+  - `appHeader_conSesionDeCliente_dejaFavoritosEnCabeceraYElRestoEnElMenuDePerfil` pasa a `appHeader_conSesionDeCliente_dejaCarritoYAlertasEnCabeceraYSusAccesosEnElMenuDePerfil` (`AppHeader.test.jsx`).
+  - `permite interactuar con las tarjetas repetidas de la cinta de ofertas` pasa a `cada tarjeta a la vista en la cinta de ofertas enlaza a la ficha de su producto` (`ProductsPage.test.jsx`).
+  - `sellerProductFormPage_muestraAmbosCamposDeDescuentoEnLaMismaFilaYSonOpcionales` pasa a `sellerProductFormPage_muestraAmbosCamposDeDescuentoYSonOpcionales` (`SellerProductFormPage.test.jsx`).
+- **Defectos del código de producción que detectaban los tests, corregidos:** `HU528-CP41` (el corazón de una oferta repetida no se podía pulsar y la cinta se quedaba parada tras un clic, `OffersStrip.jsx`) y `HU530-CP29` (el aviso flotante fallaba al cerrarse, `AlertsPage.jsx`).
+
 ## Tests técnicos sin caso de prueba
 
 Tests que no validan una HU concreta.

@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { delay, http, HttpResponse } from 'msw'
+import { http, HttpResponse } from 'msw'
 import { closeIncident, openIncident, resolveIncident } from '../api/adminIncidents'
 import { server } from '../mocks/server'
 import { abrirSesionPorApi, renderApp } from '../test/renderApp'
+import { retener } from '../test/utils'
 
 // Supervisión de incidencias del administrador (HU49, T304) contra el contrato del backend (PR #232):
 // GET /api/admin/incidencias devuelve las incidencias de todos, de las más antiguas a las más recientes, por páginas
@@ -24,6 +25,8 @@ async function abrirSupervision() {
 }
 
 const lista = () => screen.findByRole('list', { name: 'Incidencias de los usuarios' })
+// El detalle se localiza por su título: en jsdom, buscarlo por rol y nombre falla a veces justo después de abrirlo
+const detalleAbierto = async () => (await screen.findByText('Detalle de la incidencia')).closest('[role="dialog"]')
 const incidencias = async () => within(await lista()).getAllByRole('listitem')
 
 async function irALaSegundaPagina(user) {
@@ -133,9 +136,10 @@ describe('AdminIncidentsPage (HU49): lista', () => {
 
 describe('AdminIncidentsPage (HU49): estados', () => {
   it('HU49-CP21: mientras carga muestra un indicador de carga y no la lista', async () => {
+    const carga = retener()
     server.use(
       http.get(URL_INCIDENCIAS, async () => {
-        await delay(150)
+        await carga.espera
         return HttpResponse.json(PAGINA_VACIA)
       }),
     )
@@ -143,6 +147,7 @@ describe('AdminIncidentsPage (HU49): estados', () => {
 
     expect(screen.getByText('Cargando incidencias…')).toBeInTheDocument()
     expect(screen.queryByRole('list', { name: 'Incidencias de los usuarios' })).not.toBeInTheDocument()
+    carga.soltar()
     await screen.findByText('No hay incidencias')
     expect(screen.queryByText('Cargando incidencias…')).not.toBeInTheDocument()
   })
@@ -226,7 +231,7 @@ describe('AdminIncidentsPage (HU50): acciones', () => {
     expect(accion(abierta, 'Abrir')).not.toBeInTheDocument()
 
     await user.click(accion(abierta, 'Ver detalle'))
-    expect(screen.getByRole('dialog', { name: 'Detalle de la incidencia' })).toHaveTextContent('Lo estamos revisando')
+    expect(await detalleAbierto()).toHaveTextContent('Lo estamos revisando')
   })
 
   it('HU50-CP25: al cerrar una incidencia desaparece de la lista y lo confirma', async () => {
@@ -424,8 +429,7 @@ describe('AdminIncidentsPage (HU192): resolver', () => {
     expect(await lista()).toBe(listaInicial)
 
     await user.click(accion(resuelta, 'Ver detalle'))
-    // Se localiza por su título: en jsdom, buscar este diálogo por rol y nombre falla a veces justo después de abrirlo
-    const detalle = (await screen.findByText('Detalle de la incidencia')).closest('[role="dialog"]')
+    const detalle = await detalleAbierto()
     expect(detalle).toHaveTextContent('Resuelta')
     expect(detalle).toHaveTextContent(/Fecha de resolución: \d{2}\/\d{2}\/\d{4}, \d{2}:\d{2}/)
   })
@@ -514,7 +518,9 @@ describe('AdminIncidentsPage (HU192): resolver', () => {
     await waitFor(() => expect(boton).toHaveFocus())
 
     await user.keyboard('{Enter}')
-    confirmarResolucion().focus()
+    // Al reabrirse justo después de cerrarse, el diálogo tarda un momento en ser accesible
+    const confirmar = (await screen.findByText('Sí, marcar como resuelta')).closest('button')
+    confirmar.focus()
     await user.keyboard('{Enter}')
 
     await waitFor(() => expect(regionDeAvisos()).toHaveTextContent(AVISO_RESUELTA))

@@ -155,7 +155,9 @@ describe('AlertsPanel (campanita)', () => {
     expect(estado.todas).toBe(1)
     expect(within(panel).queryByText('Nueva')).not.toBeInTheDocument()
     expect(within(panel).getByText('Estás al día')).toBeInTheDocument()
-    expect(within(panel).queryByRole('button', { name: 'Marcar todas como leídas' })).not.toBeInTheDocument()
+    expect(
+      within(panel).queryByRole('button', { name: 'Marcar todas las alertas como leídas' }),
+    ).not.toBeInTheDocument()
   })
 
   it('HU530-CP35: al pulsar una alerta se cierra el desplegable, se marca como leída y se abre «Mis alertas» con ella resaltada', async () => {

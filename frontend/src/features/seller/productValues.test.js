@@ -194,6 +194,8 @@ describe('emptyProductValues', () => {
     expect(emptyProductValues()).toMatchObject({
       disponible: true,
       categoriaId: '',
+      descuentoPorcentaje: '',
+      descuentoPremiumPorcentaje: '',
     })
   })
 })

@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { server } from '../mocks/server'
 import { abrirSesionPorApi, renderApp } from '../test/renderApp'
+import { espiarFetch, peticionesAtendidas } from '../test/utils'
 
 const CLIENTE = 'cliente@esibuy.test'
 const TAMANO_PAGINA = '10'
@@ -47,10 +48,11 @@ async function llegarAlFinal() {
   })
 }
 
-const original = globalThis.IntersectionObserver
+let original
 
 beforeEach(() => {
   observadores = []
+  original = globalThis.IntersectionObserver
   globalThis.IntersectionObserver = IntersectionObserverFalso
 })
 
@@ -274,7 +276,6 @@ function capturarPeticiones(items = PRODUCTOS_DE_EJEMPLO) {
 
 const ultima = (peticiones) => peticiones[peticiones.length - 1]
 
-// En cada tarjeta el primer texto es la categoría y el segundo, el nombre del producto.
 // Cada tarjeta lleva, en este orden, el distintivo de oferta (solo si la tiene), la categoría y el nombre
 const nombresDeLasTarjetas = () =>
   tarjetas().map(
@@ -588,22 +589,24 @@ describe('ProductsPage (HU7): búsqueda, filtros y orden', () => {
   })
 
   it('limpia conjuntamente búsqueda, valoración, stock y ofertas', async () => {
-    const user = userEvent.setup()
     await abrirCatalogo()
 
-    await user.type(screen.getByRole('searchbox', { name: /buscar por nombre/i }), 'teclado')
-    await user.selectOptions(
-      screen.getByRole('combobox', { name: /valoración mínima/i }),
-      '4 estrellas o más',
-    )
-    await user.click(screen.getByRole('checkbox', { name: 'Solo en stock' }))
-    await user.click(screen.getByRole('checkbox', { name: 'Solo ofertas' }))
-
+    // Este escenario solo comprueba el estado conjunto de los filtros y su reinicio.
+    // fireEvent evita simular cada pulsación de teclado/click de forma secuencial,
+    // lo que hacía que este test integrado excediera el timeout en la suite completa.
+    fireEvent.change(screen.getByRole('searchbox', { name: /buscar por nombre/i }), {
+      target: { value: 'teclado' },
+    })
+    fireEvent.change(screen.getByRole('combobox', { name: /valoración mínima/i }), {
+      target: { value: '4' },
+    })
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Solo en stock' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Solo ofertas' }))
     fireEvent.change(screen.getByRole('slider', { name: 'Precio mínimo' }), {
       target: { value: '25' },
     })
 
-    await user.click(screen.getByRole('button', { name: /limpiar filtros/i }))
+    fireEvent.click(screen.getByRole('button', { name: /limpiar filtros/i }))
 
     expect(screen.getByRole('searchbox', { name: /buscar por nombre/i })).toHaveValue('')
     expect(screen.getByRole('combobox', { name: /valoración mínima/i })).toHaveValue('')
@@ -823,8 +826,11 @@ describe('ProductsPage (HU14): favoritos', () => {
 
   it('HU14-CP36: si no se pueden cargar los favoritos, el catálogo funciona con los corazones vacíos', async () => {
     server.use(http.get('/api/customer/wishlist', () => new HttpResponse(null, { status: 500 })))
+    const peticiones = espiarFetch()
     await abrirCatalogo()
     await esperarTarjetas(10)
+    // Con el fallo ya recibido: antes de que llegue los corazones también están vacíos y no hay aviso
+    await peticionesAtendidas(peticiones)
 
     for (const tarjeta of tarjetas()) {
       expect(within(tarjeta).getByRole('button', { name: /^añadir .+ a favoritos$/i })).toBeEnabled()
@@ -956,9 +962,7 @@ describe('ProductsPage (HU7): catálogo con ofertas y listado único', () => {
     expect(
       await screen.findByRole('list', { name: /productos en oferta/i }),
     ).toBeInTheDocument()
-    expect(
-      screen.getByRole('heading', { level: 2, name: 'Ofertas' }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Ofertas' })).toHaveAttribute('aria-selected', 'true')
     expect(
       screen.queryByRole('heading', { name: /los 10 mejor valorados/i }),
     ).not.toBeInTheDocument()
@@ -1015,9 +1019,8 @@ describe('ProductsPage (HU7): catálogo con ofertas y listado único', () => {
     const filtros = screen.getByRole('region', {
       name: /filtros del catálogo/i,
     })
-    const ofertas = screen.getByRole('heading', {
-      level: 2,
-      name: 'Ofertas',
+    const ofertas = screen.getByRole('region', {
+      name: 'Productos destacados',
     })
 
     expect(
@@ -1026,7 +1029,7 @@ describe('ProductsPage (HU7): catálogo con ofertas y listado único', () => {
     ).toBeTruthy()
   })
 
-  it('permite interactuar con las tarjetas repetidas de la cinta de ofertas', async () => {
+  it('cada tarjeta a la vista en la cinta de ofertas enlaza a la ficha de su producto', async () => {
     await abrirCatalogo()
 
     const ofertas = await screen.findByRole('list', {
@@ -1038,7 +1041,9 @@ describe('ProductsPage (HU7): catálogo con ofertas y listado único', () => {
 
     // Cada tarjeta tiene el enlace a la ficha y, desde 3d415f71, el de «Valorar»
     for (const tarjeta of tarjetasOferta) {
-      for (const enlace of within(tarjeta).getAllByRole('link')) expect(enlace).toBeEnabled()
+      for (const enlace of within(tarjeta).getAllByRole('link')) {
+        expect(enlace).toHaveAttribute('href', expect.stringMatching(/^\/products\/p-\d+/))
+      }
     }
   })
 
@@ -1051,7 +1056,7 @@ describe('ProductsPage (HU7): catálogo con ofertas y listado único', () => {
 
   it('HU528-CP41: el corazón y el marcador de una oferta repetida funcionan igual que los de la primera', async () => {
     const user = userEvent.setup()
-    await abrirCatalogo({ todos: false })
+    await abrirCatalogo()
     const fila = await repetida()
     const boton = (nombre) => within(fila).getByRole('button', { name: nombre, hidden: true })
     expect(fila).not.toHaveAttribute('inert')
@@ -1065,9 +1070,10 @@ describe('ProductsPage (HU7): catálogo con ofertas y listado único', () => {
 
   it('HU528-CP41: con el teclado no se entra en las ofertas repetidas', async () => {
     const user = userEvent.setup()
-    await abrirCatalogo({ todos: false })
+    await abrirCatalogo()
     const fila = await repetida()
     const controles = () => [...fila.querySelectorAll('a, button')]
+    expect(controles().length).toBeGreaterThan(0)
     controles().forEach((control) => expect(control).toHaveAttribute('tabindex', '-1'))
 
     // También los que aparecen después, al cambiar la tarjeta
@@ -1078,7 +1084,7 @@ describe('ProductsPage (HU7): catálogo con ofertas y listado único', () => {
 
   it('HU528-CP41: tras pulsar el corazón y salir con el ratón, la cinta sigue avanzando', async () => {
     const user = userEvent.setup()
-    await abrirCatalogo({ todos: false })
+    await abrirCatalogo()
     const ofertas = await screen.findByRole('list', { name: /productos en oferta/i })
     const primera = within(ofertas).getAllByRole('listitem')[0]
 

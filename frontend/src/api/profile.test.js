@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { http, HttpResponse } from 'msw'
+import { resetProfileMock } from '../mocks/profileHandlers'
 import { server } from '../mocks/server'
 import { abrirSesionPorApi } from '../test/renderApp'
 import { becomePremium, cancelPremium, getProfile } from './profile'
@@ -41,6 +42,11 @@ describe('becomePremium (HU45)', () => {
 
   it('HU45-CP35: el cambio a Premium del mock no pasa de un test a otro', async () => {
     await abrirSesionPorApi('nuevo@esibuy.test')
+    await becomePremium()
+    expect(await getProfile()).toMatchObject({ tipoCliente: 'PREMIUM' })
+
+    // Lo que hace setup.js al terminar cada test
+    resetProfileMock()
 
     expect(await getProfile()).toMatchObject({ tipoCliente: 'ESTANDAR' })
   })

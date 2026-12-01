@@ -51,18 +51,19 @@ describe('AdminStatisticsPage', () => {
   })
 
   it('HU546-CP06: muestra los KPI, los gráficos y las imágenes de los productos', async () => {
-    const { container } = await abrirEstadisticasAdmin()
+    await abrirEstadisticasAdmin()
 
     expect(await screen.findByRole('region', { name: 'Indicadores clave' })).toBeInTheDocument()
     expect(screen.getByText('14')).toBeInTheDocument()
     expect(screen.getByText('21')).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: 'Gráfico de unidades vendidas por día' })).toBeInTheDocument()
-    expect(screen.getByRole('progressbar', { name: '5 estrellas' })).toHaveAttribute('aria-valuenow', '50')
+    const evolucion = screen.getByRole('region', { name: 'Evolución de ventas' })
+    expect(within(evolucion).getByText(/^Unidades vendidas por día:/)).toHaveTextContent(/: \d+ unidades/)
+    expect(screen.getByRole('progressbar', { name: '5 estrellas' })).toHaveAttribute('value', '50')
     const ventas = screen.getByRole('region', { name: /top 10 productos más vendidos/i })
-    const imagen = container.querySelector('img')
-    expect(imagen).not.toBeNull()
-    expect(imagen.getAttribute('src')).toContain('data:image/svg+xml')
-    expect(within(ventas).getAllByRole('listitem')[0]).toHaveTextContent('1')
+    const [primero] = within(ventas).getAllByRole('listitem')
+    expect(primero).toHaveTextContent('Auriculares inalámbricos')
+    // Las imágenes de los productos son decorativas (alt vacío): no tienen rol por el que buscarlas
+    expect(primero.querySelector('img').getAttribute('src')).toContain('data:image/svg+xml')
   })
 
   it('HU546-CP07: muestra el inventario global y los estados vacíos de alertas de stock', async () => {

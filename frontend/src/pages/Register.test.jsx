@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Route, Routes } from 'react-router-dom'
 import { registrarCliente, registrarVendedor } from '../api/auth'
 import { getCategories } from '../api/products'
@@ -71,11 +71,16 @@ async function rellenarFormularioValido() {
 describe('Register', () => {
   beforeEach(() => {
     Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() })
-    vi.clearAllMocks()
+    vi.resetAllMocks()
     getCategories.mockResolvedValue([
       { id: 'cat-1', nombre: 'Tecnología' },
       { id: 'cat-2', nombre: 'Hogar' },
     ])
+  })
+
+  // jsdom no trae scrollIntoView: se deja como estaba
+  afterEach(() => {
+    delete HTMLElement.prototype.scrollIntoView
   })
 
   it('register_alRenderizar_muestraOpcionesClienteYVendedor', () => {
@@ -365,7 +370,8 @@ describe('Register', () => {
     expect(requisitos).toHaveTextContent(/un número/i)
     expect(requisitos).toHaveTextContent(/un símbolo/i)
     items.forEach((item) => {
-      expect(within(item).getByRole('img', { name: /pendiente/i })).toBeInTheDocument()
+      expect(within(item).getByText('Pendiente')).toBeInTheDocument()
+      expect(within(item).queryByRole('img', { name: 'Cumplido' })).not.toBeInTheDocument()
     })
   })
 
@@ -377,9 +383,9 @@ describe('Register', () => {
 
     expect(within(requisito(/al menos 8 caracteres/i)).getByRole('img', { name: /cumplido/i })).toBeInTheDocument()
     expect(within(requisito(/una minúscula/i)).getByRole('img', { name: /cumplido/i })).toBeInTheDocument()
-    expect(within(requisito(/una mayúscula/i)).getByRole('img', { name: /pendiente/i })).toBeInTheDocument()
-    expect(within(requisito(/un número/i)).getByRole('img', { name: /pendiente/i })).toBeInTheDocument()
-    expect(within(requisito(/un símbolo/i)).getByRole('img', { name: /pendiente/i })).toBeInTheDocument()
+    expect(within(requisito(/una mayúscula/i)).getByText('Pendiente')).toBeInTheDocument()
+    expect(within(requisito(/un número/i)).getByText('Pendiente')).toBeInTheDocument()
+    expect(within(requisito(/un símbolo/i)).getByText('Pendiente')).toBeInTheDocument()
   })
 
   it('register_siElPasswordNoCumpleLosRequisitos_muestraErrorYNoLlamaAlServicio', async () => {

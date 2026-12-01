@@ -1,4 +1,40 @@
 
+param(
+    [Alias("s")]
+    [switch]$SonarOnly,
+
+    [Alias("t")]
+    [switch]$TestsOnly,
+
+    [Alias("h")]
+    [switch]$Help
+)
+
+# ==========================================
+# 0. AYUDA Y VALIDACIÓN
+# ==========================================
+
+if ($Help) {
+    Write-Host @"
+
+USO:
+  .\analizar.ps1             Tests + SonarQube
+  .\analizar.ps1 -s          Solo SonarQube
+  .\analizar.ps1 -t          Solo tests y cobertura
+  .\analizar.ps1 -Help       Mostrar ayuda
+
+"@
+    exit 0
+}
+
+if ($SonarOnly -and $TestsOnly) {
+    throw "No puedes seleccionar -s y -t simultáneamente."
+}
+
+# ==========================================
+# 1. CONFIGURACIÓN
+# ==========================================
+
 # Obtener la raíz del repositorio
 $repoPath = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $envFile = Join-Path $repoPath "backend\.env"
@@ -38,67 +74,81 @@ $env:NODE_OPTIONS = $null
 $frontendPath = $PSScriptRoot | Split-Path -Parent
 Set-Location $frontendPath
 
-# ==========================================
-# 1. TESTS Y COBERTURA
-# ==========================================
+# Determinar qué ejecutar
+$runTests = !$SonarOnly
+$runSonar = !$TestsOnly
 
-Write-Host "`n=== FRONTEND: EJECUTANDO TESTS CON COBERTURA ===" -ForegroundColor Cyan
-
-npm run test:coverage -- --coverage.reportOnFailure
-$testExitCode = $LASTEXITCODE
-
-if ($testExitCode -eq 0) {
-    Write-Host "`nTests superados correctamente." -ForegroundColor Green
-}
-else {
-    Write-Host "`nHay tests fallidos. Se continuará con SonarQube." -ForegroundColor Yellow
-}
-
-# Comprobar que existe el informe de cobertura
-$coverageFile = Join-Path $frontendPath "coverage\lcov.info"
-
-if (Test-Path $coverageFile) {
-    Write-Host "Informe de cobertura encontrado." -ForegroundColor Green
-}
-else {
-    Write-Host "AVISO: No se ha encontrado coverage\lcov.info." -ForegroundColor Yellow
-    Write-Host "SonarQube se ejecutará, pero podría no importar la cobertura."
-}
+$testExitCode = 0
+$sonarExitCode = 0
 
 # ==========================================
-# 2. SONARQUBE
+# 2. TESTS Y COBERTURA
 # ==========================================
 
-Write-Host "`n=== FRONTEND: EJECUTANDO SONARQUBE ===" -ForegroundColor Cyan
+if ($runTests) {
+    Write-Host "`n=== FRONTEND: EJECUTANDO TESTS CON COBERTURA ===" -ForegroundColor Cyan
 
-npx @sonar/scan
-$sonarExitCode = $LASTEXITCODE
+    npm run test:coverage -- --coverage.reportOnFailure
+    $testExitCode = $LASTEXITCODE
 
-if ($sonarExitCode -eq 0) {
-    Write-Host "`nAnálisis de SonarQube completado." -ForegroundColor Green
-}
-else {
-    Write-Host "`nEl análisis de SonarQube ha fallado." -ForegroundColor Red
+    if ($testExitCode -eq 0) {
+        Write-Host "`nTests superados correctamente." -ForegroundColor Green
+    }
+    else {
+        Write-Host "`nHay tests fallidos." -ForegroundColor Yellow
+    }
+
+    # Comprobar informe de cobertura
+    $coverageFile = Join-Path $frontendPath "coverage\lcov.info"
+
+    if (Test-Path $coverageFile) {
+        Write-Host "Informe de cobertura encontrado." -ForegroundColor Green
+    }
+    else {
+        Write-Host "AVISO: No se ha encontrado coverage\lcov.info." -ForegroundColor Yellow
+    }
 }
 
 # ==========================================
-# 3. RESULTADO FINAL
+# 3. SONARQUBE
+# ==========================================
+
+if ($runSonar) {
+    Write-Host "`n=== FRONTEND: EJECUTANDO SONARQUBE ===" -ForegroundColor Cyan
+
+    npx @sonar/scan
+    $sonarExitCode = $LASTEXITCODE
+
+    if ($sonarExitCode -eq 0) {
+        Write-Host "`nAnálisis de SonarQube completado." -ForegroundColor Green
+    }
+    else {
+        Write-Host "`nEl análisis de SonarQube ha fallado." -ForegroundColor Red
+    }
+}
+
+# ==========================================
+# 4. RESULTADO FINAL
 # ==========================================
 
 Write-Host "`n========== RESULTADO FINAL ==========" -ForegroundColor Cyan
 
-if ($testExitCode -ne 0) {
-    Write-Host "Tests: FALLIDOS" -ForegroundColor Red
-}
-else {
-    Write-Host "Tests: CORRECTOS" -ForegroundColor Green
+if ($runTests) {
+    if ($testExitCode -ne 0) {
+        Write-Host "Tests: FALLIDOS" -ForegroundColor Red
+    }
+    else {
+        Write-Host "Tests: CORRECTOS" -ForegroundColor Green
+    }
 }
 
-if ($sonarExitCode -ne 0) {
-    Write-Host "SonarQube: FALLIDO" -ForegroundColor Red
-}
-else {
-    Write-Host "SonarQube: CORRECTO" -ForegroundColor Green
+if ($runSonar) {
+    if ($sonarExitCode -ne 0) {
+        Write-Host "SonarQube: FALLIDO" -ForegroundColor Red
+    }
+    else {
+        Write-Host "SonarQube: CORRECTO" -ForegroundColor Green
+    }
 }
 
 if ($testExitCode -ne 0 -or $sonarExitCode -ne 0) {

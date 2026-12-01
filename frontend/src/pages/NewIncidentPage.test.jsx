@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { delay, http, HttpResponse } from 'msw'
+import { http, HttpResponse } from 'msw'
 import { server } from '../mocks/server'
 import { abrirSesionPorApi, renderApp } from '../test/renderApp'
+import { retener } from '../test/utils'
 
 // «Nueva incidencia» (HU44, T289 y T290) contra el contrato del backend (PR #224): POST /api/perfil/incidencias crea la
 // incidencia del usuario en sesión y responde 201; un 400 VALIDATION_ERROR tiene un mensaje genérico.
@@ -91,9 +92,10 @@ describe('NewIncidentPage (HU44): crear', () => {
 
   it('HU44-CP30: mientras se envía, el botón queda deshabilitado', async () => {
     const user = userEvent.setup()
+    const envio = retener()
     server.use(
       http.post(URL_INCIDENCIAS, async () => {
-        await delay(200)
+        await envio.espera
         return HttpResponse.json({}, { status: 201 })
       }),
     )
@@ -103,6 +105,7 @@ describe('NewIncidentPage (HU44): crear', () => {
     await user.click(enviar())
 
     expect(enviar()).toBeDisabled()
+    envio.soltar()
     await esperarRuta('/incidents')
   })
 })

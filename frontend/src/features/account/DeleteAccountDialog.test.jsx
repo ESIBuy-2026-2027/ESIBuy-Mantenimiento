@@ -1,9 +1,9 @@
 import { describe, it, expect, vi } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { delay, http, HttpResponse } from 'msw'
+import { http, HttpResponse } from 'msw'
 import { server } from '../../mocks/server'
-import { renderWithProviders } from '../../test/utils'
+import { renderWithProviders, retener } from '../../test/utils'
 import DeleteAccountDialog from './DeleteAccountDialog'
 
 // Diálogo para que el vendedor (HU47) y el cliente (HU25) eliminen su propia cuenta: explica las consecuencias de su
@@ -233,8 +233,9 @@ describe('DeleteAccountDialog (HU25): errores del cliente', () => {
   })
 
   it('HU25-CP10: mientras se envía, los botones quedan deshabilitados y no se envía dos veces', async () => {
+    const envio = retener()
     const cuerpos = registrarEliminaciones(async () => {
-      await delay(150)
+      await envio.espera
       return new HttpResponse(null, { status: 204 })
     })
     const usuario = userEvent.setup()
@@ -246,6 +247,7 @@ describe('DeleteAccountDialog (HU25): errores del cliente', () => {
 
     expect(confirmar()).toBeDisabled()
     expect(screen.getByRole('button', { name: /cancelar/i })).toBeDisabled()
+    envio.soltar()
     await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1))
     expect(cuerpos).toHaveLength(1)
   })

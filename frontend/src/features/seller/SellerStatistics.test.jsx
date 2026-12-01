@@ -29,7 +29,7 @@ describe('SellerStatistics (HU17): ventas', () => {
     const user = userEvent.setup()
     await abrirEstadisticas('vendedor@esibuy.test')
 
-    const resumen = await screen.findByRole('region', { name: 'Panel de rendimiento' })
+    const resumen = await screen.findByRole('region', { name: 'Indicadores clave' })
     expect(cifra(resumen, 'Pedidos')).toHaveTextContent('6')
     expect(cifra(resumen, 'Unidades vendidas')).toHaveTextContent('16')
     expect(cifra(resumen, 'Ingresos')).toHaveTextContent('1095,83')
@@ -52,7 +52,11 @@ describe('SellerStatistics (HU17): ventas', () => {
     expect(itemsDeRanking(menosVendidos)[0]).toContain('Alfombra de salón')
     expect(itemsDeRanking(menosVendidos)[0]).toContain('0')
 
-    const grafico = await screen.findByRole('img', { name: 'Gráfico de unidades vendidas por día' })
+    const evolucion = screen.getByRole('region', { name: 'Evolución de ventas' })
+    // La alternativa en texto del gráfico da las unidades de cada uno de los siete días
+    expect(within(evolucion).getByText(/^Datos de ventas:/).textContent.match(/: \d+ unidades/g)).toHaveLength(7)
+    // El dibujo es decorativo (aria-hidden): no tiene rol por el que buscarlo
+    const grafico = evolucion.querySelector('svg[viewBox][aria-hidden="true"]:has(circle)')
     expect(grafico.querySelectorAll('circle')).toHaveLength(7)
     const etiquetasFecha = [...grafico.querySelectorAll('text')]
       .filter((etiqueta) => Number.isNaN(Number(etiqueta.textContent)))
@@ -64,7 +68,7 @@ describe('SellerStatistics (HU17): valoraciones', () => {
   it('HU17-CP15: muestra los productos valorados del mejor al peor y la media global', async () => {
     await abrirEstadisticas('vendedor@esibuy.test')
 
-    const resumen = await screen.findByRole('region', { name: 'Panel de rendimiento' })
+    const resumen = await screen.findByRole('region', { name: 'Indicadores clave' })
     expect(cifra(resumen, 'Valoración media')).toHaveTextContent('4,4 de 5')
 
     const valoraciones = await screen.findByRole('region', { name: 'Valoraciones' })
@@ -92,9 +96,12 @@ describe('SellerStatistics (HU17): stock', () => {
     expect(within(stock).getByText(/entre 1 y 5 unidades/i)).toBeInTheDocument()
     const productosConStockBajo = within(stock).getByRole('table', { name: 'Productos con stock bajo' })
     expect(filasDe(productosConStockBajo)).toEqual([
-      ['Aspirador de mano', '3 unidades'],
-      ['Robot de cocina', '5 unidades'],
+      ['Aspirador de mano', '3 unidades', 'Modificar stock'],
+      ['Robot de cocina', '5 unidades', 'Modificar stock'],
     ])
+    for (const enlace of within(productosConStockBajo).getAllByRole('link', { name: 'Modificar stock' })) {
+      expect(enlace).toHaveAttribute('href', expect.stringMatching(/^\/seller\/products\/p-\d+\/edit$/))
+    }
     const productosSinStock = within(stock).getByRole('table', { name: 'Productos sin stock' })
     expect(filasDe(productosSinStock)).toEqual([
       ['Freidora de aire', 'Sin stock'],
@@ -114,7 +121,7 @@ describe('SellerStatistics (HU17): sin datos', () => {
     expect(within(ventas).getByText(/aún no hay productos en tu inventario/i)).toBeInTheDocument()
     expect(within(ventas).queryByRole('listitem')).not.toBeInTheDocument()
 
-    const resumen = screen.getByRole('region', { name: 'Panel de rendimiento' })
+    const resumen = screen.getByRole('region', { name: 'Indicadores clave' })
     expect(cifra(resumen, 'Pedidos')).toHaveTextContent('0')
     expect(cifra(resumen, 'Unidades vendidas')).toHaveTextContent('0')
     expect(cifra(resumen, 'Ingresos')).toHaveTextContent('0,00')
@@ -196,7 +203,7 @@ describe('SellerStatistics (HU17): errores', () => {
     })
 
     await user.click(within(seccion).getByRole('button', { name: /reintentar/i }))
-    const resumen = await screen.findByRole('region', { name: 'Panel de rendimiento' })
+    const resumen = await screen.findByRole('region', { name: 'Indicadores clave' })
     expect(cifra(resumen, 'Pedidos')).toHaveTextContent('6')
     expect(within(seccion).queryByText(/no se han podido cargar/i)).not.toBeInTheDocument()
   })

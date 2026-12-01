@@ -34,8 +34,7 @@ describe('TiltedGridHero', () => {
     const banda = container.querySelector('[aria-hidden="true"]')
     expect(banda).not.toBeNull()
     const direcciones = new Set([...banda.querySelectorAll('img')].map((imagen) => imagen.getAttribute('src')))
-    expect(direcciones.has(IMAGENES[0].src) || direcciones.has(IMAGENES[1].src)).toBe(true)
-    expect([...direcciones].every((direccion) => IMAGENES.some((imagen) => imagen.src === direccion))).toBe(true)
+    expect(direcciones).toEqual(new Set(IMAGENES.map((imagen) => imagen.src)))
   })
 
   it('HU7-CP07: sin imágenes no falla y sigue mostrando su contenido', () => {
@@ -60,10 +59,11 @@ describe('TiltedGridHero', () => {
     const onSelect = vi.fn()
     renderConTema(<TiltedGridHero images={IMAGENES} onSelect={onSelect} />)
 
-    await userEvent.click(imagenesDeLaBanda()[0])
+    const pulsada = imagenesDeLaBanda()[0]
+    await userEvent.click(pulsada)
 
     expect(onSelect).toHaveBeenCalledTimes(1)
-    expect(IMAGENES).toContain(onSelect.mock.calls[0][0])
+    expect(onSelect.mock.calls[0][0]).toBe(IMAGENES.find((imagen) => imagen.alt === pulsada.getAttribute('aria-label')))
   })
 
   it('HU7-CP08: sin onSelect las imágenes de la banda no son botones', () => {
@@ -76,7 +76,7 @@ describe('TiltedGridHero', () => {
 // ResizeObserver que los tests disparan a mano, con el tamaño que quieran.
 describe('TiltedGridHero: cambio de tamaño de la página', () => {
   let observadores = []
-  const original = globalThis.ResizeObserver
+  let original
 
   class ResizeObserverControlable {
     constructor(callback) {
@@ -101,6 +101,7 @@ describe('TiltedGridHero: cambio de tamaño de la página', () => {
 
   beforeEach(() => {
     observadores = []
+    original = globalThis.ResizeObserver
     globalThis.ResizeObserver = ResizeObserverControlable
     vi.useFakeTimers()
   })

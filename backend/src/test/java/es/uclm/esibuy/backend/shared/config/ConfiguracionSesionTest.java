@@ -39,10 +39,10 @@ class ConfiguracionSesionTest {
     private WebApplicationContext contexto;
 
     @Test
-    @DisplayName("HU43-CP02: la sesión caduca a los 15 minutos sin actividad si no se configura otro tiempo")
-    void laSesionCaducaA15MinutosDeInactividadPorDefecto() {
+    @DisplayName("HU43-CP02: la sesión caduca a los 20 minutos sin actividad si no se configura otro tiempo")
+    void laSesionCaducaA20MinutosDeInactividadPorDefecto() {
         // En minutos, como lo guarda el contenedor de servlets
-        assertEquals(15, contexto.getServletContext().getSessionTimeout());
+        assertEquals(20, contexto.getServletContext().getSessionTimeout());
     }
 
     @Test

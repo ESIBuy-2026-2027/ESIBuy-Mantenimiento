@@ -125,10 +125,13 @@ describe('AlertsPage', () => {
     expect(await screen.findByRole('list', { name: 'Tus alertas' })).toBeInTheDocument()
   })
 
+
   it('HU529-CP28: sin sesión, Mis alertas lleva a iniciar sesión', async () => {
     renderApp('/alerts')
 
     await esperarRuta('/login')
+
+    expect(screen.getByTestId('ruta-actual')).toHaveTextContent('/login')
   })
 
   it('HU529-CP28: un vendedor no tiene alertas de favoritos: va a su página', async () => {
@@ -136,7 +139,10 @@ describe('AlertsPage', () => {
     renderApp('/alerts')
 
     await esperarRuta('/seller/products')
+
+    expect(screen.getByTestId('ruta-actual')).toHaveTextContent('/seller/products')
   })
+
 })
 
 // Lectura de alertas (AB#531): PATCH /api/customer/alerts/{id}/read devuelve { mensaje, alerta } con la alerta leída.
@@ -262,7 +268,7 @@ const PLAZO_DESHACER_MS = 6000
 const PLAZO_CIERRE_MS = 2500
 const pasar = (ms) => act(() => vi.advanceTimersByTime(ms))
 const eliminarBoton = (nombre) => screen.getByRole('button', { name: `Eliminar la alerta de ${nombre}` })
-const avisoEliminada = () => screen.queryByRole('group', { name: 'Alerta eliminada' })
+const avisoEliminada = () => screen.queryByRole('article', { name: 'Alerta eliminada' })
 
 describe('AlertsPage · eliminar alertas', () => {
   beforeEach(() => {
@@ -286,7 +292,7 @@ describe('AlertsPage · eliminar alertas', () => {
   })
 
   it('HU532-CP08: al eliminarla desaparece al momento, el foco pasa a la de al lado y un aviso permite deshacerlo; pasado el plazo se elimina en el servidor, el aviso lo confirma y se va', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     const { estado, lista } = await abrirMisAlertasConEstado()
 
     await user.click(eliminarBoton('Ratón ergonómico'))
@@ -313,7 +319,7 @@ describe('AlertsPage · eliminar alertas', () => {
   })
 
   it('HU532-CP08: si era no leída, el contador de la página y la campanita se actualizan al momento', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     const { estado } = await abrirMisAlertasConEstado()
     const campanita = screen.getByRole('button', { name: 'Mis alertas' })
     await waitFor(() => expect(campanita).toHaveAccessibleDescription('Tienes 1 alerta sin leer'))
@@ -329,7 +335,7 @@ describe('AlertsPage · eliminar alertas', () => {
   })
 
   it('HU532-CP09: «Deshacer» la devuelve a la lista sin eliminarla en el servidor y con el foco en su «Eliminar»', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     const { estado, lista } = await abrirMisAlertasConEstado()
     const campanita = screen.getByRole('button', { name: 'Mis alertas' })
 
@@ -345,7 +351,7 @@ describe('AlertsPage · eliminar alertas', () => {
   })
 
   it('HU532-CP09: con el ratón encima del aviso la cuenta se para y, al quitarlo, termina de contar', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     const { estado } = await abrirMisAlertasConEstado()
 
     await user.click(eliminarBoton('Auriculares inalámbricos'))
@@ -365,7 +371,7 @@ describe('AlertsPage · eliminar alertas', () => {
   })
 
   it('HU532-CP09: eliminar otra alerta o salir de la página envía ya la eliminación pendiente', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     const estado = servidorConEstado()
     await abrirSesionPorApi('cliente@esibuy.test')
     const { unmount } = renderApp('/alerts')
@@ -382,7 +388,7 @@ describe('AlertsPage · eliminar alertas', () => {
   })
 
   it('HU532-CP10: si falla, la alerta vuelve a la lista y se avisa del error', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     const { lista } = await abrirMisAlertasConEstado()
     server.use(http.delete(`${URL_ALERTAS}/:id`, () => new HttpResponse(null, { status: 500 })))
 
@@ -395,7 +401,7 @@ describe('AlertsPage · eliminar alertas', () => {
   })
 
   it('HU532-CP10: si la alerta ya no existe, lo avisa y vuelve a pedir la lista', async () => {
-    const user = userEvent.setup()
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     const { estado } = await abrirMisAlertasConEstado()
     server.use(
       http.delete(`${URL_ALERTAS}/:id`, () => {
@@ -473,7 +479,7 @@ describe('AlertsPage · productos nuevos', () => {
 // abajo a la derecha, que se va solo (la cuenta se para con el ratón encima). PENDIENTE DE CONFIRMAR CON EL EQUIPO:
 // casos HU530-CP29 a CP31, propuestos.
 const PLAZO_AVISO_MS = 4000
-const aviso = (nombre) => screen.queryByRole('group', { name: nombre })
+const aviso = (nombre) => screen.queryByRole('article', { name: nombre })
 
 function servidorConMarcarTodas() {
   const estado = servidorConEstado()
@@ -506,7 +512,7 @@ describe('AlertsPage · aviso de leída y marcar todas', () => {
 
     await user.click(within(lista).getByRole('button', { name: /Marcar como leída/ }))
 
-    const flotante = await screen.findByRole('group', { name: 'Alerta marcada como leída' })
+    const flotante = await screen.findByRole('article', { name: 'Alerta marcada como leída' })
     expect(within(flotante).getByText('Auriculares inalámbricos')).toBeInTheDocument()
     expect(within(flotante).getByRole('presentation')).toHaveAttribute('src', 'https://tienda.test/auriculares.png')
     expect(within(flotante).getByTestId('tiempo-aviso-alerta')).toBeInTheDocument()
@@ -523,7 +529,7 @@ describe('AlertsPage · aviso de leída y marcar todas', () => {
     await user.click(within(lista).getByRole('button', { name: /Marcar como leída/ }))
 
     const texto = 'No se ha podido marcar la alerta como leída. Inténtalo de nuevo.'
-    const flotante = await screen.findByRole('group', { name: texto })
+    const flotante = await screen.findByRole('article', { name: texto })
     await user.hover(flotante)
     await pasar(PLAZO_AVISO_MS + 100)
     expect(aviso(texto)).toBeInTheDocument()
@@ -539,7 +545,7 @@ describe('AlertsPage · aviso de leída y marcar todas', () => {
 
     await user.click(screen.getByRole('button', { name: 'Marcar todas como leídas' }))
 
-    expect(await screen.findByRole('group', { name: 'Alertas marcadas como leídas' })).toBeInTheDocument()
+    expect(await screen.findByRole('article', { name: 'Alertas marcadas como leídas' })).toBeInTheDocument()
     expect(estado.todas).toBe(1)
     expect(within(lista).queryByText('Nueva')).not.toBeInTheDocument()
     expect(within(screen.getByRole('main')).queryByText(/sin leer/)).not.toBeInTheDocument()

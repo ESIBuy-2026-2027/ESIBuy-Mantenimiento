@@ -48,7 +48,7 @@ const unidades = (n) => `${n} ${n === 1 ? 'unidad' : 'unidades'}`
 export default function CartControls({ product }) {
   const styles = useStyles()
   const { cart, setQuantity, remove } = useCart()
-  const [quantity, setQuantityToAdd] = useState(1)
+  const [quantityToAdd, setQuantityToAdd] = useState(1)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -85,14 +85,14 @@ export default function CartControls({ product }) {
         <div className={styles.purchaseRow}>
           <span className={styles.quantity}>
             <QuantityStepper
-              value={Math.min(quantity, product.stock)}
+              value={Math.min(quantityToAdd, product.stock)}
               max={product.stock}
               label={`Cantidad de ${product.nombre}`}
               onChange={setQuantityToAdd}
             />
           </span>
           <div className={styles.addButton}>
-            <AddToCartButton product={product} quantity={Math.min(quantity, product.stock)} size="small" fullWidth />
+            <AddToCartButton product={product} quantity={Math.min(quantityToAdd, product.stock)} size="small" fullWidth />
           </div>
         </div>
       ) : (

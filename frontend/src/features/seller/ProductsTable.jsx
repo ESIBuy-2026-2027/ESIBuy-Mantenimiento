@@ -1,4 +1,5 @@
 import PropTypes from 'prop-types'
+import { useEffect, useRef, useState } from 'react'
 import { categoryPropType, productPropType } from '../../utils/propTypes'
 import {
   Badge,
@@ -70,6 +71,44 @@ const useStyles = makeStyles({
   },
 })
 
+
+function ProductThumbnail({ product, className }) {
+  const [imageFailed, setImageFailed] = useState(false)
+  const imageRef = useRef(null)
+
+  useEffect(() => {
+    const image = imageRef.current
+    if (!image) return undefined
+
+    const handleError = () => setImageFailed(true)
+    image.addEventListener('error', handleError)
+
+    if (image.complete && image.naturalWidth === 0) {
+      handleError()
+    }
+
+    return () => image.removeEventListener('error', handleError)
+  }, [product.imagen])
+
+  return (
+    <img
+      ref={imageRef}
+      className={className}
+      src={product.imagen && !imageFailed ? product.imagen : fallbackImage(product.nombre)}
+      alt={`Miniatura de ${product.nombre}`}
+    />
+  )
+}
+
+ProductThumbnail.propTypes = {
+  product: PropTypes.shape({
+    id: PropTypes.string.isRequired,
+    nombre: PropTypes.string.isRequired,
+    imagen: PropTypes.string,
+  }).isRequired,
+  className: PropTypes.string.isRequired,
+}
+
 // El backend devuelve el identificador de la categoría de cada producto (`categoriaId`), no su nombre: la tabla lo
 // traduce con la lista de categorías que recibe en `categories`. Si no la tiene (todavía carga o ha fallado) o la
 // categoría no existe, muestra un guion en lugar de un identificador.
@@ -120,15 +159,7 @@ export default function ProductsTable({
                 <TableCell className={tableStyles.name}>
                   <div className={styles.product}>
                     <div className={styles.thumbnailWrap}>
-                      <img
-                        className={styles.thumbnail}
-                        src={product.imagen || fallbackImage(product.nombre)}
-                        alt={`Miniatura de ${product.nombre}`}
-                        onError={(event) => {
-                          event.currentTarget.onerror = null
-                          event.currentTarget.src = fallbackImage(product.nombre)
-                        }}
-                      />
+                      <ProductThumbnail product={product} className={styles.thumbnail} />
                     </div>
                     <Text weight="semibold">{product.nombre}</Text>
                   </div>

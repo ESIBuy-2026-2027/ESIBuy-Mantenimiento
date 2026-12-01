@@ -69,6 +69,7 @@ describe('listUsers', () => {
     expect(error).toBeInstanceOf(ApiError)
     expect(error.status).toBe(500)
   })
+})
 
 describe('updateUserStatus', () => {
   function capturarCambio() {
@@ -136,7 +137,6 @@ describe('listUsers con búsqueda por nombre y ordenación (HU24)', () => {
     expect(peticion.url.searchParams.has('sort')).toBe(false)
     expect(peticion.url.searchParams.has('order')).toBe(false)
   })
-})
 })
 
 describe('getUser', () => {
@@ -324,14 +324,14 @@ describe('deleteUser (HU37): el mock se comporta como el backend', () => {
   })
 
   it.each([
-    ['un cliente', 'usr-3'],
-    ['un vendedor', 'u-2'],
-    ['un usuario que no existe', 'no-existe'],
-  ])('HU37-CP20: eliminar a %s responde 404 y no lo borra', async (_quien, id) => {
+    ['un cliente', 'usr-3', () => getUser('usr-3')],
+    ['un vendedor', 'u-2', () => request('/api/admin/sellers/u-2')],
+    ['un usuario que no existe', 'no-existe', null],
+  ])('HU37-CP20: eliminar a %s responde 404 y no lo borra', async (_quien, id, consultar) => {
     await abrirSesionPorApi('admin@esibuy.test')
 
     await expect(deleteUser(id)).rejects.toMatchObject({ status: 404 })
-    if (id.startsWith('usr-')) await expect(getUser(id)).resolves.toMatchObject({ id })
+    if (consultar) await expect(consultar()).resolves.toMatchObject({ id })
   })
 
   it('HU37-CP20: el mock da 409 con el código al eliminar la propia cuenta', async () => {
