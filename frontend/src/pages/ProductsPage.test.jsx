@@ -980,7 +980,20 @@ describe('ProductsPage (HU7): catálogo con ofertas y listado único', () => {
     ).toBeInTheDocument()
   })
 
-  it('permite pausar la cinta de ofertas', async () => {
+  it('muestra las flechas integradas en los extremos de los tops, no en la cabecera', async () => {
+    const user = userEvent.setup()
+    await abrirCatalogo()
+
+    expect(screen.queryByRole('button', { name: 'Productos anteriores' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'Más vendidos' }))
+
+    await screen.findByRole('tabpanel')
+    const destacados = screen.getByRole('region', { name: 'Productos destacados' })
+    expect(within(destacados).getByRole('button', { name: 'Productos anteriores' })).toBeInTheDocument()
+    expect(within(destacados).getByRole('button', { name: 'Productos siguientes' })).toBeInTheDocument()
+  })
+
+  it('pausa la cinta de ofertas únicamente mientras el ratón está encima', async () => {
     const user = userEvent.setup()
     await abrirCatalogo()
 
@@ -988,12 +1001,12 @@ describe('ProductsPage (HU7): catálogo con ofertas y listado único', () => {
       name: /productos en oferta/i,
     })
 
-    await user.click(screen.getByRole('button', { name: 'Pausar' }))
-
-    expect(
-      screen.getByRole('button', { name: 'Reanudar' }),
-    ).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByRole('button', { name: /pausar|reanudar/i })).not.toBeInTheDocument()
+    await user.hover(ofertas)
     expect(ofertas).toHaveStyle({ animationPlayState: 'paused' })
+
+    await user.unhover(ofertas)
+    await waitFor(() => expect(ofertas).toHaveStyle({ animationPlayState: 'running' }))
   })
 
   it('mantiene visibles los filtros y el listado completo al entrar', async () => {
@@ -1099,9 +1112,12 @@ describe('ProductsPage (HU7): catálogo con ofertas y listado único', () => {
 // Abre el cajón de filtros y pone el foco en su primer campo, como al tocarlo. En jsdom, el modalizer de Fluent
 // (tabster) a veces no ve entrar el foco cuando el cajón se lo da a sí mismo y lo deja con aria-hidden; en el
 // navegador el foco pasa a un botón del cajón y queda accesible (comprobado en Edge).
+// El cajón se busca sin nombre: Testing Library no calcula el nombre de un elemento con aria-hidden (aunque se pida
+// hidden: true), así que buscarlo por «Filtros» fallaba al azar. El nombre se comprueba aparte con su aria-label.
 async function abrirCajonDeFiltros(user) {
   await user.click(screen.getByRole('button', { name: /^Filtros/ }))
-  const cajon = await screen.findByRole('dialog', { name: 'Filtros', hidden: true })
+  const cajon = await screen.findByRole('dialog', { hidden: true })
+  expect(cajon).toHaveAttribute('aria-label', 'Filtros')
   act(() => within(cajon).getByRole('combobox', { name: /categoría/i, hidden: true }).focus())
   await waitFor(() => expect(cajon).not.toHaveAttribute('aria-hidden'))
   return cajon

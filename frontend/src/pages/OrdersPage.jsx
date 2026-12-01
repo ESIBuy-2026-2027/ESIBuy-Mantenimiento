@@ -10,6 +10,7 @@ import {
   Text,
   Title1,
   makeStyles,
+  mergeClasses,
   tokens,
 } from '@fluentui/react-components'
 import { Receipt24Regular } from '@fluentui/react-icons'
@@ -19,7 +20,8 @@ import EmptyState from '../components/EmptyState'
 import LinkButton from '../components/LinkButton'
 import Pagination from '../components/Pagination'
 import { usePageStyles } from '../components/pageStyles'
-import { colorDeEstado, etiquetaDeEstado } from '../features/orders/orderStatus'
+import { etiquetaDeEstado } from '../features/orders/orderStatus'
+import { useOrderStatusStyles } from '../features/orders/orderStatusStyles'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { PATHS, getOrderDetailPath } from '../routes/paths'
 import { formatDate, formatPrice } from '../utils/format'
@@ -35,19 +37,36 @@ const useStyles = makeStyles({
     flexDirection: 'column',
     gap: tokens.spacingVerticalM,
   },
-  // En pantallas estrechas el total y el estado bajan a una segunda línea
+  // El estado va en el centro de la tarjeta, entre los datos del pedido y el total. En el móvil, el estado y el total
+  // bajan a una segunda línea.
   order: {
-    display: 'flex',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    display: 'grid',
+    gridTemplateColumns: '1fr auto 1fr',
+    gridTemplateAreas: '"info estado total"',
     alignItems: 'center',
-    gap: tokens.spacingHorizontalL,
+    columnGap: tokens.spacingHorizontalL,
+    rowGap: tokens.spacingVerticalM,
+    '@media (max-width: 767px)': {
+      gridTemplateColumns: '1fr auto',
+      gridTemplateAreas: '"info info" "estado total"',
+    },
   },
   orderText: {
+    gridArea: 'info',
     display: 'flex',
     flexDirection: 'column',
-    flexGrow: 1,
     minWidth: 0,
+  },
+  estado: {
+    gridArea: 'estado',
+    justifySelf: 'center',
+    '@media (max-width: 767px)': {
+      justifySelf: 'start',
+    },
+  },
+  total: {
+    gridArea: 'total',
+    justifySelf: 'end',
   },
   number: {
     fontWeight: tokens.fontWeightSemibold,
@@ -64,12 +83,6 @@ const useStyles = makeStyles({
   muted: {
     color: tokens.colorNeutralForeground3,
   },
-  summary: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: tokens.spacingHorizontalM,
-    marginLeft: 'auto',
-  },
 })
 
 // Historial de pedidos del cliente en sesión (HU11), del más reciente al más antiguo (así llega del backend).
@@ -77,6 +90,7 @@ const useStyles = makeStyles({
 export default function OrdersPage() {
   const pageStyles = usePageStyles()
   const styles = useStyles()
+  const estadoStyles = useOrderStatusStyles()
   const fetcher = useCallback(() => getOrders(), [])
   const { data: pedidos, failed, retry } = useApiQuery(fetcher)
   const [page, setPage] = useState(1)
@@ -121,7 +135,7 @@ export default function OrdersPage() {
         <ul aria-label="Tus pedidos" className={styles.list}>
           {pedidosPagina.map((pedido) => (
             <li key={pedido.id}>
-              <Card className={styles.order}>
+              <Card className={mergeClasses(styles.order, estadoStyles.franjaTarjeta(pedido.estado))}>
                 <div className={styles.orderText}>
                   <Link to={getOrderDetailPath(pedido.id)} className={styles.number}>
                     {pedido.numeroPedido}
@@ -130,12 +144,16 @@ export default function OrdersPage() {
                     {formatDate(pedido.createdAt)} · {pedido.vendedor.nombreComercial}
                   </Text>
                 </div>
-                <div className={styles.summary}>
-                  <Text weight="semibold">{formatPrice(pedido.total)}</Text>
-                  <Badge appearance="tint" color={colorDeEstado(pedido.estado)}>
-                    {etiquetaDeEstado(pedido.estado)}
-                  </Badge>
-                </div>
+                <Badge
+                  appearance="tint"
+                  size="extra-large"
+                  className={mergeClasses(styles.estado, estadoStyles.badge(pedido.estado, { destacado: true }))}
+                >
+                  {etiquetaDeEstado(pedido.estado)}
+                </Badge>
+                <Text weight="semibold" className={styles.total}>
+                  {formatPrice(pedido.total)}
+                </Text>
               </Card>
             </li>
           ))}

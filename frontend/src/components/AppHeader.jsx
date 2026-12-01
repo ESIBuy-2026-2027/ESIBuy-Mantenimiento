@@ -43,8 +43,7 @@ import { useAuth } from '../auth/useAuth'
 import { PATHS } from '../routes/paths'
 import LinkButton from './LinkButton'
 
-// Tres tamaños. En el medio se compactan los accesos con icono; en móvil, el logotipo queda arriba y debajo aparece
-// una barra de accesos que se desliza en horizontal.
+// Tres tamaños. En móvil, el logotipo y los accesos del cliente comparten una única fila.
 const MOVIL = '@media (max-width: 767px)'
 const MOVIL_ESTRECHO = '@media (max-width: 600px)'
 const MEDIO = '@media (min-width: 768px) and (max-width: 1279px)'
@@ -84,18 +83,21 @@ const useStyles = makeStyles({
     gap: tokens.spacingHorizontalM,
     padding: `${tokens.spacingVerticalL} ${tokens.spacingHorizontalL}`,
     [MOVIL]: {
-      flexWrap: 'wrap',
-      rowGap: tokens.spacingVerticalS,
+      display: 'grid',
+      gridTemplateColumns: 'max-content minmax(0, 1fr)',
+      alignItems: 'center',
+      columnGap: tokens.spacingHorizontalS,
+      rowGap: 0,
       paddingTop: `calc(${tokens.spacingVerticalM} + env(safe-area-inset-top, 0px))`,
       paddingBottom: tokens.spacingVerticalS,
       paddingLeft: tokens.spacingHorizontalM,
       paddingRight: tokens.spacingHorizontalM,
     },
     [MOVIL_ESTRECHO]: {
-      display: 'grid',
-      gridTemplateColumns: '1fr auto',
-      alignItems: 'center',
-      columnGap: tokens.spacingHorizontalS,
+      gridTemplateColumns: 'max-content minmax(0, 1fr)',
+      columnGap: tokens.spacingHorizontalXS,
+      paddingLeft: tokens.spacingHorizontalS,
+      paddingRight: tokens.spacingHorizontalS,
     },
   },
   logo: {
@@ -115,7 +117,7 @@ const useStyles = makeStyles({
     height: '34px',
     flexShrink: 0,
     objectFit: 'contain',
-    [MOVIL_ESTRECHO]: { width: '30px', height: '30px' },
+    [MOVIL_ESTRECHO]: { width: '28px', height: '28px' },
   },
   logoAccent: {
     color: tokens.colorBrandForeground1,
@@ -127,51 +129,48 @@ const useStyles = makeStyles({
     minWidth: 0,
     [MEDIO]: { gap: tokens.spacingHorizontalXS },
   },
-  // Con sesión, en el móvil la barra ocupa una fila propia bajo el logotipo y se adapta sin recortar accesos
+  // En móvil, la navegación del cliente queda a la derecha del logotipo en la misma fila.
   userActions: {
     [MOVIL]: {
-      order: 1,
-      flexBasis: '100%',
-      flexWrap: 'wrap',
-      justifyContent: 'space-between',
-      gap: tokens.spacingHorizontalXS,
-      paddingBottom: tokens.spacingVerticalXXS,
+      order: 0,
+      justifySelf: 'stretch',
+      width: '100%',
+      minWidth: 0,
+      flexWrap: 'nowrap',
+      justifyContent: 'flex-end',
+      gap: tokens.spacingHorizontalXXS,
+      paddingBottom: 0,
     },
     [MOVIL_ESTRECHO]: {
-      gridColumn: '1 / -1',
-      gridRow: '2',
-      width: '100%',
+      width: 'auto',
+      minWidth: 0,
     },
   },
-  // En móvil (<= 600px), el cliente coloca Mi perfil junto al logo (fila 1) y el resto de accesos en la fila 2
   clientNav: {
     [MOVIL_ESTRECHO]: {
-      display: 'contents',
+      display: 'flex',
+      flex: '0 1 auto',
+      minWidth: 0,
     },
   },
   clientLinks: {
-    display: 'contents',
+    display: 'flex',
+    alignItems: 'center',
+    gap: tokens.spacingHorizontalS,
     [MOVIL_ESTRECHO]: {
-      gridColumn: '1 / -1',
-      gridRow: '2',
       display: 'flex',
       alignItems: 'center',
-      justifyContent: 'space-between',
-      flexWrap: 'nowrap',
+      justifyContent: 'flex-end',
       gap: tokens.spacingHorizontalXXS,
-      width: '100%',
-      paddingBottom: tokens.spacingVerticalXXS,
+      width: 'auto',
+      paddingBottom: 0,
     },
   },
   clientProfile: {
-    display: 'contents',
-    [MOVIL_ESTRECHO]: {
-      gridColumn: '2',
-      gridRow: '1',
-      display: 'flex',
-      alignItems: 'center',
-      justifySelf: 'end',
-    },
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minWidth: 0,
   },
   item: {
     flexShrink: 0,
@@ -180,6 +179,7 @@ const useStyles = makeStyles({
   // Solo el texto de los accesos con icono se esconde en el tamaño medio
   compactLabel: {
     [MEDIO]: visuallyHidden,
+    [MOVIL]: visuallyHidden,
   },
   compactItem: {
     [MEDIO]: {
@@ -197,9 +197,14 @@ const useStyles = makeStyles({
   },
   navAction: {
     minHeight: '40px',
-    [MOVIL_CLIENTE]: TACTIL_CLIENTE,
     paddingLeft: tokens.spacingHorizontalM,
     paddingRight: tokens.spacingHorizontalM,
+    [MOVIL_CLIENTE]: {
+      ...TACTIL_CLIENTE,
+      minWidth: '36px',
+      paddingLeft: tokens.spacingHorizontalXXS,
+      paddingRight: tokens.spacingHorizontalXXS,
+    },
     borderRadius: tokens.borderRadiusCircular,
     color: '#713512',
     backgroundColor: 'transparent',
@@ -233,9 +238,17 @@ const useStyles = makeStyles({
   },
   profileTrigger: {
     minHeight: '40px',
-    [MOVIL_CLIENTE]: TACTIL_CLIENTE,
     paddingLeft: tokens.spacingHorizontalM,
     paddingRight: tokens.spacingHorizontalM,
+    [MOVIL_CLIENTE]: {
+      ...TACTIL_CLIENTE,
+      width: '44px',
+      minWidth: '44px',
+      maxWidth: '44px',
+      paddingLeft: 0,
+      paddingRight: 0,
+      justifyContent: 'center',
+    },
     borderRadius: tokens.borderRadiusCircular,
     color: '#713512',
     backgroundColor: 'transparent',
@@ -560,7 +573,7 @@ function AlertsBell() {
           )}
           aria-describedby={sinLeer > 0 ? descripcion : undefined}
         >
-          <span>Mis alertas</span>
+          <span className={styles.compactLabel}>Mis alertas</span>
         </Button>
 
         {abierto && (
@@ -698,6 +711,13 @@ function UserActions({ rol, onSignOut, disabled }) {
         <div className={styles.clientLinks}>
           <CartWidget />
           <AlertsBell />
+          <div className={styles.clientProfile}>
+            <ClientMenu
+              compact={compact}
+              onSignOut={onSignOut}
+              disabled={disabled}
+            />
+          </div>
         </div>
       )}
 
@@ -713,15 +733,7 @@ function UserActions({ rol, onSignOut, disabled }) {
         </NavLink>
       )}
 
-      {esCliente && (
-        <div className={styles.clientProfile}>
-          <ClientMenu
-            compact={compact}
-            onSignOut={onSignOut}
-            disabled={disabled}
-          />
-        </div>
-      )}
+
 
       {!esCliente && (
         <Button

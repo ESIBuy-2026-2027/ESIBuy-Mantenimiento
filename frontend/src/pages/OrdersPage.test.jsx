@@ -115,6 +115,7 @@ describe('OrdersPage: paginación', () => {
     server.use(http.get(URL_PEDIDOS, () => HttpResponse.json(pedidos)))
     await abrirMisPedidos()
 
+    await screen.findByRole('list', { name: /tus pedidos/i })
     expect(filasDePedido()).toHaveLength(10)
     expect(filasDePedido()[0]).toHaveTextContent('ESB-2026-000001')
 

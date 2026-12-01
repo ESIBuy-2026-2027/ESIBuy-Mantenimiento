@@ -37,8 +37,12 @@ const useStyles = makeStyles({
     minWidth: 'auto',
     minHeight: '40px',
     // En el móvil, 44 px de alto para el dedo, como el resto de accesos de la cabecera del cliente
-    '@media (max-width: 767px)': { minHeight: '44px' },
     padding: `0 ${tokens.spacingHorizontalM}`,
+    '@media (max-width: 767px)': {
+      minHeight: '44px',
+      paddingLeft: tokens.spacingHorizontalS,
+      paddingRight: tokens.spacingHorizontalS,
+    },
     gap: tokens.spacingHorizontalXS,
     border: '1px solid transparent',
     borderRadius: tokens.borderRadiusCircular,
@@ -62,6 +66,19 @@ const useStyles = makeStyles({
     ':hover': {
       backgroundColor: '#FCE4CC',
       color: '#963B08',
+    },
+  },
+  fabLabel: {
+    '@media (max-width: 767px)': {
+      position: 'absolute',
+      width: '1px',
+      height: '1px',
+      padding: 0,
+      margin: '-1px',
+      overflow: 'hidden',
+      clip: 'rect(0, 0, 0, 0)',
+      whiteSpace: 'nowrap',
+      border: 0,
     },
   },
   countInline: {
@@ -436,7 +453,7 @@ export default function CartWidget() {
           onClick={() => setOpenPath(open ? null : pathname)}
         >
           {/* El nombre acompaña al icono y al contador de productos. */}
-          <span>Carrito</span>
+          <span className={styles.fabLabel}>Carrito</span>
           {status === 'ready' && count > 0 && <span className={styles.countInline}>({count})</span>}
         </Button>
       </div>

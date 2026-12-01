@@ -57,6 +57,9 @@ const useStyles = makeStyles({
     aspectRatio: '4 / 3',
     overflow: 'hidden',
     backgroundColor: '#fff8f0',
+    '@media (max-width: 420px)': {
+      aspectRatio: '1 / 1',
+    },
   },
   offerCard: {
     backgroundColor: '#ffe1bd',
@@ -127,12 +130,20 @@ const useStyles = makeStyles({
     '@media (min-width: 600px)': {
       padding: `${tokens.spacingVerticalL} ${tokens.spacingHorizontalL} ${tokens.spacingVerticalS}`,
     },
+    '@media (max-width: 420px)': {
+      gap: tokens.spacingVerticalXXS,
+      padding: `${tokens.spacingVerticalS} ${tokens.spacingHorizontalS} ${tokens.spacingVerticalXXS}`,
+    },
   },
   category: {
     color: tokens.colorBrandForeground1,
     textTransform: 'uppercase',
     letterSpacing: '0.04em',
     fontWeight: tokens.fontWeightSemibold,
+    '@media (max-width: 420px)': {
+      fontSize: tokens.fontSizeBase100,
+      lineHeight: tokens.lineHeightBase100,
+    },
   },
   name: {
     display: '-webkit-box',
@@ -142,6 +153,10 @@ const useStyles = makeStyles({
     overflowWrap: 'anywhere',
     lineHeight: tokens.lineHeightBase300,
     minHeight: `calc(2 * ${tokens.lineHeightBase300})`,
+    '@media (max-width: 420px)': {
+      fontSize: tokens.fontSizeBase300,
+      lineHeight: tokens.lineHeightBase300,
+    },
   },
   rating: {
     display: 'flex',
@@ -150,6 +165,10 @@ const useStyles = makeStyles({
     gap: tokens.spacingHorizontalXS,
     marginTop: 'auto',
     paddingTop: tokens.spacingVerticalXS,
+    '@media (max-width: 420px)': {
+      fontSize: tokens.fontSizeBase200,
+      gap: tokens.spacingHorizontalXXS,
+    },
   },
   highlightedRating: {
     alignSelf: 'flex-start',
@@ -164,6 +183,10 @@ const useStyles = makeStyles({
     padding: `${tokens.spacingVerticalXS} ${tokens.spacingHorizontalM} ${tokens.spacingVerticalM}`,
     '@media (min-width: 600px)': {
       padding: `${tokens.spacingVerticalXS} ${tokens.spacingHorizontalL} ${tokens.spacingVerticalL}`,
+    },
+    '@media (max-width: 420px)': {
+      gap: tokens.spacingVerticalXS,
+      padding: `${tokens.spacingVerticalXXS} ${tokens.spacingHorizontalS} ${tokens.spacingVerticalS}`,
     },
   },
   muted: {

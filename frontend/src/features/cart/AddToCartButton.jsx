@@ -1,7 +1,7 @@
 import PropTypes from 'prop-types'
 import { useEffect, useRef, useState } from 'react'
-import { Button, Text, makeStyles, tokens } from '@fluentui/react-components'
-import { Checkmark16Regular, Cart20Regular } from '@fluentui/react-icons'
+import { Button, Text, makeStyles, mergeClasses, tokens } from '@fluentui/react-components'
+import { Checkmark24Regular, Cart24Regular } from '@fluentui/react-icons'
 import { useCart } from './useCart'
 
 // Cuánto tiempo se enseña «Añadido» antes de volver a «Añadir al carrito».
@@ -16,6 +16,31 @@ const useStyles = makeStyles({
   error: {
     color: tokens.colorPaletteRedForeground1,
   },
+  fullWidth: {
+    width: '100%',
+  },
+  mobileButton: {
+    '@media (max-width: 600px)': {
+      width: '100%',
+      minWidth: 0,
+      minHeight: '44px',
+      height: '44px',
+      padding: 0,
+    },
+  },
+  mobileLabel: {
+    '@media (max-width: 600px)': {
+      position: 'absolute',
+      width: '1px',
+      height: '1px',
+      padding: 0,
+      margin: '-1px',
+      overflow: 'hidden',
+      clip: 'rect(0, 0, 0, 0)',
+      whiteSpace: 'nowrap',
+      border: 0,
+    },
+  },
 })
 
 // Botón para añadir un producto al carrito (HU9): muestra que está añadiendo, confirma con «Añadido» y avisa si el
@@ -29,7 +54,6 @@ export default function AddToCartButton({ product, quantity = 1, appearance = 'p
 
   useEffect(() => () => clearTimeout(timer.current), [])
 
-  const buttonStyle = fullWidth ? { width: '100%' } : undefined
   const buttonLabel = {
     adding: 'Añadiendo…',
     added: 'Añadido',
@@ -38,7 +62,7 @@ export default function AddToCartButton({ product, quantity = 1, appearance = 'p
 
   if (!product.disponible || product.stock <= 0) {
     return (
-      <Button disabled appearance="outline" size={size} style={buttonStyle}>
+      <Button disabled appearance="outline" size={size} className={fullWidth ? styles.fullWidth : undefined}>
         {!product.disponible ? 'No disponible' : 'Agotado'}
       </Button>
     )
@@ -66,12 +90,15 @@ export default function AddToCartButton({ product, quantity = 1, appearance = 'p
       <Button
         appearance={appearance}
         size={size}
-        style={buttonStyle}
-        icon={phase === 'added' ? <Checkmark16Regular /> : <Cart20Regular />}
+        className={mergeClasses(fullWidth && styles.fullWidth, styles.mobileButton)}
+        icon={phase === 'added' ? <Checkmark24Regular /> : <Cart24Regular />}
+        aria-label={buttonLabel}
+        title={buttonLabel}
         disabled={phase === 'adding'}
         onClick={handleClick}
       >
-        {buttonLabel}      </Button>
+        <span className={styles.mobileLabel}>{buttonLabel}</span>
+      </Button>
       {error && (
         <Text role="alert" size={200} className={styles.error}>
           {error}

@@ -486,19 +486,64 @@ MobileCatalogFilters.propTypes = {
 }
 
 // Filtros del catálogo organizados en una fila principal y una fila compacta de opciones; en el móvil, en un cajón.
-export default function CatalogFilters(props) {
+export default function CatalogFilters({
+  search,
+  category,
+  categories,
+  minRating,
+  minPrice,
+  maxPrice,
+  priceCeiling,
+  inStock,
+  offersOnly,
+  filtersActive,
+  sort,
+  order,
+  onSearchChange,
+  onCategoryChange,
+  onMinRatingChange,
+  onPriceChange,
+  onInStockChange,
+  onOffersOnlyChange,
+  onClearFilters,
+  onSortChange,
+  onOrderChange,
+}) {
   const styles = useStyles()
   const esMovil = useEsMovil()
+  const filtros = {
+    search,
+    category,
+    categories,
+    minRating,
+    minPrice,
+    maxPrice,
+    priceCeiling,
+    inStock,
+    offersOnly,
+    filtersActive,
+    sort,
+    order,
+    onSearchChange,
+    onCategoryChange,
+    onMinRatingChange,
+    onPriceChange,
+    onInStockChange,
+    onOffersOnlyChange,
+    onClearFilters,
+    onSortChange,
+    onOrderChange,
+  }
 
   if (esMovil) {
-    return <MobileCatalogFilters filtros={props} />
+    return <MobileCatalogFilters filtros={filtros} />
   }
 
   return (
     <section className={styles.bar} aria-label="Filtros del catálogo">
-      <FilterFields filtros={props}>
-        {props.filtersActive && (
-          <Button className={styles.clear} appearance="subtle" onClick={props.onClearFilters}>
+      <FilterFields filtros={filtros}>
+        {filtersActive && (
+          <Button className={styles.clear} appearance="subtle" onClick={onClearFilters}>
             Limpiar filtros
           </Button>
         )}

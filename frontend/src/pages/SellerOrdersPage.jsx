@@ -28,9 +28,10 @@ import Pagination from '../components/Pagination'
 import { usePageStyles } from '../components/pageStyles'
 import {
   CANCELADO,
-  colorDeEstado,
+  COLORES_ESTADO,
   etiquetaDeEstado,
 } from '../features/orders/orderStatus'
+import { useOrderStatusStyles } from '../features/orders/orderStatusStyles'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { getSellerOrderDetailPath } from '../routes/paths'
 import { formatDateTime, formatPrice } from '../utils/format'
@@ -70,56 +71,25 @@ const useStyles = makeStyles({
       backgroundColor: tokens.colorNeutralBackground1Hover,
     },
   },
-  cardPagado: {
-    backgroundColor: '#EFF6FF',
-    borderTopColor: '#93C5FD',
-    borderRightColor: '#93C5FD',
-    borderBottomColor: '#93C5FD',
-    borderLeftColor: '#93C5FD',
-    ':hover': {
-      backgroundColor: '#DBEAFE',
-    },
-  },
-  cardPreparando: {
-    backgroundColor: '#FFFBEB',
-    borderTopColor: '#FCD34D',
-    borderRightColor: '#FCD34D',
-    borderBottomColor: '#FCD34D',
-    borderLeftColor: '#FCD34D',
-    ':hover': {
-      backgroundColor: '#FEF3C7',
-    },
-  },
-  cardEnviado: {
-    backgroundColor: '#FFF7ED',
-    borderTopColor: '#FDBA74',
-    borderRightColor: '#FDBA74',
-    borderBottomColor: '#FDBA74',
-    borderLeftColor: '#FDBA74',
-    ':hover': {
-      backgroundColor: '#FFEDD5',
-    },
-  },
-  cardEntregado: {
-    backgroundColor: '#F0FDF4',
-    borderTopColor: '#86EFAC',
-    borderRightColor: '#86EFAC',
-    borderBottomColor: '#86EFAC',
-    borderLeftColor: '#86EFAC',
-    ':hover': {
-      backgroundColor: '#DCFCE7',
-    },
-  },
-  cardCancelado: {
-    backgroundColor: '#FEF2F2',
-    borderTopColor: '#FCA5A5',
-    borderRightColor: '#FCA5A5',
-    borderBottomColor: '#FCA5A5',
-    borderLeftColor: '#FCA5A5',
-    ':hover': {
-      backgroundColor: '#FEE2E2',
-    },
-  },
+  // Cada tarjeta de estado con su color (COLORES_ESTADO), el mismo que el de los pedidos de la tabla
+  ...Object.fromEntries(
+    ESTADOS_TARJETAS.map((estado) => {
+      const { fondo, fondoHover, borde } = COLORES_ESTADO[estado]
+      return [
+        `card${estado}`,
+        {
+          backgroundColor: fondo,
+          borderTopColor: borde,
+          borderRightColor: borde,
+          borderBottomColor: borde,
+          borderLeftColor: borde,
+          ':hover': {
+            backgroundColor: fondoHover,
+          },
+        },
+      ]
+    }),
+  ),
   cardActive: {
     borderTopColor: '#EA580C',
     borderRightColor: '#EA580C',
@@ -206,6 +176,17 @@ const useStyles = makeStyles({
   tdRight: {
     textAlign: 'right',
   },
+  // El estado va centrado en su columna para que destaque
+  thCenter: {
+    '& > button, & > div': {
+      justifyContent: 'center',
+      width: '100%',
+    },
+  },
+  tdCenter: {
+    justifyContent: 'center',
+    textAlign: 'center',
+  },
   bold: {
     fontWeight: tokens.fontWeightSemibold,
   },
@@ -239,17 +220,7 @@ function contarArticulos(pedido) {
 export default function SellerOrdersPage() {
   const styles = usePageStyles()
   const local = useStyles()
-
-  const cardColorClass = useMemo(
-    () => ({
-      PAGADO: local.cardPagado,
-      PREPARANDO: local.cardPreparando,
-      ENVIADO: local.cardEnviado,
-      ENTREGADO: local.cardEntregado,
-      [CANCELADO]: local.cardCancelado,
-    }),
-    [local],
-  )
+  const estadoStyles = useOrderStatusStyles()
 
   const fetcher = useCallback(() => getSellerOrders(), [])
   const { data: pedidos, failed, retry } = useApiQuery(fetcher)
@@ -371,7 +342,7 @@ export default function SellerOrdersPage() {
                   type="button"
                   className={mergeClasses(
                     local.cardBtn,
-                    cardColorClass[estado],
+                    local[`card${estado}`],
                     activo && local.cardActive,
                   )}
                   onClick={() => toggleTarjeta(estado)}
@@ -462,7 +433,7 @@ export default function SellerOrdersPage() {
                   <TableHeaderCell>Cliente</TableHeaderCell>
                   <TableHeaderCell className={local.thRight}>Artículos</TableHeaderCell>
                   <TableHeaderCell className={local.thRight}>Total</TableHeaderCell>
-                  <TableHeaderCell>Estado</TableHeaderCell>
+                  <TableHeaderCell className={local.thCenter}>Estado</TableHeaderCell>
                   <TableHeaderCell aria-label="Acciones" />
                 </TableRow>
               </TableHeader>
@@ -470,7 +441,7 @@ export default function SellerOrdersPage() {
                 {pedidosFiltrados.length > 0 ? (
                   pedidosPagina.map((pedido) => (
                     <TableRow key={pedido.id}>
-                      <TableCell>
+                      <TableCell className={estadoStyles.franjaCelda(pedido.estado)}>
                         <Text className={local.bold}>{pedido.numeroPedido}</Text>
                       </TableCell>
                       <TableCell>{formatDateTime(pedido.createdAt)}</TableCell>
@@ -479,8 +450,12 @@ export default function SellerOrdersPage() {
                       <TableCell className={local.tdRight}>
                         <Text className={local.bold}>{formatPrice(pedido.total)}</Text>
                       </TableCell>
-                      <TableCell>
-                        <Badge appearance="tint" color={colorDeEstado(pedido.estado)}>
+                      <TableCell className={local.tdCenter}>
+                        <Badge
+                          appearance="tint"
+                          size="extra-large"
+                          className={estadoStyles.badge(pedido.estado, { destacado: true })}
+                        >
                           {etiquetaDeEstado(pedido.estado)}
                         </Badge>
                       </TableCell>

@@ -1911,7 +1911,7 @@ Notas:
 | HU11-CP14 | `OrderDetailPage.test.jsx` | `HU11-CP14: muestra el número, la fecha, el vendedor y la dirección de envío del pedido` | Frontend · página | AB#376 | PR #187 | ✅ |
 | HU11-CP14 | `OrderDetailPage.test.jsx` | `HU11-CP14: desglosa cada producto con su cantidad, precio unitario y subtotal, y el total` | Frontend · página | AB#376 | PR #187 | ✅ |
 | HU11-CP15 | `OrderDetailPage.test.jsx` | `HU11-CP15: la línea de tiempo marca los pasos hechos, el actual y los pendientes, con texto y fecha además del icono` | Frontend · página | AB#376 · AB#672 | PR #187 (modificado en PR pendiente) | 🔍 |
-| HU11-CP15 | `OrderDetailPage.test.jsx` | `HU11-CP15: un pedido entregado tiene los cuatro pasos completados y ninguno como actual` | Frontend · página | AB#376 · AB#672 | PR #187 (modificado en PR pendiente) | 🔍 |
+| HU11-CP15 | `OrderDetailPage.test.jsx` | `HU11-CP15: un pedido entregado tiene los tres pasos completados y ninguno como actual` | Frontend · página | AB#376 · AB#672 | PR #187 (modificado en PR pendiente) | 🔍 |
 | HU11-CP15 | `OrderDetailPage.test.jsx` | `HU11-CP15: un pedido recién pagado está en el primer paso, la preparación` | Frontend · página | AB#672 | PR pendiente | 🔍 |
 | HU11-CP16 | `OrderDetailPage.test.jsx` | `HU11-CP16: un pedido cancelado lo indica en lugar de la línea de estados del envío` | Frontend · página | AB#376 · AB#672 | PR #187 (modificado en PR pendiente) | 🔍 |
 | HU11-CP17 | `OrderDetailPage.test.jsx` | `HU11-CP17: un pedido que no existe o es de otro cliente se muestra como no encontrado` | Frontend · página | AB#376 | PR #187 | ✅ |
