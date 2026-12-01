@@ -33,6 +33,13 @@ public class AlertaMongoAdapter implements AlertaRepositoryPort {
     }
 
     @Override
+    public Set<String> clientesConAlertaSinLeer(String productoId, TipoAlerta tipo) {
+        return repository.findByProductoIdAndTipoAndLeidaFalse(productoId, tipo.name()).stream()
+                .map(AlertaDocument::getClienteId)
+                .collect(Collectors.toSet());
+    }
+
+    @Override
     public List<Alerta> buscarPorCliente(String clienteId) {
         return repository.findByClienteIdOrderByFechaDesc(clienteId).stream().map(mapper::aDominio).toList();
     }

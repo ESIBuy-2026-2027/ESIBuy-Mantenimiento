@@ -175,6 +175,20 @@ class AlertaMongoAdapterTest {
     }
 
     @Test
+    @DisplayName("HU529-CP34: se encuentran los clientes con la alerta de ese tipo y ese producto sin leer; las leídas no cuentan")
+    void encuentraLosClientesConLaAlertaSinLeer() {
+        adapter.guardarTodas(List.of(
+                Alerta.disponibilidad("c-1", "p-1", "Teclado", "", AYER),
+                Alerta.disponibilidad("c-1", "p-1", "Teclado", "", HOY),
+                Alerta.disponibilidad("c-2", "p-1", "Teclado", "", HOY).marcarComoLeida(),
+                Alerta.disponibilidad("c-3", "p-2", "Ratón", "", HOY),
+                Alerta.productoNuevo("c-4", "p-1", "Teclado", "", "cat-1", HOY)));
+
+        assertEquals(Set.of("c-1"), adapter.clientesConAlertaSinLeer("p-1", TipoAlerta.DISPONIBILIDAD));
+        assertTrue(adapter.clientesConAlertaSinLeer("p-9", TipoAlerta.DISPONIBILIDAD).isEmpty());
+    }
+
+    @Test
     @DisplayName("HU530-CP07: buscar quién tiene ya la alerta de un producto usa el índice por producto y tipo")
     void buscarQuienTieneLaAlertaUsaElIndice() {
         Document explicacion = mongoTemplate.getCollection("alertas")

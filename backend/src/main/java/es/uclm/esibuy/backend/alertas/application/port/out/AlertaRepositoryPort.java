@@ -19,6 +19,13 @@ public interface AlertaRepositoryPort {
      */
     Set<String> clientesConAlerta(String productoId, TipoAlerta tipo);
 
+    /**
+     * Los clientes que tienen una alerta de ese tipo y ese producto sin leer (AB#529): para no repetir la de
+     * disponibilidad si dos cambios a la vez la generan. Una ya leída no cuenta: si el producto se agota y vuelve otra
+     * vez, se avisa de nuevo.
+     */
+    Set<String> clientesConAlertaSinLeer(String productoId, TipoAlerta tipo);
+
     /** Las alertas de un cliente, de la más reciente a la más antigua. */
     List<Alerta> buscarPorCliente(String clienteId);
 

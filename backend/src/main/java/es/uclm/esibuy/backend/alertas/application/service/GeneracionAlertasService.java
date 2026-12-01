@@ -84,10 +84,17 @@ public class GeneracionAlertasService implements GeneracionAlertasUseCase {
         }
         // Solo hace falta saber quién es premium si ha bajado algún precio
         Set<String> premium = bajaEstandar || bajaPremium ? tiposCliente.premiumEntre(clientes) : Set.of();
+        // Quien aún no ha leído su alerta de disponibilidad de este producto no recibe otra: así dos cambios a la vez
+        // (p. ej. el vendedor repone stock mientras se cancela un pedido) no la repiten
+        Set<String> yaAvisados = vuelve
+                ? alertaRepository.clientesConAlertaSinLeer(cambio.productoId(), TipoAlerta.DISPONIBILIDAD)
+                : Set.of();
         Instant ahora = Instant.now(reloj);
         List<Alerta> alertas = new ArrayList<>();
         for (String clienteId : clientes) {
-            alertas.addAll(alertasDelCliente(clienteId, premium.contains(clienteId), vuelve, cambio, ahora));
+            boolean avisarDisponibilidad = vuelve && !yaAvisados.contains(clienteId);
+            alertas.addAll(alertasDelCliente(clienteId, premium.contains(clienteId), avisarDisponibilidad, cambio,
+                    ahora));
         }
         if (!alertas.isEmpty()) {
             alertaRepository.guardarTodas(alertas);
