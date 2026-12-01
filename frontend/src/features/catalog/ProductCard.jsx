@@ -189,7 +189,7 @@ const useStyles = makeStyles({
       padding: `${tokens.spacingVerticalXXS} ${tokens.spacingHorizontalS} ${tokens.spacingVerticalS}`,
     },
   },
-  muted:
+  muted: {
     color: tokens.colorNeutralForeground3,
   },
   error: {
