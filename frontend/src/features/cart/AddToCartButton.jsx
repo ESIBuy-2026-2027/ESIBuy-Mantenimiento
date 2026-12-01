@@ -21,8 +21,9 @@ const useStyles = makeStyles({
   },
   mobileButton: {
     '@media (max-width: 600px)': {
-      width: '44px',
-      minWidth: '44px',
+      width: '100%',
+      minWidth: 0,
+      minHeight: '44px',
       height: '44px',
       padding: 0,
     },
