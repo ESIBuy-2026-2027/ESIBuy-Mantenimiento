@@ -23,6 +23,7 @@ class UsuarioPersistidoInvalidoExceptionWebTest {
 
     private MockMvc mockMvc;
 
+    // Prueba aislada del advice: no necesita levantar el contexto completo de Spring.
     @BeforeEach
     void configurarMockMvc() {
         mockMvc = MockMvcBuilders.standaloneSetup(new ControladorDePrueba())
