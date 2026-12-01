@@ -68,6 +68,19 @@ const useStyles = makeStyles({
       color: '#963B08',
     },
   },
+  fabLabel: {
+    '@media (max-width: 767px)': {
+      position: 'absolute',
+      width: '1px',
+      height: '1px',
+      padding: 0,
+      margin: '-1px',
+      overflow: 'hidden',
+      clip: 'rect(0, 0, 0, 0)',
+      whiteSpace: 'nowrap',
+      border: 0,
+    },
+  },
   countInline: {
     marginLeft: '2px',
     color: '#B54708',
@@ -440,7 +453,7 @@ export default function CartWidget() {
           onClick={() => setOpenPath(open ? null : pathname)}
         >
           {/* El nombre acompaña al icono y al contador de productos. */}
-          <span>Carrito</span>
+          <span className={styles.fabLabel}>Carrito</span>
           {status === 'ready' && count > 0 && <span className={styles.countInline}>({count})</span>}
         </Button>
       </div>
