@@ -384,6 +384,12 @@ export default function ProductDetail({
   const [reviewsPage, setReviewsPage] = useState(1)
 
   useEffect(() => {
+    if (!reviews) return
+    const totalPages = Math.max(1, Math.ceil(reviews.length / 5))
+    setReviewsPage((current) => Math.min(current, totalPages))
+  }, [reviews])
+
+  useEffect(() => {
     const image = imageRef.current
     if (!image) return undefined
 
@@ -626,7 +632,10 @@ export default function ProductDetail({
               reviewStatus,
               productId: product.id,
               onRetryReviewStatus,
-              onReviewCreated,
+              onReviewCreated: () => {
+                setReviewsPage(1)
+                onReviewCreated()
+              },
               styles,
             })}
           </div>
