@@ -272,6 +272,7 @@ const useStyles = makeStyles({
   alertsSurface: {
     position: 'fixed',
     top: '72px',
+    left: 'auto',
     right: tokens.spacingHorizontalL,
     margin: 0,
     padding: 0,

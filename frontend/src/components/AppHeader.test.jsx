@@ -571,6 +571,7 @@ describe('AppHeader (HU45): acceso a ESIBuy Premium', () => {
     await waitFor(() => expect(campanita).toHaveAccessibleDescription(/sin leer/))
     await user.click(screen.getByRole('button', { name: 'Mis alertas' }))
     const panel = await screen.findByRole('dialog', { name: 'Alertas' })
+    expect(panel).toHaveStyle({ position: 'fixed', left: 'auto', right: '16px', margin: '0px' })
     await user.click(within(panel).getByRole('link', { name: /Ver todas las alertas/ }))
 
     await esperarRuta('/alerts')
