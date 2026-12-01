@@ -98,7 +98,14 @@ const useStyles = makeStyles({
   },
 })
 
-function Band({ images, layout, aspectRatio, tileHeight, axis, bend, speed, fade, ids, onSelect }) {
+// Si una imagen no carga (dirección rota o inalcanzable), se pone la de reserva una sola vez, para no entrar en bucle
+function usarReserva(imagen, reserva) {
+  if (imagen.dataset.reserva) return
+  imagen.dataset.reserva = 'true'
+  imagen.src = reserva
+}
+
+function Band({ images, layout, aspectRatio, tileHeight, axis, bend, speed, fade, ids, onSelect, fallbackSrc }) {
   const styles = useStyles()
   const { columns, unit } = layout
   const { orbit, tile } = ids
@@ -184,7 +191,10 @@ function Band({ images, layout, aspectRatio, tileHeight, axis, bend, speed, fade
               >
                 {img ? (
                   <img
+                    // Una imagen nueva es otro elemento: así la de reserva de una no se queda en la siguiente
+                    key={img.src}
                     src={img.src}
+                    onError={fallbackSrc ? (evento) => usarReserva(evento.currentTarget, fallbackSrc) : undefined}
                     alt={k === 0 ? (img.alt ?? '') : ''}
                     draggable={false}
                     className={styles.image}
@@ -221,6 +231,7 @@ function Band({ images, layout, aspectRatio, tileHeight, axis, bend, speed, fade
 export default function TiltedGridHero({
   images,
   onSelect,
+  fallbackSrc,
   speed = 4,
   tileHeight = 26,
   aspectRatio = 16 / 9,
@@ -324,6 +335,7 @@ export default function TiltedGridHero({
           fade={fade}
           ids={{ orbit, tile }}
           onSelect={onSelect}
+          fallbackSrc={fallbackSrc}
         />
       </div>
 
@@ -355,11 +367,13 @@ Band.propTypes = {
     tile: PropTypes.string.isRequired,
   }).isRequired,
   onSelect: PropTypes.func,
+  fallbackSrc: PropTypes.string,
 }
 
 TiltedGridHero.propTypes = {
   images: PropTypes.arrayOf(imagePropType).isRequired,
   onSelect: PropTypes.func,
+  fallbackSrc: PropTypes.string,
   speed: PropTypes.number,
   tileHeight: PropTypes.number,
   aspectRatio: PropTypes.number,

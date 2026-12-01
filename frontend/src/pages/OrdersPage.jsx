@@ -52,6 +52,14 @@ const useStyles = makeStyles({
   number: {
     fontWeight: tokens.fontWeightSemibold,
     color: tokens.colorBrandForeground1,
+    // En el móvil, el enlace al pedido ocupa 44 px de alto para el dedo sin cambiar cómo se ve ni dónde queda
+    '@media (max-width: 767px)': {
+      display: 'inline-block',
+      paddingTop: '12px',
+      paddingBottom: '12px',
+      marginTop: '-12px',
+      marginBottom: '-12px',
+    },
   },
   muted: {
     color: tokens.colorNeutralForeground3,

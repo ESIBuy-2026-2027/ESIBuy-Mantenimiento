@@ -61,7 +61,9 @@ const useStyles = makeStyles({
     '@media (max-width: 1100px)': {
       gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
     },
-    '@media (max-width: 760px)': {
+    // Rango cerrado: Griffel ordena las media queries como texto y «max-width: 760px» pisaba a la de 420 px, así que
+    // en un móvil estrecho las tarjetas se quedaban en dos columnas y se cortaban sus botones.
+    '@media (min-width: 421px) and (max-width: 760px)': {
       gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
     },
     '@media (max-width: 420px)': {

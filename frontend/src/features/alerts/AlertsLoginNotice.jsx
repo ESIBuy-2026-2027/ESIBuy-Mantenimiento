@@ -8,6 +8,8 @@ import {
   Sparkle20Filled,
 } from '@fluentui/react-icons'
 import LinkButton from '../../components/LinkButton'
+import { useDeslizarParaCerrar } from '../../hooks/useDeslizarParaCerrar'
+import { useEsMovil } from '../../hooks/useEsMovil'
 import { PATHS } from '../../routes/paths'
 import { formatPrice, resolveImageUrl } from '../../utils/format'
 import { MORADO, NARANJA, ROJO, SIN_IMAGEN, VERDE, esBajadaConPrecios, porcentajeRebaja } from './alertPresentation'
@@ -15,9 +17,13 @@ import { textoSinLeer } from './alertsText'
 import { useAlerts } from './useAlerts'
 import { useAvisoTrasIniciarSesion } from './useAvisoTrasIniciarSesion'
 
-const MOVIL = '@media (max-width: 600px)'
-// Lo que dura en pantalla antes de cerrarse sola (AB#531); no se puede cerrar antes
+// En el móvil sale arriba, compacta, como las notificaciones del teléfono, y se puede descartar deslizándola
+const MOVIL = '@media (max-width: 767px)'
+// Lo que dura en pantalla antes de cerrarse sola (AB#531); en escritorio no se puede cerrar antes; en el móvil, sí,
+// deslizándola
 const DURACION_MS = 8000
+// Lo que tarda en salir de la pantalla al descartarla deslizándola (useDeslizarParaCerrar)
+const SALIDA_MS = 200
 
 const useStyles = makeStyles({
   // Fija abajo a la derecha, por encima de la página y por debajo del carrito; en el móvil ocupa el ancho
@@ -41,10 +47,18 @@ const useStyles = makeStyles({
     animationTimingFunction: 'cubic-bezier(0.2, 0.9, 0.3, 1.2)',
     '@media (prefers-reduced-motion: reduce)': { animationName: 'none' },
     [MOVIL]: {
-      right: '12px',
-      bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))',
-      left: '12px',
+      top: 'calc(8px + env(safe-area-inset-top, 0px))',
+      right: '8px',
+      bottom: 'auto',
+      left: '8px',
       width: 'auto',
+      borderRadius: '16px',
+      animationName: {
+        from: { opacity: 0, transform: 'translateY(-24px)' },
+        to: { opacity: 1, transform: 'translateY(0)' },
+      },
+      animationDuration: '300ms',
+      animationTimingFunction: 'cubic-bezier(0.2, 0.9, 0.3, 1)',
     },
   },
   // Oculto visualmente, pero accesible para lectores de pantalla
@@ -68,6 +82,10 @@ const useStyles = makeStyles({
     color: '#FFFFFF',
     fontWeight: tokens.fontWeightBold,
     letterSpacing: '0.02em',
+    [MOVIL]: {
+      padding: `${tokens.spacingVerticalXS} ${tokens.spacingHorizontalM}`,
+      fontSize: tokens.fontSizeBase200,
+    },
   },
   bandBajada: { backgroundImage: `linear-gradient(90deg, ${ROJO}, #F97066)` },
   bandDisponible: { backgroundImage: `linear-gradient(90deg, ${VERDE}, #32D583)` },
@@ -91,7 +109,11 @@ const useStyles = makeStyles({
     columnGap: tokens.spacingHorizontalL,
     alignItems: 'center',
     padding: tokens.spacingHorizontalL,
-    [MOVIL]: { gridTemplateColumns: '80px 1fr' },
+    [MOVIL]: {
+      gridTemplateColumns: '52px 1fr',
+      columnGap: tokens.spacingHorizontalM,
+      padding: `${tokens.spacingVerticalS} ${tokens.spacingHorizontalM}`,
+    },
   },
   media: {
     position: 'relative',
@@ -100,7 +122,7 @@ const useStyles = makeStyles({
     borderRadius: '14px',
     overflow: 'hidden',
     backgroundColor: tokens.colorNeutralBackground3,
-    [MOVIL]: { width: '80px', height: '80px' },
+    [MOVIL]: { width: '52px', height: '52px', borderRadius: '10px' },
   },
   image: { display: 'block', width: '100%', height: '100%', objectFit: 'cover' },
   placeholder: { display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%' },
@@ -128,6 +150,7 @@ const useStyles = makeStyles({
     fontSize: tokens.fontSizeBase600,
     lineHeight: tokens.lineHeightBase600,
     fontWeight: tokens.fontWeightBold,
+    [MOVIL]: { fontSize: tokens.fontSizeBase400, lineHeight: tokens.lineHeightBase400 },
   },
   reasonBajada: { color: ROJO },
   reasonDisponible: { color: VERDE },
@@ -144,6 +167,7 @@ const useStyles = makeStyles({
     padding: `${tokens.spacingVerticalM} ${tokens.spacingHorizontalL}`,
     borderTop: `1px solid ${tokens.colorNeutralStroke2}`,
     backgroundColor: '#FFF8F1',
+    [MOVIL]: { padding: `${tokens.spacingVerticalXS} ${tokens.spacingHorizontalM}` },
   },
   more: { color: '#65432F', fontWeight: tokens.fontWeightSemibold },
   cta: {
@@ -152,6 +176,7 @@ const useStyles = makeStyles({
     borderRadius: tokens.borderRadiusCircular,
     ':hover': { color: '#FFFFFF', backgroundColor: '#93370D' },
     ':hover:active': { color: '#FFFFFF', backgroundColor: '#7A2E0E' },
+    [MOVIL]: { minHeight: '44px' },
   },
 })
 
@@ -174,9 +199,10 @@ function motivo(alerta) {
 
 // Notificación de alertas sin leer justo al iniciar sesión (AB#529). Desde AB#531 sale abajo a la derecha y destaca la
 // alerta sin leer más reciente: la foto del producto, el porqué en grande con el color de su tipo y, si es una rebaja,
-// los precios; si hay más, lo dice. Mientras, la campanita de la cabecera suena. No se puede cerrar: se va sola a los
-// 8 segundos (decisión del equipo) o al navegar; después sigue avisando el número de la campanita. Con el ratón encima
-// o el foco en «Ver alertas» la cuenta se para, para que no desaparezca justo al ir a pulsarlo.
+// los precios; si hay más, lo dice. Mientras, la campanita de la cabecera suena. En escritorio no se puede cerrar: se
+// va sola a los 8 segundos (decisión del equipo) o al navegar; en el móvil sale arriba, más compacta, y también se
+// descarta deslizándola. Después sigue avisando el número de la campanita. Con el ratón encima o el foco en «Ver
+// alertas» la cuenta se para, para que no desaparezca justo al ir a pulsarlo.
 export default function AlertsLoginNotice() {
   const styles = useStyles()
   const { alertas, sinLeer } = useAlerts()
@@ -187,6 +213,9 @@ export default function AlertsLoginNotice() {
   const restante = useRef(DURACION_MS)
   const visible = toca && !cerrado
   const pausado = encima || enfocado
+  // En el móvil también se puede descartar deslizándola; se quita al acabar de salir de la pantalla
+  const esMovil = useEsMovil()
+  const deslizar = useDeslizarParaCerrar(esMovil, () => setTimeout(() => setCerrado(true), SALIDA_MS))
 
   // Al pausar se guarda lo que quedaba y al seguir se cuenta solo eso
   useEffect(() => {
@@ -220,6 +249,8 @@ export default function AlertsLoginNotice() {
       className={styles.notification}
       onPointerEnter={() => setEncima(true)}
       onPointerLeave={() => setEncima(false)}
+      style={deslizar.style}
+      {...deslizar.handlers}
     >
       <output className={styles.srOnly} aria-label="Notificación de alertas">
         {`Notificación de alertas: ${tipo.etiqueta} ${producto.nombre}. ${motivo(alerta)}`}

@@ -13,6 +13,10 @@ import RatingStars from './RatingStars'
 
 const SIN_CATEGORIA = '—'
 
+// En el móvil, los botones redondos de favoritos y listas miden 44 px, lo mínimo para el dedo
+const MOVIL = '@media (max-width: 767px)'
+const TACTIL = { width: '44px', height: '44px', minWidth: '44px', maxWidth: '44px' }
+
 const useStyles = makeStyles({
   card: {
     position: 'relative',
@@ -174,6 +178,7 @@ const useStyles = makeStyles({
     right: tokens.spacingHorizontalS,
     backgroundColor: tokens.colorNeutralBackground1,
     boxShadow: tokens.shadow4,
+    [MOVIL]: TACTIL,
   },
   saveToList: {
     position: 'absolute',
@@ -181,6 +186,8 @@ const useStyles = makeStyles({
     right: tokens.spacingHorizontalS,
     backgroundColor: tokens.colorNeutralBackground1,
     boxShadow: tokens.shadow4,
+    // En el móvil, más abajo para que no se monte sobre el corazón, que es más grande
+    [MOVIL]: { ...TACTIL, top: `calc(${tokens.spacingVerticalS} + 52px)` },
   },
   listIcon: {
     color: tokens.colorBrandForeground1,

@@ -101,6 +101,10 @@ const useStyles = makeStyles({
   addButton: {
     minHeight: '40px',
     minWidth: '170px',
+    // Con sesión de cliente, en el móvil, 44 px de alto para el dedo (data-zona-cliente lo pone AppLayout)
+    '@media (max-width: 767px)': {
+      ':global(html[data-zona-cliente])': { minHeight: '44px' },
+    },
   },
   embeddedAddButton: {
     width: '100%',

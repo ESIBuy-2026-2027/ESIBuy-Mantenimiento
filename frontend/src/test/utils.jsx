@@ -62,3 +62,18 @@ export async function elegirCategoria(user, nombre, { campo = /categoría/i, den
   await user.click(selector)
   await user.click(await screen.findByRole('option', { name: nombre }))
 }
+
+// jsdom no tiene matchMedia, así que en los tests la aplicación se ve como en escritorio. Esto simula una pantalla de
+// móvil (las consultas de max-width se cumplen) hasta que se llama a la función que devuelve.
+export function simularMovil() {
+  const original = window.matchMedia
+  window.matchMedia = (consulta) => ({
+    matches: consulta.includes('max-width'),
+    media: consulta,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  })
+  return () => {
+    window.matchMedia = original
+  }
+}
