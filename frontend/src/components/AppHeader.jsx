@@ -195,13 +195,13 @@ const useStyles = makeStyles({
   },
   navAction: {
     minHeight: '40px',
+    paddingLeft: tokens.spacingHorizontalM,
+    paddingRight: tokens.spacingHorizontalM,
     [MOVIL_CLIENTE]: {
       ...TACTIL_CLIENTE,
       paddingLeft: tokens.spacingHorizontalS,
       paddingRight: tokens.spacingHorizontalS,
     },
-    paddingLeft: tokens.spacingHorizontalM,
-    paddingRight: tokens.spacingHorizontalM,
     borderRadius: tokens.borderRadiusCircular,
     color: '#713512',
     backgroundColor: 'transparent',
@@ -235,13 +235,13 @@ const useStyles = makeStyles({
   },
   profileTrigger: {
     minHeight: '40px',
+    paddingLeft: tokens.spacingHorizontalM,
+    paddingRight: tokens.spacingHorizontalM,
     [MOVIL_CLIENTE]: {
       ...TACTIL_CLIENTE,
       paddingLeft: tokens.spacingHorizontalS,
       paddingRight: tokens.spacingHorizontalS,
     },
-    paddingLeft: tokens.spacingHorizontalM,
-    paddingRight: tokens.spacingHorizontalM,
     borderRadius: tokens.borderRadiusCircular,
     color: '#713512',
     backgroundColor: 'transparent',
