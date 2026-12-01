@@ -18,7 +18,6 @@ import {
   getMostSoldProducts,
 } from '../../api/products'
 import { useApiQuery } from '../../hooks/useApiQuery'
-import { ANCHO_TARJETA } from './CatalogCarousel'
 import ProductCard from './ProductCard'
 
 const PEDIDOS = 50
@@ -145,9 +144,12 @@ const useStyles = makeStyles({
   },
   item: {
     flexShrink: 0,
-    width: ANCHO_TARJETA,
+    width: 'min(272px, 78vw)',
     display: 'flex',
     scrollSnapAlign: 'start',
+    '@media (max-width: 600px)': {
+      width: 'min(220px, 64vw)',
+    },
   },
 })
 
@@ -788,8 +790,11 @@ export default function OffersStrip({
   }
 
   const handleMoveCarousel = (direction) => {
-    viewportRef.current?.scrollBy({
-      left: direction * (ANCHO_TARJETA_PX + SEPARACION_TARJETAS_PX),
+    const viewport = viewportRef.current
+    if (!viewport) return
+
+    viewport.scrollBy({
+      left: direction * Math.min(viewport.clientWidth * 0.8, ANCHO_TARJETA_PX + SEPARACION_TARJETAS_PX),
       behavior: 'smooth',
     })
   }
