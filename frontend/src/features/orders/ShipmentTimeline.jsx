@@ -5,7 +5,6 @@ import {
   Checkmark24Regular,
   Home24Regular,
   Send24Regular,
-  VehicleTruckProfile24Regular,
 } from '@fluentui/react-icons'
 import { formatDate } from '../../utils/format'
 import { PASOS_DEL_ENVIO, etiquetaDelPaso, fechaDelPaso, indiceDelPaso } from './orderStatus'
@@ -133,7 +132,6 @@ const useStyles = makeStyles({
 const ICONOS_DE_PASO = {
   PREPARANDO: Box24Regular,
   ENVIADO: Send24Regular,
-  EN_REPARTO: VehicleTruckProfile24Regular,
   ENTREGADO: Home24Regular,
 }
 
@@ -154,10 +152,10 @@ function textoDeEntrega({ entregado, fechaEntrega, fechaEstimadaEntrega }) {
     : 'Fecha estimada de entrega no disponible todavía'
 }
 
-// Línea de tiempo del envío (PBI 540): preparación, enviado, en reparto y entregado. Cada paso se distingue por su
-// icono (un tick si está completado), por la forma de su círculo y por un texto visible (completado, estado actual o
-// pendiente), no solo por el color; los pasos con fecha la muestran. Debajo, la fecha estimada de entrega (o la real
-// una vez entregado). En pantallas estrechas va en vertical y en las anchas en horizontal.
+// Línea de tiempo del envío: preparación, enviado y entregado. Cada paso se distingue por su icono (un tick si está
+// completado), por la forma de su círculo y por un texto visible (completado, estado actual o pendiente), no solo por
+// el color; los pasos con fecha la muestran. Debajo, la fecha estimada de entrega (o la real una vez entregado). En
+// pantallas estrechas va en vertical y en las anchas en horizontal.
 export default function ShipmentTimeline({ estado, historial, fechaEstimadaEntrega, fechaEntrega }) {
   const styles = useStyles()
   const indiceActual = indiceDelPaso(estado)

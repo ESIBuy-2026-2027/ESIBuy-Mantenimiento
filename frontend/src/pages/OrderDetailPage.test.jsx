@@ -27,7 +27,7 @@ async function abrirPedido(id) {
   renderApp(`/orders/${id}`)
 }
 
-// Los pasos del seguimiento, en orden: preparación, enviado, en reparto y entregado
+// Los pasos del seguimiento, en orden: preparación, enviado y entregado
 const pasosDelEnvio = () => within(screen.getByRole('list', { name: /pasos del envío/i })).getAllByRole('listitem')
 
 describe('OrderDetailPage (HU11): detalle', () => {
@@ -63,17 +63,15 @@ describe('OrderDetailPage (HU11): detalle', () => {
     await abrirPedido('o-103')
 
     await screen.findByRole('list', { name: /pasos del envío/i })
-    const [preparacion, enviado, enReparto, entregado] = pasosDelEnvio()
+    const [preparacion, enviado, entregado] = pasosDelEnvio()
     expect(preparacion).toHaveTextContent('Preparación')
     expect(preparacion).toHaveTextContent('Completado')
     expect(preparacion).toHaveTextContent('30/10/2026')
     expect(preparacion).not.toHaveAttribute('aria-current')
     expect(enviado).toHaveTextContent('Enviado')
-    expect(enviado).toHaveTextContent('Completado')
+    expect(enviado).toHaveTextContent('Estado actual')
     expect(enviado).toHaveTextContent('01/11/2026')
-    expect(enReparto).toHaveTextContent('En reparto')
-    expect(enReparto).toHaveTextContent('Estado actual')
-    expect(enReparto).toHaveAttribute('aria-current', 'step')
+    expect(enviado).toHaveAttribute('aria-current', 'step')
     expect(entregado).toHaveTextContent('Entregado')
     expect(entregado).toHaveTextContent('Pendiente')
     expect(entregado).not.toHaveTextContent(/\d{2}\/\d{2}\/\d{4}/)

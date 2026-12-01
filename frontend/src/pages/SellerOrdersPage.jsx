@@ -28,7 +28,6 @@ import Pagination from '../components/Pagination'
 import { usePageStyles } from '../components/pageStyles'
 import {
   CANCELADO,
-  PASOS_DEL_ENVIO,
   colorDeEstado,
   etiquetaDeEstado,
 } from '../features/orders/orderStatus'
@@ -36,8 +35,7 @@ import { useApiQuery } from '../hooks/useApiQuery'
 import { getSellerOrderDetailPath } from '../routes/paths'
 import { formatDateTime, formatPrice } from '../utils/format'
 
-const PAGE_SIZE = 10
-const ESTADOS_TARJETAS = [...PASOS_DEL_ENVIO, CANCELADO]
+const ESTADOS_TARJETAS = ['PAGADO', 'PREPARANDO', 'ENVIADO', 'ENTREGADO', CANCELADO]
 const MAX_IMPORTE_DEFECTO = 200
 
 const useStyles = makeStyles({
@@ -99,16 +97,6 @@ const useStyles = makeStyles({
     borderLeftColor: '#FDBA74',
     ':hover': {
       backgroundColor: '#FFEDD5',
-    },
-  },
-  cardEnReparto: {
-    backgroundColor: '#EFF6FF',
-    borderTopColor: '#93C5FD',
-    borderRightColor: '#93C5FD',
-    borderBottomColor: '#93C5FD',
-    borderLeftColor: '#93C5FD',
-    ':hover': {
-      backgroundColor: '#DBEAFE',
     },
   },
   cardEntregado: {
@@ -256,7 +244,6 @@ export default function SellerOrdersPage() {
       PAGADO: local.cardPagado,
       PREPARANDO: local.cardPreparando,
       ENVIADO: local.cardEnviado,
-      EN_REPARTO: local.cardEnReparto,
       ENTREGADO: local.cardEntregado,
       [CANCELADO]: local.cardCancelado,
     }),

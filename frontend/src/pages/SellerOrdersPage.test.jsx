@@ -14,6 +14,7 @@ describe('SellerOrdersPage', () => {
     // Cada fila abre su detalle con «Ver detalle»
     const fila = (await screen.findByText('ESB-2026-000103')).closest('tr')
     expect(screen.getAllByText(/Carlos Cliente/i).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: /reparto/i })).not.toBeInTheDocument()
     await user.click(within(fila).getByRole('link', { name: 'Ver detalle' }))
 
     await waitFor(() =>
