@@ -480,7 +480,7 @@ export default function SellerOrdersPage() {
               </TableHeader>
               <TableBody>
                 {pedidosFiltrados.length > 0 ? (
-                  pedidosFiltrados.map((pedido) => (
+                  pedidosPagina.map((pedido) => (
                     <TableRow key={pedido.id}>
                       <TableCell>
                         <Text className={local.bold}>{pedido.numeroPedido}</Text>
