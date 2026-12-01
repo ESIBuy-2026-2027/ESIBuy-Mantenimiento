@@ -109,7 +109,7 @@ describe('SellerStatistics (HU17): stock', () => {
       ['Webcam Full HD', 'Sin stock', 'Modificar stock'],
     ])
     for (const enlace of within(productosSinStock).getAllByRole('link', { name: 'Modificar stock' })) {
-      expect(enlace).toHaveAttribute('href', expect.stringMatching(/^\/seller\/products\/p-\\d+\/edit$/))
+      expect(enlace).toHaveAttribute('href', expect.stringMatching(/^\/seller\/products\/p-\d+\/edit$/))
     }
     expect(cifra(stock, 'No disponibles')).toHaveTextContent('3')
   })
