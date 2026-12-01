@@ -13,9 +13,9 @@ permissions:
 
 jobs:
   backend:
-    name: Backend - Maven verify
+    name: Backend - prueba focalizada INVALID_DNI
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: backend
@@ -31,5 +31,5 @@ jobs:
           cache: maven
           cache-dependency-path: backend/pom.xml
 
-      - name: Ejecutar pruebas y verificación de cobertura
-        run: mvn -B verify
+      - name: Compilar y ejecutar únicamente la prueba de INVALID_DNI
+        run: mvn -B -Dtest=UsuarioPersistidoInvalidoExceptionWebTest test
