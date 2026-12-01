@@ -143,7 +143,7 @@ const useStyles = makeStyles({
       width: '100%',
     },
   },
-  // En móvil (<= 600px), el cliente coloca Mi perfil junto al logo (fila 1) y el resto de accesos en la fila 2
+  // En móvil (<= 600px), los tres accesos del cliente comparten la segunda fila.
   clientNav: {
     [MOVIL_ESTRECHO]: {
       display: 'contents',
@@ -195,7 +195,11 @@ const useStyles = makeStyles({
   },
   navAction: {
     minHeight: '40px',
-    [MOVIL_CLIENTE]: TACTIL_CLIENTE,
+    [MOVIL_CLIENTE]: {
+      ...TACTIL_CLIENTE,
+      paddingLeft: tokens.spacingHorizontalS,
+      paddingRight: tokens.spacingHorizontalS,
+    },
     paddingLeft: tokens.spacingHorizontalM,
     paddingRight: tokens.spacingHorizontalM,
     borderRadius: tokens.borderRadiusCircular,
@@ -231,7 +235,11 @@ const useStyles = makeStyles({
   },
   profileTrigger: {
     minHeight: '40px',
-    [MOVIL_CLIENTE]: TACTIL_CLIENTE,
+    [MOVIL_CLIENTE]: {
+      ...TACTIL_CLIENTE,
+      paddingLeft: tokens.spacingHorizontalS,
+      paddingRight: tokens.spacingHorizontalS,
+    },
     paddingLeft: tokens.spacingHorizontalM,
     paddingRight: tokens.spacingHorizontalM,
     borderRadius: tokens.borderRadiusCircular,
