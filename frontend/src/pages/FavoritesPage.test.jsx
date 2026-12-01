@@ -524,6 +524,7 @@ describe('FavoritesPage: paginación', () => {
     const user = userEvent.setup()
     await abrirMisFavoritos(favoritos)
 
+    await screen.findByRole('list', { name: 'Tus favoritos' })
     expect(filas()).toHaveLength(10)
     expect(screen.getByText('Mostrando 1–10 de 12 productos favoritos')).toBeInTheDocument()
 

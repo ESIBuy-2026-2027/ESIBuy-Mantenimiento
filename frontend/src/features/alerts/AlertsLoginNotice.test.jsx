@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../mocks/server'
 import { abrirSesionPorApi, renderApp } from '../../test/renderApp'
-import { espiarFetch, peticionesAtendidas } from '../../test/utils'
+import { espiarFetch, peticionesAtendidas, simularMovil } from '../../test/utils'
 
 // Aviso de alertas sin leer justo al iniciar sesión (AB#529): el login lleva al cliente a su inicio con
 // `state.trasIniciarSesion`, y ahí se avisa si tiene alertas sin leer, con un enlace a «Mis alertas».
@@ -198,6 +198,66 @@ describe('AlertsLoginNotice · alerta destacada', () => {
 
     await user.keyboard('{Escape}')
 
+    expect(screen.getByText(AVISO)).toBeInTheDocument()
+  })
+})
+
+// Arrastra la notificación con un dedo, de (x, y) a (x + dx, y + dy)
+function arrastrar(elemento, dx, dy = 0) {
+  const inicio = { clientX: 150, clientY: 60 }
+  const fin = { clientX: 150 + dx, clientY: 60 + dy }
+  fireEvent.touchStart(elemento, { touches: [inicio], changedTouches: [inicio] })
+  fireEvent.touchMove(elemento, { touches: [fin], changedTouches: [fin] })
+  fireEvent.touchEnd(elemento, { touches: [], changedTouches: [fin] })
+}
+
+describe('AlertsLoginNotice en el móvil', () => {
+  let restaurar = () => {}
+
+  afterEach(() => {
+    restaurar()
+    restaurar = () => {}
+  })
+
+  it('movil-notificaciones: en el móvil se descarta deslizándola hacia un lado', async () => {
+    restaurar = simularMovil()
+    const notificacion = await abrirNotificacion()
+
+    arrastrar(notificacion, 150)
+
+    await waitFor(() => expect(screen.queryByText(AVISO)).not.toBeInTheDocument())
+  })
+
+  it('movil-notificaciones: en el móvil también se descarta deslizándola hacia arriba', async () => {
+    restaurar = simularMovil()
+    const notificacion = await abrirNotificacion()
+
+    arrastrar(notificacion, 0, -40)
+
+    await waitFor(() => expect(screen.queryByText(AVISO)).not.toBeInTheDocument())
+  })
+
+  it('movil-notificaciones: un arrastre corto no la descarta y sigue yéndose sola a los 8 segundos', async () => {
+    restaurar = simularMovil()
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const notificacion = await abrirNotificacion()
+
+    arrastrar(notificacion, 30)
+    arrastrar(notificacion, 0, 60)
+    await pasar(1000)
+    expect(screen.getByText(AVISO)).toBeInTheDocument()
+
+    await pasar(8000)
+    expect(screen.queryByText(AVISO)).not.toBeInTheDocument()
+  })
+
+  it('movil-notificaciones: en escritorio deslizarla no la cierra', async () => {
+    const notificacion = await abrirNotificacion()
+
+    arrastrar(notificacion, 150)
+    arrastrar(notificacion, 0, -40)
+
+    await new Promise((resolver) => setTimeout(resolver, 300))
     expect(screen.getByText(AVISO)).toBeInTheDocument()
   })
 })

@@ -6,8 +6,6 @@ import {
   ArrowLeft20Regular,
   ArrowRight20Regular,
   ArrowTrending20Regular,
-  Pause20Regular,
-  Play20Regular,
   Star16Filled,
   Tag24Regular,
 } from '@fluentui/react-icons'
@@ -18,7 +16,6 @@ import {
   getMostSoldProducts,
 } from '../../api/products'
 import { useApiQuery } from '../../hooks/useApiQuery'
-import { ANCHO_TARJETA } from './CatalogCarousel'
 import ProductCard from './ProductCard'
 
 const PEDIDOS = 50
@@ -49,13 +46,20 @@ const useStyles = makeStyles({
     justifyContent: 'space-between',
     gap: tokens.spacingHorizontalM,
     flexWrap: 'wrap',
+    '@media (max-width: 600px)': {
+      display: 'block',
+    },
   },
   tabs: {
     display: 'flex',
     alignItems: 'center',
-    flexWrap: 'wrap',
+    flexWrap: 'nowrap',
     gap: tokens.spacingHorizontalXS,
     minWidth: 0,
+    width: '100%',
+    flex: '1 1 100%',
+    maxWidth: '100%',
+    overflowX: 'visible',
   },
   tab: {
     display: 'inline-flex',
@@ -63,6 +67,9 @@ const useStyles = makeStyles({
     gap: tokens.spacingHorizontalS,
     minHeight: '44px',
     padding: `0 ${tokens.spacingHorizontalM}`,
+    flex: '1 1 0',
+    justifyContent: 'center',
+    minWidth: 0,
     border: '1px solid transparent',
     borderRadius: tokens.borderRadiusCircular,
     backgroundColor: 'transparent',
@@ -79,6 +86,14 @@ const useStyles = makeStyles({
       outline: `2px solid ${tokens.colorStrokeFocus2}`,
       outlineOffset: '2px',
     },
+    '@media (max-width: 600px)': {
+      minHeight: '40px',
+      gap: tokens.spacingHorizontalXXS,
+      paddingLeft: tokens.spacingHorizontalXS,
+      paddingRight: tokens.spacingHorizontalXS,
+      fontSize: tokens.fontSizeBase200,
+      whiteSpace: 'nowrap',
+    },
   },
   tabSelected: {
     color: '#8f3d0c',
@@ -89,12 +104,31 @@ const useStyles = makeStyles({
     color: '#c65b17',
     flexShrink: 0,
   },
-  controls: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: tokens.spacingHorizontalXS,
-    flexShrink: 0,
+  carouselContainer: {
+    position: 'relative',
+    minWidth: 0,
   },
+  carouselArrow: {
+    position: 'absolute',
+    zIndex: 2,
+    top: '50%',
+    transform: 'translateY(-50%)',
+    width: '40px',
+    minWidth: '40px',
+    height: '40px',
+    padding: 0,
+    borderRadius: tokens.borderRadiusCircular,
+    color: '#713512',
+    backgroundColor: 'rgba(255, 250, 245, 0.96)',
+    border: '1px solid #EFAE79',
+    boxShadow: tokens.shadow8,
+    ':hover': {
+      color: '#A83F08',
+      backgroundColor: '#FFF0E2',
+    },
+  },
+  carouselArrowLeft: { left: tokens.spacingHorizontalS },
+  carouselArrowRight: { right: tokens.spacingHorizontalS },
   emptyState: {
     display: 'grid',
     placeItems: 'center',
@@ -113,6 +147,8 @@ const useStyles = makeStyles({
   },
   viewportStatic: {
     overflowX: 'auto',
+    paddingLeft: '48px',
+    paddingRight: '48px',
     scrollBehavior: 'smooth',
     scrollSnapType: 'x mandatory',
     scrollbarWidth: 'none',
@@ -145,9 +181,12 @@ const useStyles = makeStyles({
   },
   item: {
     flexShrink: 0,
-    width: ANCHO_TARJETA,
+    width: 'min(272px, 78vw)',
     display: 'flex',
     scrollSnapAlign: 'start',
+    '@media (max-width: 600px)': {
+      width: 'min(220px, 64vw)',
+    },
   },
 })
 
@@ -330,17 +369,14 @@ function useRepetidasSinFoco(listRef, activa) {
 // pulsado, pero no debe dejarla parada: por eso solo cuenta el foco visible.
 function usePausaPorInteraccion(viewportRef, activa) {
   const [conRaton, setConRaton] = useState(false)
-  const [conTeclado, setConTeclado] = useState(false)
 
   useEffect(() => {
     const zona = viewportRef.current
     if (!activa || !zona) return undefined
 
     const escuchas = {
-      pointerenter: () => setConRaton(true),
-      pointerleave: () => setConRaton(false),
-      focusin: (evento) => setConTeclado(evento.target.matches(':focus-visible')),
-      focusout: () => setConTeclado(false),
+      mouseenter: () => setConRaton(true),
+      mouseleave: () => setConRaton(false),
     }
     const entradas = Object.entries(escuchas)
     entradas.forEach(([tipo, escucha]) => zona.addEventListener(tipo, escucha))
@@ -348,7 +384,7 @@ function usePausaPorInteraccion(viewportRef, activa) {
     return () => entradas.forEach(([tipo, escucha]) => zona.removeEventListener(tipo, escucha))
   }, [viewportRef, activa])
 
-  return activa && (conRaton || conTeclado)
+  return activa && conRaton
 }
 
 // -----------------------------------------------------------------------------
@@ -423,55 +459,6 @@ FeaturedTabs.propTypes = {
 // -----------------------------------------------------------------------------
 // Controles del carrusel
 // -----------------------------------------------------------------------------
-
-function OffersControls({
-  activeTab,
-  pausedByUser,
-  onTogglePause,
-  onMove,
-}) {
-  const styles = useStyles()
-
-  if (activeTab === 'ofertas') {
-    return (
-      <div className={styles.controls}>
-        <Button
-          appearance="subtle"
-          icon={pausedByUser ? <Play20Regular /> : <Pause20Regular />}
-          aria-pressed={pausedByUser}
-          onClick={onTogglePause}
-        >
-          {pausedByUser ? 'Reanudar' : 'Pausar'}
-        </Button>
-      </div>
-    )
-  }
-
-  return (
-    <div className={styles.controls}>
-      <Button
-        appearance="subtle"
-        icon={<ArrowLeft20Regular />}
-        aria-label="Productos anteriores"
-        onClick={() => onMove(-1)}
-      />
-
-      <Button
-        appearance="subtle"
-        icon={<ArrowRight20Regular />}
-        aria-label="Productos siguientes"
-        onClick={() => onMove(1)}
-      />
-    </div>
-  )
-}
-
-OffersControls.propTypes = {
-  activeTab: PropTypes.string.isRequired,
-  pausedByUser: PropTypes.bool.isRequired,
-  onTogglePause: PropTypes.func.isRequired,
-  onMove: PropTypes.func.isRequired,
-}
 
 // -----------------------------------------------------------------------------
 // Presentación de productos
@@ -664,35 +651,56 @@ function OffersViewport({
   paused,
   listRef,
   viewportRef,
+  onMove,
 }) {
   const styles = useStyles()
   const isOffers = activeTab === 'ofertas'
 
   return (
-    <div
-      ref={viewportRef}
-      id={`${headingId}-panel`}
-      role="tabpanel"
-      aria-labelledby={`${headingId}-tab-${activeTab}`}
-      className={mergeClasses(
-        styles.viewport,
-        !isOffers && styles.viewportStatic,
+    <div className={styles.carouselContainer}>
+      {!isOffers && (
+        <>
+          <Button
+            appearance="subtle"
+            icon={<ArrowLeft20Regular />}
+            aria-label="Productos anteriores"
+            className={mergeClasses(styles.carouselArrow, styles.carouselArrowLeft)}
+            onClick={() => onMove(-1)}
+          />
+          <Button
+            appearance="subtle"
+            icon={<ArrowRight20Regular />}
+            aria-label="Productos siguientes"
+            className={mergeClasses(styles.carouselArrow, styles.carouselArrowRight)}
+            onClick={() => onMove(1)}
+          />
+        </>
       )}
-    >
-      <ProductsContent
-        query={query}
-        products={products}
-        cards={cards}
-        activeTab={activeTab}
-        categoryNames={categoryNames}
-        favoritos={favoritos}
-        onAddFavorite={onAddFavorite}
-        onRemoveFavorite={onRemoveFavorite}
-        enAlgunaLista={enAlgunaLista}
-        onSaveToList={onSaveToList}
-        listRef={listRef}
-        paused={paused}
-      />
+      <div
+        ref={viewportRef}
+        id={`${headingId}-panel`}
+        role="tabpanel"
+        aria-labelledby={`${headingId}-tab-${activeTab}`}
+        className={mergeClasses(
+          styles.viewport,
+          !isOffers && styles.viewportStatic,
+        )}
+      >
+        <ProductsContent
+          query={query}
+          products={products}
+          cards={cards}
+          activeTab={activeTab}
+          categoryNames={categoryNames}
+          favoritos={favoritos}
+          onAddFavorite={onAddFavorite}
+          onRemoveFavorite={onRemoveFavorite}
+          enAlgunaLista={enAlgunaLista}
+          onSaveToList={onSaveToList}
+          listRef={listRef}
+          paused={paused}
+        />
+      </div>
     </div>
   )
 }
@@ -712,6 +720,7 @@ OffersViewport.propTypes = {
   paused: PropTypes.bool.isRequired,
   listRef: PropTypes.object.isRequired,
   viewportRef: PropTypes.object.isRequired,
+  onMove: PropTypes.func.isRequired,
 }
 
 // -----------------------------------------------------------------------------
@@ -743,7 +752,6 @@ export default function OffersStrip({
   const { rankings, loadRanking } = useRankings()
 
   const [activeTab, setActiveTab] = useState('ofertas')
-  const [pausedByUser, setPausedByUser] = useState(false)
 
   const listRef = useRef(null)
   const viewportRef = useRef(null)
@@ -765,7 +773,7 @@ export default function OffersStrip({
   const interactuando = usePausaPorInteraccion(viewportRef, activeTab === 'ofertas')
   useRepetidasSinFoco(listRef, hasLoop)
 
-  const paused = pausedByUser || interactuando
+  const paused = interactuando
   const copies = calcularCopias(offers, hasLoop)
 
   const cards = obtenerTarjetas(
@@ -788,14 +796,15 @@ export default function OffersStrip({
   }
 
   const handleMoveCarousel = (direction) => {
-    viewportRef.current?.scrollBy({
-      left: direction * (ANCHO_TARJETA_PX + SEPARACION_TARJETAS_PX),
+    const viewport = viewportRef.current
+    if (!viewport) return
+
+    const firstCardWidth = viewport.querySelector('li')?.getBoundingClientRect().width ?? ANCHO_TARJETA_PX
+
+    viewport.scrollBy({
+      left: direction * (firstCardWidth + SEPARACION_TARJETAS_PX),
       behavior: 'smooth',
     })
-  }
-
-  const handleTogglePause = () => {
-    setPausedByUser((value) => !value)
   }
 
   return (
@@ -808,13 +817,6 @@ export default function OffersStrip({
           activeTab={activeTab}
           headingId={headingId}
           onSelectTab={handleSelectTab}
-        />
-
-        <OffersControls
-          activeTab={activeTab}
-          pausedByUser={pausedByUser}
-          onTogglePause={handleTogglePause}
-          onMove={handleMoveCarousel}
         />
       </div>
 
@@ -833,6 +835,7 @@ export default function OffersStrip({
         paused={paused}
         listRef={listRef}
         viewportRef={viewportRef}
+        onMove={handleMoveCarousel}
       />
     </section>
   )

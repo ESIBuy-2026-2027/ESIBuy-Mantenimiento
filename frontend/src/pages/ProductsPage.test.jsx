@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { server } from '../mocks/server'
 import { abrirSesionPorApi, renderApp } from '../test/renderApp'
-import { espiarFetch, peticionesAtendidas } from '../test/utils'
+import { espiarFetch, peticionesAtendidas, simularMovil } from '../test/utils'
 
 const CLIENTE = 'cliente@esibuy.test'
 const TAMANO_PAGINA = '10'
@@ -980,7 +980,20 @@ describe('ProductsPage (HU7): catálogo con ofertas y listado único', () => {
     ).toBeInTheDocument()
   })
 
-  it('permite pausar la cinta de ofertas', async () => {
+  it('muestra las flechas integradas en los extremos de los tops, no en la cabecera', async () => {
+    const user = userEvent.setup()
+    await abrirCatalogo()
+
+    expect(screen.queryByRole('button', { name: 'Productos anteriores' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'Más vendidos' }))
+
+    await screen.findByRole('tabpanel')
+    const destacados = screen.getByRole('region', { name: 'Productos destacados' })
+    expect(within(destacados).getByRole('button', { name: 'Productos anteriores' })).toBeInTheDocument()
+    expect(within(destacados).getByRole('button', { name: 'Productos siguientes' })).toBeInTheDocument()
+  })
+
+  it('pausa la cinta de ofertas únicamente mientras el ratón está encima', async () => {
     const user = userEvent.setup()
     await abrirCatalogo()
 
@@ -988,12 +1001,12 @@ describe('ProductsPage (HU7): catálogo con ofertas y listado único', () => {
       name: /productos en oferta/i,
     })
 
-    await user.click(screen.getByRole('button', { name: 'Pausar' }))
-
-    expect(
-      screen.getByRole('button', { name: 'Reanudar' }),
-    ).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByRole('button', { name: /pausar|reanudar/i })).not.toBeInTheDocument()
+    await user.hover(ofertas)
     expect(ofertas).toHaveStyle({ animationPlayState: 'paused' })
+
+    await user.unhover(ofertas)
+    await waitFor(() => expect(ofertas).toHaveStyle({ animationPlayState: 'running' }))
   })
 
   it('mantiene visibles los filtros y el listado completo al entrar', async () => {
@@ -1093,5 +1106,80 @@ describe('ProductsPage (HU7): catálogo con ofertas y listado único', () => {
     await user.unhover(ofertas)
 
     await waitFor(() => expect(ofertas).toHaveStyle({ animationPlayState: 'running' }))
+  })
+})
+
+// Abre el cajón de filtros y pone el foco en su primer campo, como al tocarlo. En jsdom, el modalizer de Fluent
+// (tabster) a veces no ve entrar el foco cuando el cajón se lo da a sí mismo y lo deja con aria-hidden; en el
+// navegador el foco pasa a un botón del cajón y queda accesible (comprobado en Edge).
+// El cajón se busca sin nombre: Testing Library no calcula el nombre de un elemento con aria-hidden (aunque se pida
+// hidden: true), así que buscarlo por «Filtros» fallaba al azar. El nombre se comprueba aparte con su aria-label.
+async function abrirCajonDeFiltros(user) {
+  await user.click(screen.getByRole('button', { name: /^Filtros/ }))
+  const cajon = await screen.findByRole('dialog', { hidden: true })
+  expect(cajon).toHaveAttribute('aria-label', 'Filtros')
+  act(() => within(cajon).getByRole('combobox', { name: /categoría/i, hidden: true }).focus())
+  await waitFor(() => expect(cajon).not.toHaveAttribute('aria-hidden'))
+  return cajon
+}
+
+describe('ProductsPage en el móvil: filtros en un cajón', () => {
+  let restaurar
+
+  beforeEach(() => {
+    restaurar = simularMovil()
+  })
+
+  afterEach(() => {
+    restaurar()
+  })
+
+  it('movil-filtros: el buscador queda a la vista y el resto de filtros se abre con «Filtros» en un cajón', async () => {
+    const user = userEvent.setup()
+    await abrirCatalogo()
+
+    expect(screen.queryByRole('checkbox', { name: 'Solo en stock' })).not.toBeInTheDocument()
+
+    const cajon = await abrirCajonDeFiltros(user)
+    expect(within(cajon).getByRole('combobox', { name: /categoría/i })).toBeInTheDocument()
+    expect(within(cajon).getByRole('slider', { name: 'Precio mínimo' })).toBeInTheDocument()
+    expect(within(cajon).getByRole('combobox', { name: /valoración mínima/i })).toBeInTheDocument()
+    expect(within(cajon).getByRole('combobox', { name: 'Ordenar por' })).toBeInTheDocument()
+    expect(within(cajon).getByRole('checkbox', { name: 'Solo ofertas' })).toBeInTheDocument()
+    expect(within(cajon).getByRole('button', { name: 'Limpiar filtros' })).toBeDisabled()
+    expect(within(cajon).getByRole('button', { name: 'Ver resultados' })).toBeInTheDocument()
+  })
+
+  it('movil-filtros: los filtros del cajón se aplican al momento, el botón los cuenta y «Ver resultados» cierra', async () => {
+    const user = userEvent.setup()
+    const peticiones = capturarPeticiones()
+    await abrirCatalogo()
+
+    const cajon = await abrirCajonDeFiltros(user)
+    await user.click(within(cajon).getByRole('checkbox', { name: 'Solo en stock' }))
+
+    await waitFor(() => {
+      expect(peticiones.some((peticion) => peticion.get('inStock') === 'true')).toBe(true)
+    })
+
+    await user.click(within(cajon).getByRole('button', { name: 'Ver resultados' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Filtros' })).not.toBeInTheDocument())
+    expect(await screen.findByRole('button', { name: 'Filtros (1)' })).toBeInTheDocument()
+  })
+
+  it('movil-filtros: «Limpiar filtros» del cajón quita los filtros puestos', async () => {
+    const user = userEvent.setup()
+    const peticiones = capturarPeticiones()
+    await abrirCatalogo()
+
+    const cajon = await abrirCajonDeFiltros(user)
+    await user.click(within(cajon).getByRole('checkbox', { name: 'Solo ofertas' }))
+    await waitFor(() => expect(ultima(peticiones).get('offersOnly')).toBe('true'))
+
+    await user.click(within(cajon).getByRole('button', { name: 'Limpiar filtros' }))
+
+    await waitFor(() => expect(ultima(peticiones).get('offersOnly')).not.toBe('true'))
+    expect(within(cajon).getByRole('checkbox', { name: 'Solo ofertas' })).not.toBeChecked()
   })
 })

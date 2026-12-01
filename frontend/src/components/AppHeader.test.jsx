@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { RouterProvider, createMemoryRouter } from 'react-router-dom'
-import { FluentProvider, webLightTheme } from '@fluentui/react-components'
+import { FluentProvider, tokens, webLightTheme } from '@fluentui/react-components'
 import AuthProvider from '../auth/AuthProvider'
 import { server } from '../mocks/server'
 import LoginPage from '../pages/LoginPage'
@@ -219,7 +219,11 @@ describe('AppHeader', () => {
     renderApp('/products')
 
     const nav = await screen.findByRole('navigation', { name: 'Cuenta' })
-    expect(await within(nav).findByRole('button', { name: 'Mis alertas' })).toBeInTheDocument()
+    const carrito = await within(nav).findByRole('button', { name: 'Carrito, vacío' })
+    const alertas = within(nav).getByRole('button', { name: 'Mis alertas' })
+    const perfil = within(nav).getByRole('button', { name: 'Mi perfil' })
+    expect(carrito.compareDocumentPosition(alertas) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(alertas.compareDocumentPosition(perfil) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(within(nav).queryByRole('link', { name: 'Favoritos' })).not.toBeInTheDocument()
     expect(within(nav).queryByRole('link', { name: 'Listas de deseos' })).not.toBeInTheDocument()
     await user.click(within(nav).getByRole('button', { name: 'Mi perfil' }))
@@ -571,7 +575,7 @@ describe('AppHeader (HU45): acceso a ESIBuy Premium', () => {
     await waitFor(() => expect(campanita).toHaveAccessibleDescription(/sin leer/))
     await user.click(screen.getByRole('button', { name: 'Mis alertas' }))
     const panel = await screen.findByRole('dialog', { name: 'Alertas' })
-    expect(panel).toHaveStyle({ position: 'fixed', left: 'auto', right: '16px', margin: '0px' })
+    expect(panel).toHaveStyle({ position: 'fixed', left: 'auto', right: tokens.spacingHorizontalL, margin: '0px' })
     await user.click(within(panel).getByRole('link', { name: /Ver todas las alertas/ }))
 
     await esperarRuta('/alerts')

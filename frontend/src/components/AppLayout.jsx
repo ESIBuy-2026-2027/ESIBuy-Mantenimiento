@@ -1,5 +1,8 @@
+import { useEffect } from 'react'
 import { makeStyles, tokens } from '@fluentui/react-components'
 import { Outlet, useLocation } from 'react-router-dom'
+import { ROLES } from '../auth/roles'
+import { useAuth } from '../auth/useAuth'
 import AlertsProvider from '../features/alerts/AlertsProvider'
 import CartProvider from '../features/cart/CartProvider'
 import { PATHS } from '../routes/paths'
@@ -19,6 +22,18 @@ export default function AppLayout() {
   const { pathname } = useLocation()
   const isRegisterPage = pathname === PATHS.REGISTER
   const isHomePage = pathname === PATHS.HOME
+  const { user } = useAuth()
+  const esCliente = user?.rol === ROLES.CLIENTE
+
+  // Marca la zona del cliente en <html> para los objetivos táctiles de 44 px del móvil (index.css). Va en <html> y no en
+  // la página porque los diálogos, cajones y menús de Fluent se pintan fuera de ella.
+  useEffect(() => {
+    if (!esCliente) return undefined
+    document.documentElement.dataset.zonaCliente = ''
+    return () => {
+      delete document.documentElement.dataset.zonaCliente
+    }
+  }, [esCliente])
 
   return (
     <CartProvider>

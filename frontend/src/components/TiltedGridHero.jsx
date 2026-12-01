@@ -18,6 +18,13 @@ const CAMERA = 1.6
 const MAX_WIDTH = 55
 const REINICIO_MS = 150
 
+function marcarImagenFallida(setFailedImages, src) {
+  setFailedImages((previous) => {
+    if (previous[src]) return previous
+    return { ...previous, [src]: true }
+  })
+}
+
 function arc(bend) {
   return (CAMERA - 1 + Math.cos(bend)) / (2 * CAMERA * Math.sin(bend))
 }
@@ -98,7 +105,7 @@ const useStyles = makeStyles({
   },
 })
 
-function Band({ images, layout, aspectRatio, tileHeight, axis, bend, speed, fade, ids, onSelect }) {
+function Band({ images, failedImages, fallbackSrc, layout, aspectRatio, tileHeight, axis, bend, speed, fade, ids, onSelect }) {
   const styles = useStyles()
   const { columns, unit } = layout
   const { orbit, tile } = ids
@@ -184,7 +191,9 @@ function Band({ images, layout, aspectRatio, tileHeight, axis, bend, speed, fade
               >
                 {img ? (
                   <img
-                    src={img.src}
+                    // Una imagen nueva es otro elemento: así la de reserva de una no se queda en la siguiente
+                    key={failedImages[img.src] ? fallbackSrc : img.src}
+                    src={failedImages[img.src] ? fallbackSrc : img.src}
                     alt={k === 0 ? (img.alt ?? '') : ''}
                     draggable={false}
                     className={styles.image}
@@ -221,6 +230,7 @@ function Band({ images, layout, aspectRatio, tileHeight, axis, bend, speed, fade
 export default function TiltedGridHero({
   images,
   onSelect,
+  fallbackSrc,
   speed = 4,
   tileHeight = 26,
   aspectRatio = 16 / 9,
@@ -277,11 +287,28 @@ export default function TiltedGridHero({
     }
   }, [tileHeight, aspectRatio, gap, bend])
 
+  const [failedImages, setFailedImages] = useState({})
+
+  // La precarga detecta errores fuera del árbol DOM. Así se conserva la imagen de reserva
+  // sin asignar un manejador de eventos a cada elemento <img>.
   useEffect(() => {
-    for (const { src } of images) {
-      new Image().src = src
+    const preloadedImages = images.map(({ src }) => {
+      const image = new Image()
+
+      if (fallbackSrc) {
+        image.onerror = () => marcarImagenFallida(setFailedImages, src)
+      }
+
+      image.src = src
+      return image
+    })
+
+    return () => {
+      preloadedImages.forEach((image) => {
+        image.onerror = null
+      })
     }
-  }, [images])
+  }, [images, fallbackSrc])
 
   const measures = layout ?? {
     ...measure(1200, 560, tileHeight, aspectRatio, gap, bend),
@@ -315,6 +342,8 @@ export default function TiltedGridHero({
         <Band
           key={measures.size}
           images={images}
+          failedImages={failedImages}
+          fallbackSrc={fallbackSrc}
           layout={measures}
           aspectRatio={aspectRatio}
           tileHeight={tileHeight}
@@ -340,6 +369,8 @@ const imagePropType = PropTypes.shape({
 
 Band.propTypes = {
   images: PropTypes.arrayOf(imagePropType).isRequired,
+  failedImages: PropTypes.objectOf(PropTypes.bool).isRequired,
+  fallbackSrc: PropTypes.string,
   layout: PropTypes.shape({
     columns: PropTypes.number.isRequired,
     unit: PropTypes.number.isRequired,
@@ -360,6 +391,7 @@ Band.propTypes = {
 TiltedGridHero.propTypes = {
   images: PropTypes.arrayOf(imagePropType).isRequired,
   onSelect: PropTypes.func,
+  fallbackSrc: PropTypes.string,
   speed: PropTypes.number,
   tileHeight: PropTypes.number,
   aspectRatio: PropTypes.number,

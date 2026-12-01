@@ -1,6 +1,8 @@
-import { describe, it, expect } from 'vitest'
-import { screen, within } from '@testing-library/react'
+import { afterEach, describe, it, expect, vi } from 'vitest'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+import { server } from '../mocks/server'
 import { AuthContext } from '../auth/AuthContext'
 import { renderWithProviders } from '../test/utils'
 import Home from './Home'
@@ -75,5 +77,43 @@ describe('Home', () => {
 
     expect(screen.queryByText('Encuentra algo que te guste.')).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /crear mi cuenta/i })).not.toBeInTheDocument()
+  })
+})
+
+describe('Home: imágenes de los tops', () => {
+  const SUBIDA = '/api/product-images/0123456789abcdef01234567'
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  const imagenesDeLaBanda = () =>
+    [...document.querySelectorAll('section[aria-label="Los mejor valorados en movimiento"] img')].map((imagen) =>
+      imagen.getAttribute('src'),
+    )
+
+  it('imagenes-tops: las imágenes subidas se piden al backend y un producto sin imagen sale con la de reserva', async () => {
+    // Como en la app de Android: el backend está en otra dirección (VITE_API_URL)
+    vi.stubEnv('VITE_API_URL', 'https://api.esibuy.test')
+    server.use(
+      http.get('/api/products/featured', () =>
+        HttpResponse.json([
+          { id: 'p-a', nombre: 'Con imagen subida', imagen: SUBIDA, valoracion: 4.8 },
+          { id: 'p-b', nombre: 'Sin imagen', imagen: '', valoracion: 4.5 },
+          { id: 'p-c', nombre: 'Con imagen externa', imagen: 'https://tienda.test/c.png', valoracion: 4.1 },
+        ]),
+      ),
+    )
+    renderHome()
+
+    const ranking = await screen.findByRole('list', { name: 'Top 10 mejor valorados' })
+    expect(within(ranking).getByText('Sin imagen')).toBeInTheDocument()
+    await waitFor(() => expect(imagenesDeLaBanda().length).toBeGreaterThan(0))
+
+    const direcciones = new Set(imagenesDeLaBanda())
+    expect(direcciones).toContain(`https://api.esibuy.test${SUBIDA}`)
+    expect(direcciones).toContain('https://tienda.test/c.png')
+    expect(direcciones).not.toContain(SUBIDA)
+    expect([...direcciones].some((direccion) => direccion.startsWith('data:image/svg+xml'))).toBe(true)
   })
 })

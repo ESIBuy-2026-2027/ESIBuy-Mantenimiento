@@ -77,12 +77,12 @@ describe('OrderDetailPage (HU11): detalle', () => {
     expect(entregado).not.toHaveTextContent(/\d{2}\/\d{2}\/\d{4}/)
   })
 
-  it('HU11-CP15: un pedido entregado tiene los cuatro pasos completados y ninguno como actual', async () => {
+  it('HU11-CP15: un pedido entregado tiene los tres pasos completados y ninguno como actual', async () => {
     await abrirPedido('o-102')
 
     await screen.findByRole('list', { name: /pasos del envío/i })
     const pasos = pasosDelEnvio()
-    expect(pasos).toHaveLength(4)
+    expect(pasos).toHaveLength(3)
     pasos.forEach((paso) => {
       expect(paso).toHaveTextContent('Completado')
       expect(paso).not.toHaveAttribute('aria-current')

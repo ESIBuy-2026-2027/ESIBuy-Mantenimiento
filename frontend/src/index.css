@@ -17,3 +17,26 @@ body,
   overflow-x: clip;
   -webkit-tap-highlight-color: transparent;
 }
+
+/*
+ * Objetivos táctiles de al menos 44 px en el móvil, solo para el cliente (AppLayout marca <html> con
+ * data-zona-cliente). Los botones van con especificidad mínima (:where): si un componente ya fija su propio tamaño
+ * mínimo (p. ej. los botones de 46 px de la portada), manda el suyo. Los campos de Fluent fijan 32 px de alto, así
+ * que necesitan algo más de especificidad. En escritorio no cambia nada.
+ */
+@media (max-width: 767px) {
+  :where(html[data-zona-cliente]) .fui-Button,
+  :where(html[data-zona-cliente]) .fui-ToggleButton,
+  :where(html[data-zona-cliente]) .fui-MenuButton,
+  :where(html[data-zona-cliente]) .fui-MenuItem {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  html[data-zona-cliente] .fui-Input,
+  html[data-zona-cliente] .fui-Select__select,
+  html[data-zona-cliente] .fui-Combobox,
+  html[data-zona-cliente] .fui-SpinButton {
+    min-height: 44px;
+  }
+}

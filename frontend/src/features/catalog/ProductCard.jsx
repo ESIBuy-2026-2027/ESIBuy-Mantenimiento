@@ -13,6 +13,10 @@ import RatingStars from './RatingStars'
 
 const SIN_CATEGORIA = '—'
 
+// En el móvil, los botones redondos de favoritos y listas miden 44 px, lo mínimo para el dedo
+const MOVIL = '@media (max-width: 767px)'
+const TACTIL = { width: '44px', height: '44px', minWidth: '44px', maxWidth: '44px' }
+
 const useStyles = makeStyles({
   card: {
     position: 'relative',
@@ -53,6 +57,9 @@ const useStyles = makeStyles({
     aspectRatio: '4 / 3',
     overflow: 'hidden',
     backgroundColor: '#fff8f0',
+    '@media (max-width: 420px)': {
+      aspectRatio: '1 / 1',
+    },
   },
   offerCard: {
     backgroundColor: '#ffe1bd',
@@ -123,12 +130,20 @@ const useStyles = makeStyles({
     '@media (min-width: 600px)': {
       padding: `${tokens.spacingVerticalL} ${tokens.spacingHorizontalL} ${tokens.spacingVerticalS}`,
     },
+    '@media (max-width: 420px)': {
+      gap: tokens.spacingVerticalXXS,
+      padding: `${tokens.spacingVerticalS} ${tokens.spacingHorizontalS} ${tokens.spacingVerticalXXS}`,
+    },
   },
   category: {
     color: tokens.colorBrandForeground1,
     textTransform: 'uppercase',
     letterSpacing: '0.04em',
     fontWeight: tokens.fontWeightSemibold,
+    '@media (max-width: 420px)': {
+      fontSize: tokens.fontSizeBase100,
+      lineHeight: tokens.lineHeightBase100,
+    },
   },
   name: {
     display: '-webkit-box',
@@ -138,6 +153,10 @@ const useStyles = makeStyles({
     overflowWrap: 'anywhere',
     lineHeight: tokens.lineHeightBase300,
     minHeight: `calc(2 * ${tokens.lineHeightBase300})`,
+    '@media (max-width: 420px)': {
+      fontSize: tokens.fontSizeBase300,
+      lineHeight: tokens.lineHeightBase300,
+    },
   },
   rating: {
     display: 'flex',
@@ -146,6 +165,10 @@ const useStyles = makeStyles({
     gap: tokens.spacingHorizontalXS,
     marginTop: 'auto',
     paddingTop: tokens.spacingVerticalXS,
+    '@media (max-width: 420px)': {
+      fontSize: tokens.fontSizeBase200,
+      gap: tokens.spacingHorizontalXXS,
+    },
   },
   highlightedRating: {
     alignSelf: 'flex-start',
@@ -161,6 +184,10 @@ const useStyles = makeStyles({
     '@media (min-width: 600px)': {
       padding: `${tokens.spacingVerticalXS} ${tokens.spacingHorizontalL} ${tokens.spacingVerticalL}`,
     },
+    '@media (max-width: 420px)': {
+      gap: tokens.spacingVerticalXS,
+      padding: `${tokens.spacingVerticalXXS} ${tokens.spacingHorizontalS} ${tokens.spacingVerticalS}`,
+    },
   },
   muted: {
     color: tokens.colorNeutralForeground3,
@@ -174,6 +201,7 @@ const useStyles = makeStyles({
     right: tokens.spacingHorizontalS,
     backgroundColor: tokens.colorNeutralBackground1,
     boxShadow: tokens.shadow4,
+    [MOVIL]: TACTIL,
   },
   saveToList: {
     position: 'absolute',
@@ -181,6 +209,8 @@ const useStyles = makeStyles({
     right: tokens.spacingHorizontalS,
     backgroundColor: tokens.colorNeutralBackground1,
     boxShadow: tokens.shadow4,
+    // En el móvil, más abajo para que no se monte sobre el corazón, que es más grande
+    [MOVIL]: { ...TACTIL, top: `calc(${tokens.spacingVerticalS} + 52px)` },
   },
   listIcon: {
     color: tokens.colorBrandForeground1,

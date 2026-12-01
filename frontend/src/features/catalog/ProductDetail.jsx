@@ -381,6 +381,13 @@ export default function ProductDetail({
   const category = categoryName ?? SIN_CATEGORIA
   const [savingFavorite, setSavingFavorite] = useState(false)
   const [favoriteError, setFavoriteError] = useState('')
+  const [reviewsPage, setReviewsPage] = useState(1)
+
+  useEffect(() => {
+    if (!reviews) return
+    const totalPages = Math.max(1, Math.ceil(reviews.length / 5))
+    setReviewsPage((current) => Math.min(current, totalPages))
+  }, [reviews])
 
   useEffect(() => {
     const image = imageRef.current
@@ -478,7 +485,15 @@ export default function ProductDetail({
               {reviewStatus?.haValorado && reviewStatus.miValoracionId && (
                 <a
                   className={styles.ownReviewLink}
-                  href={`#valoracion-${reviewStatus.miValoracionId}`}
+                  href="#valoraciones-producto"
+                  onClick={() => {
+                    const ownReviewIndex = reviews?.findIndex(
+                      ({ id }) => id === reviewStatus.miValoracionId,
+                    ) ?? -1
+                    if (ownReviewIndex >= 0) {
+                      setReviewsPage(Math.floor(ownReviewIndex / 5) + 1)
+                    }
+                  }}
                 >
                   Ya has valorado este producto · Ver mi valoración
                 </a>
@@ -617,7 +632,10 @@ export default function ProductDetail({
               reviewStatus,
               productId: product.id,
               onRetryReviewStatus,
-              onReviewCreated,
+              onReviewCreated: () => {
+                setReviewsPage(1)
+                onReviewCreated()
+              },
               styles,
             })}
           </div>
@@ -631,6 +649,8 @@ export default function ProductDetail({
                 ? reviewStatus.miValoracionId
                 : null
             }
+            page={reviewsPage}
+            onPageChange={setReviewsPage}
           />
         </div>
       </section>
