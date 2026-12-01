@@ -674,6 +674,8 @@ function OffersViewport({
       id={`${headingId}-panel`}
       role="tabpanel"
       aria-labelledby={`${headingId}-tab-${activeTab}`}
+      // Carrusel en movimiento: deslizar sobre él no debe ir atrás (useGestoAtras)
+      data-sin-gesto-atras=""
       className={mergeClasses(
         styles.viewport,
         !isOffers && styles.viewportStatic,

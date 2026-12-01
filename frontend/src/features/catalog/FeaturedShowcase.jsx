@@ -391,7 +391,9 @@ function RankingVisual({
 
   return (
     <section aria-label={label}>
+      {/* La banda se mueve en horizontal: deslizar sobre ella no debe ir atrás (useGestoAtras) */}
       <TiltedGridHero
+        data-sin-gesto-atras=""
         className={styles.band}
         images={cards}
         onSelect={onSelect}

@@ -189,6 +189,8 @@ export default function CatalogCarousel({ title, hasMore = false, loadingMore = 
       <ul
         ref={track}
         aria-label={`Productos de ${title}`}
+        // Carrusel: deslizar sobre él lo mueve y no va atrás (useGestoAtras)
+        data-sin-gesto-atras=""
         className={dragging ? `${styles.track} ${styles.dragging}` : styles.track}
         onScroll={update}
         onPointerDown={handlePointerDown}
