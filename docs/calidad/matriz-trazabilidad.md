@@ -2446,9 +2446,9 @@ Rutas de las clases de test (bajo `backend/src/test/java/es/uclm/esibuy/backend/
 | HU16-CP04 | Si falla el cambio, se avisa sin detalles internos y el producto no cambia | Frontend (página) | 1 | ✅ Pasa |
 | HU16-CP05 | La ficha del producto ofrece Activar o Desactivar según su estado y avisa a la página con el producto | Frontend (componente) | 2 | 🔍 Pendiente de PR (rama `fix/tests-frontend`) |
 | HU16-CP06 | Desde la ficha, Desactivar cierra la ficha, cambia el producto y avisa | Frontend (página) | 1 | 🔍 Pendiente de PR (rama `fix/tests-frontend`) |
-| HU16-CP07 | El vendedor desactiva un producto suyo y el resto de sus datos no cambia | Unitario | 1 | ✅ Pasa |
-| HU16-CP08 | El vendedor activa un producto suyo que no estaba disponible | Unitario | 1 | ✅ Pasa |
-| HU16-CP09 | Un producto ajeno o inexistente no se puede activar ni desactivar (`ProductoNoEncontradoException`) y no se guarda nada | Unitario | 2 | ✅ Pasa |
+| HU16-CP07 | El vendedor desactiva un producto suyo y el resto de sus datos no cambia | Unitario | 1 | ✅ Pasa (PR #171); modificado en AB#529 (PR pendiente) |
+| HU16-CP08 | El vendedor activa un producto suyo que no estaba disponible | Unitario | 1 | ✅ Pasa (PR #171); modificado en AB#529 (PR pendiente) |
+| HU16-CP09 | Un producto ajeno o inexistente no se puede activar ni desactivar (`ProductoNoEncontradoException`) y no se guarda nada | Unitario | 2 | ✅ Pasa (PR #171); modificado en AB#529 (PR pendiente) |
 | HU16-CP10 | Solo el vendedor dueño, con su correo, activa o desactiva su producto: cliente, administrador u otro vendedor reciben 403 y sin sesión se rechaza | Unitario (seguridad, contexto mínimo de Spring) | 5 | ✅ Pasa |
 | HU16-CP11 | `PATCH /api/seller/products/{id}/availability` devuelve 200 con el producto actualizado; el vendedor sale de la sesión | Integración (capa web) | 1 | ✅ Pasa |
 | HU16-CP12 | Un cuerpo sin `disponible` o con un valor que no es booleano devuelve 400 y no llega al caso de uso | Integración (capa web) | 1 | ✅ Pasa |
@@ -2477,10 +2477,10 @@ Notas:
 | HU16-CP05 | `ProductDetailDialog.test.jsx` | `HU16-CP05: un producto disponible muestra su estado sin ofrecer Desactivar, que está en la fila del listado` | Frontend · componente | AB#281 | PR #147 (modificado en PR pendiente) | 🔍 |
 | HU16-CP05 | `ProductDetailDialog.test.jsx` | `HU16-CP05: un producto no disponible muestra su estado sin ofrecer Activar, que está en la fila del listado` | Frontend · componente | AB#281 | PR #147 (modificado en PR pendiente) | 🔍 |
 | HU16-CP06 | `SellerProductsPage.test.jsx` | `HU16-CP06: la ficha no ofrece Desactivar: se desactiva desde el estado de la fila y se avisa` | Frontend · página | AB#281 | PR #147 (modificado en PR pendiente) | 🔍 |
-| HU16-CP07 | `GestionProductosServiceTest` | `elVendedorDesactivaSuProducto` | Aplicación | AB#284 · AB#285 | PR #171 | ✅ |
-| HU16-CP08 | `GestionProductosServiceTest` | `elVendedorActivaSuProducto` | Aplicación | AB#284 · AB#285 | PR #171 | ✅ |
-| HU16-CP09 | `GestionProductosServiceTest` | `unProductoQueNoExisteNoCambiaDeDisponibilidad` | Aplicación | AB#284 · AB#285 | PR #171 | ✅ |
-| HU16-CP09 | `GestionProductosServiceTest` | `unProductoDeOtroVendedorNoCambiaDeDisponibilidad` | Aplicación | AB#284 · AB#285 | PR #171 | ✅ |
+| HU16-CP07 | `GestionProductosServiceTest` | `elVendedorDesactivaSuProducto` | Aplicación | AB#284 · AB#285 | PR #171; modificado en AB#529 | 🔍 |
+| HU16-CP08 | `GestionProductosServiceTest` | `elVendedorActivaSuProducto` | Aplicación | AB#284 · AB#285 | PR #171; modificado en AB#529 | 🔍 |
+| HU16-CP09 | `GestionProductosServiceTest` | `unProductoQueNoExisteNoCambiaDeDisponibilidad` | Aplicación | AB#284 · AB#285 | PR #171; modificado en AB#529 | 🔍 |
+| HU16-CP09 | `GestionProductosServiceTest` | `unProductoDeOtroVendedorNoCambiaDeDisponibilidad` | Aplicación | AB#284 · AB#285 | PR #171; modificado en AB#529 | 🔍 |
 | HU16-CP10 | `SeguridadProductosServiceTest` | `unClienteNoCambiaLaDisponibilidad` | Aplicación | AB#284 · AB#285 | PR #171 | ✅ |
 | HU16-CP10 | `SeguridadProductosServiceTest` | `unAdministradorNoCambiaLaDisponibilidad` | Aplicación | AB#284 · AB#285 | PR #171 | ✅ |
 | HU16-CP10 | `SeguridadProductosServiceTest` | `unVendedorNoCambiaLaDisponibilidadConElCorreoDeOtro` | Aplicación | AB#284 · AB#285 | PR #171 | ✅ |
@@ -3174,7 +3174,7 @@ Notas:
 | HU31-CP25 | El nombre se guarda sin espacios en los extremos, así que con espacios cuenta como repetido también para el índice único | Unitario + integración MongoDB | 3 | ✅ Pasa |
 | HU31-CP26 | La categoría se elige en un desplegable con búsqueda con las categorías actuales: se puede escribir para filtrar sin distinguir mayúsculas ni tildes, y en los filtros la primera opción es «Todas las categorías» | Frontend (componente y página) | 11 | ✅ Pasa (11, AB#256, PR #123) |
 | HU31-CP27 | Un nombre que el vendedor ya usa (409 `PRODUCT_NAME_ALREADY_EXISTS`) se marca en el campo Nombre con un mensaje propio al dar de alta, y el aviso desaparece al cambiar el nombre | Frontend (página) | 2 | ✅ Pasa (2, AB#257, PR #123) |
-| HU31-CP28 | Los casos de uso de productos exigen su rol (vendedor, administrador o cliente según el caso de uso) y, los del vendedor, que el correo recibido sea el de la sesión; sin sesión se rechazan. Seguridad en la capa de negocio (R8) | Unitario con Spring Security (sin MongoDB) | 9 | ✅ Pasa (9, PR #168) |
+| HU31-CP28 | Los casos de uso de productos exigen su rol (vendedor, administrador o cliente según el caso de uso) y, los del vendedor, que el correo recibido sea el de la sesión; sin sesión se rechazan. Seguridad en la capa de negocio (R8) | Unitario con Spring Security (sin MongoDB) | 9 | ✅ Pasa (9, PR #168); 1 modificado en AB#529 (PR pendiente): el vendedor ya puede reponer stock (HU529-CP31) |
 | HU31-CP29 | El antivirus (VirusTotal) da por maliciosa una URL ya analizada si algún motor la marca como `malicious`; los sospechosos no cuentan | Unitario (adaptador, servidor HTTP simulado) | 2 | ✅ Pasa (2, AB#397, PR #189) |
 | HU31-CP30 | Una URL que VirusTotal no conoce (404) se envía a analizar y se consulta el análisis como mucho 2 veces; si no termina a tiempo, no hay resultado | Unitario (adaptador, servidor HTTP simulado) | 3 | ✅ Pasa (3, AB#397, PR #189) |
 | HU31-CP31 | Un error de VirusTotal (401, 429, 500, 503), también al enviar la URL a analizar, o no poder conectar no da resultado en lugar de un error | Unitario (adaptador, servidor HTTP simulado) | 3 | ✅ Pasa (3, AB#397, PR #189) |
@@ -3269,7 +3269,7 @@ Notas:
 | HU31-CP28 | `SeguridadProductosServiceTest` | `unVendedorOperaConSuPropioCorreo` | Aplicación | — | PR #168 | ✅ |
 | HU31-CP28 | `SeguridadProductosServiceTest` | `soloElAdministradorSupervisa` | Aplicación | — | PR #168 | ✅ |
 | HU31-CP28 | `SeguridadProductosServiceTest` | `elAdministradorCuentaLosProductos` | Aplicación | — | PR #168 | ✅ |
-| HU31-CP28 | `SeguridadProductosServiceTest` | `unVendedorNoUsaElCatalogoNiLasExistencias` | Aplicación | — | PR #168 | ✅ |
+| HU31-CP28 | `SeguridadProductosServiceTest` | `unVendedorNoUsaElCatalogoNiDescuentaExistencias` | Aplicación | — | PR #168; modificado en AB#529 | 🔍 |
 | HU31-CP28 | `SeguridadProductosServiceTest` | `unClienteUsaElCatalogo` | Aplicación | — | PR #168 | ✅ |
 | HU31-CP28 | `SeguridadProductosServiceTest` | `sinSesionSeRechazaTodo` | Aplicación | — | PR #168 | ✅ |
 | HU31-CP29 | `VirusTotalAdapterTest` | `unaUrlConInformeMaliciosoEsMaliciosa` | Infraestructura | AB#397 | PR #189 | ✅ |
@@ -5109,6 +5109,11 @@ Rutas de los tests del frontend (bajo `frontend/src/`, Vitest con React Testing 
 | HU529-CP28 | «Mis alertas» está en `/alerts`, solo para el cliente: sin sesión va al login y el vendedor, a su página | Frontend (página y rutas) | 2 | 🔍 Pendiente de PR (AB#529) |
 | HU529-CP29 | Al iniciar sesión, una notificación avisa de las alertas sin leer con un enlace a «Mis alertas» (desde AB#531, abajo a la derecha; ver HU531-CP12); se va sola pasado un rato y no sale sin alertas sin leer ni fuera del inicio de sesión | Frontend (componente) | 4 | 🔍 Pendiente de PR (AB#529) |
 | HU529-CP30 | El menú de la cuenta del cliente tenía «Mis alertas» y el botón de la cuenta un punto con alertas sin leer: sustituidos por la campanita de AB#531 (HU531-CP11) | Frontend (componente) | 0 | ⏸ Sustituido por decisión del equipo (AB#531) |
+| HU529-CP31 | El vendedor que cancela un pedido de sus productos repone el stock (y puede avisar a las alertas); el administrador y sin sesión, no | Unitario (aplicación) y con Spring Security | 4 | 🔍 Pendiente de PR (AB#529) |
+| HU529-CP32 | Si una compra falla, el stock descontado se devuelve deshaciendo el descuento, sin avisar a las alertas; solo lo hace el cliente que compra | Unitario (aplicación e infraestructura) y con Spring Security | 8 | 🔍 Pendiente de PR (AB#529) |
+| HU529-CP33 | Activar o desactivar un producto cambia solo la disponibilidad, en una operación: no pisa el stock que cambie a la vez y las alertas se calculan con el producto como estaba de verdad | Unitario (aplicación) e integración MongoDB | 4 | 🔍 Pendiente de PR (AB#529) |
+| HU529-CP34 | Quien tiene sin leer la alerta de disponibilidad de un producto no recibe otra; las leídas no cuentan y no impiden avisar de una bajada de precio | Unitario (aplicación) e integración MongoDB | 5 | 🔍 Pendiente de PR (AB#529) |
+| HU529-CP35 | Si el producto guardado no cumple el dominio, reponer stock suma igual las unidades y no corta la cancelación (solo se pierde la alerta) | Integración MongoDB | 1 | 🔍 Pendiente de PR (AB#529) |
 
 - **Número de HU:** la historia es la AB#529 de Azure Boards; como la AB#528, se traza como HU529. Rama `feature/alertas-favoritos`. Las tasks (690, 692 a 696 y 713) no se han consultado: los casos se trazan contra AB#529.
 - **HU529-CP01 a CP30:** casos propuestos a partir de los criterios de la HU, desarrollados con TDD. Pendientes de confirmar con el equipo y de añadir a la HU en Azure Boards.
@@ -5118,6 +5123,8 @@ Rutas de los tests del frontend (bajo `frontend/src/`, Vitest con React Testing 
 - **Pantallas (decisión del equipo, opción A):** página «Mis alertas» en `/alerts` desde el menú de la cuenta, notificación tras el login que sale del botón de la cuenta, como las de un móvil (`state.trasIniciarSesion` en `LoginPage`) y un punto sobre el icono de la cuenta con alertas sin leer. La campanita y la negrita de las no leídas son de AB#531.
 - **Cambio posterior (AB#531):** los tests de HU529-CP30 (el punto sobre el botón de la cuenta y «Mis alertas» en su menú) se quitaron al sustituir los dos por la campanita de la cabecera; ver HU531-CP11. La notificación de HU529-CP29 sale ahora abajo a la derecha y destaca la alerta más reciente (HU531-CP12).
 - **Tests modificados:** `ExistenciasProductosServiceTest` (HU10-CP15) crea el servicio con el puerto de alertas y comprueba que descontar no avisa. `appHeader_conSesionDeCliente_dejaFavoritosEnCabeceraYElRestoEnElMenuDePerfil` (sin caso en la matriz) espera también «Mis alertas»; este test y otros 25 de `AppHeader.test.jsx` ya fallaban en `develop`, porque renderizan `/` y la portada no muestra la cabecera.
+- **HU529-CP31 a CP35 (rama `fix/alertas-disponibilidad-stock`):** casos propuestos al revisar cómo encajan el estado activo/inactivo, el stock y las alertas de disponibilidad. Cada uno reproduce un bug: el vendedor no podía cancelar pedidos porque `reponer` era solo del cliente (CP31: el pedido quedaba cancelado con 403 y sin reponer stock); una compra fallida avisaba de que el producto «vuelve a estar disponible» (CP32: nueva operación `deshacerDescuento`, sin alertas); activar o desactivar guardaba el producto entero y pisaba el stock de una compra hecha a la vez (CP33: `cambiarDisponibilidad` atómico en el repositorio); dos cambios a la vez duplicaban la alerta de disponibilidad (CP34); y reponer stock de un documento que no cumple el dominio cortaba la cancelación (CP35). Pendientes de confirmar con el equipo.
+- **Tests modificados en esta rama:** `unVendedorNoUsaElCatalogoNiLasExistencias` (HU31-CP28) pasa a `unVendedorNoUsaElCatalogoNiDescuentaExistencias`, porque el vendedor ya repone stock. Los de activar y desactivar (HU16-CP07 a CP09, HU529-CP22 y HU530-CP14) simulan `cambiarDisponibilidad` en lugar de `guardar`, sin cambiar lo que comprueban. El doble `StockEnMemoria` de `RealizacionPedidoServiceTest` compensa con `deshacerDescuento`, así que los tests de HU10-CP15 y HU10-CP26 que reponen stock pasan ahora por esa operación.
 ### Tabla B · casos de prueba ↔ tests
 
 | Caso | Clase de test | Método | Capa | Task | Origen | Estado |
@@ -5196,6 +5203,28 @@ Rutas de los tests del frontend (bajo `frontend/src/`, Vitest con React Testing 
 | HU529-CP29 | `AlertsLoginNotice.test.jsx` | `HU529-CP29: el aviso no se puede cerrar a mano: se va solo a los 8 segundos` | Frontend · componente | AB#529 | PR pendiente | 🔍 |
 | HU529-CP29 | `AlertsLoginNotice.test.jsx` | `HU529-CP29: sin alertas sin leer no hay aviso al iniciar sesión` | Frontend · componente | AB#529 | PR pendiente | 🔍 |
 | HU529-CP29 | `AlertsLoginNotice.test.jsx` | `HU529-CP29: si no viene de iniciar sesión, no hay aviso aunque tenga alertas sin leer` | Frontend · componente | AB#529 | PR pendiente | 🔍 |
+| HU529-CP31 | `SeguridadProductosServiceTest` | `HU529-CP31: un vendedor que cancela un pedido de sus productos repone el stock` | Aplicación · seguridad | AB#529 | PR pendiente | 🔍 |
+| HU529-CP31 | `SeguridadProductosServiceTest` | `HU529-CP31: un administrador no repone stock: solo lee los pedidos de los vendedores` | Aplicación · seguridad | AB#529 | PR pendiente | 🔍 |
+| HU529-CP31 | `SeguridadProductosServiceTest` | `HU529-CP31: sin sesión no se repone stock` | Aplicación · seguridad | AB#529 | PR pendiente | 🔍 |
+| HU529-CP31 | `GestionPedidosVendedorServiceTest` | `HU529-CP31: al cancelar un pedido propio se guarda cancelado y se repone el stock de cada línea` | Aplicación | AB#529 | PR pendiente | 🔍 |
+| HU529-CP32 | `RealizacionPedidoServiceTest` | `HU529-CP32: si la compra falla, el stock se devuelve deshaciendo el descuento, sin avisar a las alertas` | Aplicación | AB#529 | PR pendiente | 🔍 |
+| HU529-CP32 | `ExistenciasProductosServiceTest` | `HU529-CP32: deshacer el descuento de una compra fallida devuelve las unidades sin avisar a las alertas` | Aplicación | AB#529 | PR pendiente | 🔍 |
+| HU529-CP32 | `ExistenciasProductosServiceTest` | `HU529-CP32: no se deshace el descuento de cantidades menores que 1` | Aplicación | AB#529 | PR pendiente | 🔍 |
+| HU529-CP32 | `ExistenciasAdapterTest` | `HU529-CP32: deshacer el descuento de una compra fallida se pide al módulo de productos` | Infraestructura | AB#529 | PR pendiente | 🔍 |
+| HU529-CP32 | `SeguridadProductosServiceTest` | `HU529-CP32: el cliente cuya compra falla deshace el descuento del stock` | Aplicación · seguridad | AB#529 | PR pendiente | 🔍 |
+| HU529-CP32 | `SeguridadProductosServiceTest` | `HU529-CP32: un vendedor no deshace descuentos de compras` | Aplicación · seguridad | AB#529 | PR pendiente | 🔍 |
+| HU529-CP32 | `SeguridadProductosServiceTest` | `HU529-CP32: un administrador no deshace descuentos de compras` | Aplicación · seguridad | AB#529 | PR pendiente | 🔍 |
+| HU529-CP32 | `SeguridadProductosServiceTest` | `HU529-CP32: sin sesión no se deshace ningún descuento` | Aplicación · seguridad | AB#529 | PR pendiente | 🔍 |
+| HU529-CP33 | `GestionProductosServiceTest` | `HU529-CP33: activar o desactivar solo cambia la disponibilidad: no guarda el producto entero ni pisa su stock` | Aplicación | AB#529 | PR pendiente | 🔍 |
+| HU529-CP33 | `GestionProductosServiceTest` | `HU529-CP33: si otra activación se ha adelantado, las alertas se calculan con el producto ya activo y no se repiten` | Aplicación | AB#529 | PR pendiente | 🔍 |
+| HU529-CP33 | `GestionProductosServiceTest` | `HU529-CP33: si el producto se elimina mientras se activa, no se encuentra y no se avisa a las alertas` | Aplicación | AB#529 | PR pendiente | 🔍 |
+| HU529-CP33 | `ProductoMongoAdapterTest` | `HU529-CP33: cambiar la disponibilidad no pisa el stock que ha cambiado entre medias y devuelve el producto como estaba` | Infraestructura · persistencia | AB#529 | PR pendiente | 🔍 |
+| HU529-CP34 | `GeneracionAlertasServiceTest` | `HU529-CP34: quien tiene sin leer la alerta de disponibilidad de ese producto no recibe otra` | Aplicación | AB#529 | PR pendiente | 🔍 |
+| HU529-CP34 | `GeneracionAlertasServiceTest` | `HU529-CP34: la alerta de disponibilidad sin leer no impide avisar de una bajada de precio` | Aplicación | AB#529 | PR pendiente | 🔍 |
+| HU529-CP34 | `GeneracionAlertasServiceTest` | `HU529-CP34: si todos tienen ya sin leer la alerta de disponibilidad, no se guarda ninguna` | Aplicación | AB#529 | PR pendiente | 🔍 |
+| HU529-CP34 | `GeneracionAlertasServiceTest` | `HU529-CP34: si solo baja el precio, no se consulta quién tiene alertas de disponibilidad` | Aplicación | AB#529 | PR pendiente | 🔍 |
+| HU529-CP34 | `AlertaMongoAdapterTest` | `HU529-CP34: se encuentran los clientes con la alerta de ese tipo y ese producto sin leer; las leídas no cuentan` | Infraestructura · persistencia | AB#529 | PR pendiente | 🔍 |
+| HU529-CP35 | `ProductoMongoAdapterTest` | `HU529-CP35: si el producto guardado no cumple el dominio, reponer stock suma igual las unidades y no lanza` | Infraestructura · persistencia | AB#529 | PR pendiente | 🔍 |
 
 ---
 
@@ -5278,8 +5307,8 @@ Rutas de los tests del frontend (bajo `frontend/src/`, Vitest con React Testing 
 | HU530-CP13 | `GestionProductosServiceTest` | `HU530-CP13: crear un producto activo avisa a las alertas de producto nuevo con el producto guardado` | Aplicación | AB#530 | PR pendiente | 🔍 |
 | HU530-CP13 | `GestionProductosServiceTest` | `HU530-CP13: crear un producto inactivo no avisa de producto nuevo` | Aplicación | AB#530 | PR pendiente | 🔍 |
 | HU530-CP13 | `GestionProductosServiceTest` | `HU530-CP13: si el alta no se guarda (p. ej. un nombre repetido), no se avisa de producto nuevo` | Aplicación | AB#530 | PR pendiente | 🔍 |
-| HU530-CP14 | `GestionProductosServiceTest` | `HU530-CP14: activar un producto que estaba inactivo avisa de producto nuevo, aunque no se acabe de crear` | Aplicación | AB#530 | PR pendiente | 🔍 |
-| HU530-CP14 | `GestionProductosServiceTest` | `HU530-CP14: desactivar un producto o activar uno que ya estaba activo no avisa de producto nuevo` | Aplicación | AB#530 | PR pendiente | 🔍 |
+| HU530-CP14 | `GestionProductosServiceTest` | `HU530-CP14: activar un producto que estaba inactivo avisa de producto nuevo, aunque no se acabe de crear` | Aplicación | AB#530 | PR pendiente; modificado en AB#529 | 🔍 |
+| HU530-CP14 | `GestionProductosServiceTest` | `HU530-CP14: desactivar un producto o activar uno que ya estaba activo no avisa de producto nuevo` | Aplicación | AB#530 | PR pendiente; modificado en AB#529 | 🔍 |
 | HU530-CP15 | `GestionProductosServiceTest` | `HU530-CP15: editar un producto activo (cambiarle el precio o la categoría) no avisa de producto nuevo` | Aplicación | AB#530 | PR pendiente | 🔍 |
 | HU530-CP15 | `GestionProductosServiceTest` | `HU530-CP15: editar un producto inactivo sin activarlo no avisa de producto nuevo` | Aplicación | AB#530 | PR pendiente | 🔍 |
 | HU530-CP15 | `GestionProductosServiceTest` | `HU530-CP15: editar un producto inactivo marcándolo como disponible lo activa y avisa de producto nuevo` | Aplicación | AB#530 | PR pendiente | 🔍 |
