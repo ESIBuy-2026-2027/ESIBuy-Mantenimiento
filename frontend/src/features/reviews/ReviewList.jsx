@@ -63,7 +63,7 @@ export default function ReviewList({
   failed,
   onRetry,
   myReviewId = null,
-  page = 1,
+  page,
   onPageChange,
 }) {
   const styles = useStyles()
@@ -89,20 +89,20 @@ export default function ReviewList({
   return (
     <>
       <ul className={styles.list} aria-label="Valoraciones de los clientes">
-      {visibleReviews.map((review) => (
-        <li
-          key={review.id}
-          id={`valoracion-${review.id}`}
-          className={myReviewId === review.id ? `${styles.item} ${styles.ownItem}` : styles.item}
-        >
-          <div className={styles.head}>
-            <Text className={styles.author}>{review.nombreCliente}</Text>
-            <Text size={200} className={styles.muted}>{formatearFecha(review.fechaCreacion)}</Text>
-          </div>
-          <RatingStars value={review.puntuacion} size={18} />
-          {review.comentario && <Text className={styles.comment}>{review.comentario}</Text>}
-        </li>
-      ))}
+        {visibleReviews.map((review) => (
+          <li
+            key={review.id}
+            id={`valoracion-${review.id}`}
+            className={myReviewId === review.id ? `${styles.item} ${styles.ownItem}` : styles.item}
+          >
+            <div className={styles.head}>
+              <Text className={styles.author}>{review.nombreCliente}</Text>
+              <Text size={200} className={styles.muted}>{formatearFecha(review.fechaCreacion)}</Text>
+            </div>
+            <RatingStars value={review.puntuacion} size={18} />
+            {review.comentario && <Text className={styles.comment}>{review.comentario}</Text>}
+          </li>
+        ))}
       </ul>
       <Pagination
         page={page}
@@ -121,6 +121,6 @@ ReviewList.propTypes = {
   failed: PropTypes.bool.isRequired,
   onRetry: PropTypes.func.isRequired,
   myReviewId: PropTypes.string,
-  page: PropTypes.number,
-  onPageChange: PropTypes.func,
+  page: PropTypes.number.isRequired,
+  onPageChange: PropTypes.func.isRequired,
 }
