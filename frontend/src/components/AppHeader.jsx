@@ -150,28 +150,26 @@ const useStyles = makeStyles({
     },
   },
   clientLinks: {
-    display: 'contents',
+    display: 'flex',
+    alignItems: 'center',
+    gap: tokens.spacingHorizontalS,
     [MOVIL_ESTRECHO]: {
       gridColumn: '1 / -1',
       gridRow: '2',
-      display: 'flex',
+      display: 'grid',
+      gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
       alignItems: 'center',
-      justifyContent: 'space-between',
-      flexWrap: 'nowrap',
+      justifyItems: 'center',
       gap: tokens.spacingHorizontalXXS,
       width: '100%',
       paddingBottom: tokens.spacingVerticalXXS,
     },
   },
   clientProfile: {
-    display: 'contents',
-    [MOVIL_ESTRECHO]: {
-      gridColumn: '2',
-      gridRow: '1',
-      display: 'flex',
-      alignItems: 'center',
-      justifySelf: 'end',
-    },
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minWidth: 0,
   },
   item: {
     flexShrink: 0,
@@ -698,6 +696,13 @@ function UserActions({ rol, onSignOut, disabled }) {
         <div className={styles.clientLinks}>
           <CartWidget />
           <AlertsBell />
+          <div className={styles.clientProfile}>
+            <ClientMenu
+              compact={compact}
+              onSignOut={onSignOut}
+              disabled={disabled}
+            />
+          </div>
         </div>
       )}
 
@@ -713,15 +718,7 @@ function UserActions({ rol, onSignOut, disabled }) {
         </NavLink>
       )}
 
-      {esCliente && (
-        <div className={styles.clientProfile}>
-          <ClientMenu
-            compact={compact}
-            onSignOut={onSignOut}
-            disabled={disabled}
-          />
-        </div>
-      )}
+
 
       {!esCliente && (
         <Button
