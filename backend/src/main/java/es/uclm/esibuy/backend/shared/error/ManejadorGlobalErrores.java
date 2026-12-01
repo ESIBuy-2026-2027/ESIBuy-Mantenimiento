@@ -59,6 +59,7 @@ import es.uclm.esibuy.backend.usuarios.domain.exception.MotivoRechazo;
 import es.uclm.esibuy.backend.usuarios.domain.exception.NombreComercialYaRegistradoException;
 import es.uclm.esibuy.backend.usuarios.domain.exception.UltimoAdministradorActivoException;
 import es.uclm.esibuy.backend.usuarios.domain.exception.UsuarioInvalidoException;
+import es.uclm.esibuy.backend.usuarios.infrastructure.adapter.out.persistence.UsuarioPersistidoInvalidoException;
 import es.uclm.esibuy.backend.usuarios.domain.exception.UsuarioNoEncontradoException;
 import es.uclm.esibuy.backend.valoraciones.domain.exception.ProductoNoCompradoException;
 import es.uclm.esibuy.backend.valoraciones.domain.exception.ValoracionDuplicadaException;
@@ -128,6 +129,15 @@ public class ManejadorGlobalErrores {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public RespuestaError contrasenaInvalida(ContrasenaInvalidaException e) {
         return new RespuestaError(DATOS_DE_REGISTRO_INVALIDOS, codigo(e.getMotivo()));
+    }
+
+    // Los datos inválidos encontrados al reconstruir un documento de MongoDB son un error interno,
+    // no un error de validación de la petición. Este handler del tipo envolvente tiene prioridad
+    // sobre los handlers de las causas de dominio conservadas para diagnóstico.
+    @ExceptionHandler(UsuarioPersistidoInvalidoException.class)
+    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+    public RespuestaError usuarioPersistidoInvalido() {
+        return new RespuestaError("No se ha podido completar la operación", "INTERNAL_SERVER_ERROR");
     }
 
     @ExceptionHandler(UsuarioInvalidoException.class)
