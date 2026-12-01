@@ -147,6 +147,8 @@ const useStyles = makeStyles({
   },
   viewportStatic: {
     overflowX: 'auto',
+    paddingLeft: '48px',
+    paddingRight: '48px',
     scrollBehavior: 'smooth',
     scrollSnapType: 'x mandatory',
     scrollbarWidth: 'none',
@@ -367,17 +369,14 @@ function useRepetidasSinFoco(listRef, activa) {
 // pulsado, pero no debe dejarla parada: por eso solo cuenta el foco visible.
 function usePausaPorInteraccion(viewportRef, activa) {
   const [conRaton, setConRaton] = useState(false)
-  const [conTeclado, setConTeclado] = useState(false)
 
   useEffect(() => {
     const zona = viewportRef.current
     if (!activa || !zona) return undefined
 
     const escuchas = {
-      pointerenter: () => setConRaton(true),
-      pointerleave: () => setConRaton(false),
-      focusin: (evento) => setConTeclado(evento.target.matches(':focus-visible')),
-      focusout: () => setConTeclado(false),
+      mouseenter: () => setConRaton(true),
+      mouseleave: () => setConRaton(false),
     }
     const entradas = Object.entries(escuchas)
     entradas.forEach(([tipo, escucha]) => zona.addEventListener(tipo, escucha))
@@ -385,7 +384,7 @@ function usePausaPorInteraccion(viewportRef, activa) {
     return () => entradas.forEach(([tipo, escucha]) => zona.removeEventListener(tipo, escucha))
   }, [viewportRef, activa])
 
-  return activa && (conRaton || conTeclado)
+  return activa && conRaton
 }
 
 // -----------------------------------------------------------------------------
