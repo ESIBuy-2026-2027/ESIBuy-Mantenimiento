@@ -510,3 +510,27 @@ describe('FavoritesPage (AB#528): categorías favoritas', () => {
     expect(await categoriasDeMisFavoritos(user)).toEqual(['Hogar'])
   })
 })
+
+ 
+describe('FavoritesPage: paginación', () => {
+  it('muestra diez favoritos por página y permite consultar el resto', async () => {
+    const favoritos = {
+      items: Array.from({ length: 12 }, (_, index) => ({
+        ...LISTA.items[0],
+        productoId: `producto-${index + 1}`,
+        nombre: `Producto favorito ${index + 1}`,
+      })),
+    }
+    const user = userEvent.setup()
+    await abrirMisFavoritos(favoritos)
+
+    expect(filas()).toHaveLength(10)
+    expect(screen.getByText('Mostrando 1–10 de 12 productos favoritos')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /siguiente/i }))
+
+    expect(filas()).toHaveLength(2)
+    expect(screen.getByText('Producto favorito 11')).toBeInTheDocument()
+    expect(screen.getByText('Mostrando 11–12 de 12 productos favoritos')).toBeInTheDocument()
+  })
+})
