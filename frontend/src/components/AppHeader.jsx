@@ -179,6 +179,7 @@ const useStyles = makeStyles({
   // Solo el texto de los accesos con icono se esconde en el tamaño medio
   compactLabel: {
     [MEDIO]: visuallyHidden,
+    [MOVIL]: visuallyHidden,
   },
   compactItem: {
     [MEDIO]: {
