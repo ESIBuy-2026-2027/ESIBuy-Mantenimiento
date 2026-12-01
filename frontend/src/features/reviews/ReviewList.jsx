@@ -1,7 +1,10 @@
 import PropTypes from 'prop-types'
 import { Button, MessageBar, MessageBarActions, MessageBarBody, Text, makeStyles, tokens } from '@fluentui/react-components'
+import Pagination from '../../components/Pagination'
 import RatingStars from '../catalog/RatingStars'
 import { reviewPropType } from '../../utils/propTypes'
+
+const REVIEWS_PER_PAGE = 5
 
 const formatearFecha = (fecha) => new Intl.DateTimeFormat('es-ES', {
   day: 'numeric',
@@ -55,7 +58,14 @@ const useStyles = makeStyles({
 })
 
 // Valoraciones de un producto (CLI-03): cada una muestra puntuación, autor, fecha y comentario opcional.
-export default function ReviewList({ reviews, failed, onRetry, myReviewId = null }) {
+export default function ReviewList({
+  reviews,
+  failed,
+  onRetry,
+  myReviewId = null,
+  page = 1,
+  onPageChange,
+}) {
   const styles = useStyles()
 
   if (failed) {
@@ -73,9 +83,13 @@ export default function ReviewList({ reviews, failed, onRetry, myReviewId = null
     return <Text className={styles.muted}>Todavía no hay valoraciones de este producto.</Text>
   }
 
+  const totalPages = Math.ceil(reviews.length / REVIEWS_PER_PAGE)
+  const visibleReviews = reviews.slice((page - 1) * REVIEWS_PER_PAGE, page * REVIEWS_PER_PAGE)
+
   return (
-    <ul className={styles.list} aria-label="Valoraciones de los clientes">
-      {reviews.map((review) => (
+    <>
+      <ul className={styles.list} aria-label="Valoraciones de los clientes">
+      {visibleReviews.map((review) => (
         <li
           key={review.id}
           id={`valoracion-${review.id}`}
@@ -89,7 +103,16 @@ export default function ReviewList({ reviews, failed, onRetry, myReviewId = null
           {review.comentario && <Text className={styles.comment}>{review.comentario}</Text>}
         </li>
       ))}
-    </ul>
+      </ul>
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        totalItems={reviews.length}
+        pageSize={REVIEWS_PER_PAGE}
+        itemLabel="valoraciones"
+        onPageChange={onPageChange}
+      />
+    </>
   )
 }
 
@@ -98,4 +121,6 @@ ReviewList.propTypes = {
   failed: PropTypes.bool.isRequired,
   onRetry: PropTypes.func.isRequired,
   myReviewId: PropTypes.string,
+  page: PropTypes.number,
+  onPageChange: PropTypes.func,
 }
