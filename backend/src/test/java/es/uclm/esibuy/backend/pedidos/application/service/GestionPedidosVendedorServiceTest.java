@@ -80,6 +80,19 @@ class GestionPedidosVendedorServiceTest {
         assertEquals(1, pedidos.guardadosCount);
     }
 
+    @Test
+    @DisplayName("HU529-CP31: al cancelar un pedido propio se guarda cancelado y se repone el stock de cada línea")
+    void cancelarGuardaElPedidoYReponeElStock() {
+        Pedido pedido = pedido("o-1", "u-2", EstadoPedido.PAGADO);
+        pedidos.guardados.put(pedido.getId(), pedido);
+
+        Pedido resultado = servicio.cancelarPedido("vendedor@esibuy.test", "o-1");
+
+        assertEquals(EstadoPedido.CANCELADO, resultado.getEstado());
+        assertEquals(1, pedidos.guardadosCount);
+        assertEquals(List.of("p-1:2"), existencias.repuestas);
+    }
+
     private static Pedido pedido(String id, String vendedorId, EstadoPedido estado) {
         return new Pedido(new DatosPedido(
                 id,
@@ -141,6 +154,8 @@ class GestionPedidosVendedorServiceTest {
     }
 
     private static final class ExistenciasEnMemoria implements ExistenciasPort {
+        private final List<String> repuestas = new ArrayList<>();
+
         @Override
         public boolean descontar(String productoId, int cantidad) {
             throw new UnsupportedOperationException();
@@ -148,7 +163,12 @@ class GestionPedidosVendedorServiceTest {
 
         @Override
         public void reponer(String productoId, int cantidad) {
-            // No-op para pruebas que no cancelan pedidos
+            repuestas.add(productoId + ":" + cantidad);
+        }
+
+        @Override
+        public void deshacerDescuento(String productoId, int cantidad) {
+            throw new UnsupportedOperationException("El vendedor no deshace descuentos de compras");
         }
     }
 }

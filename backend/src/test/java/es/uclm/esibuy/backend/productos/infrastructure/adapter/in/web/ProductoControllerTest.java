@@ -10,6 +10,7 @@ import es.uclm.esibuy.backend.productos.domain.exception.ImagenNoSeguraException
 import es.uclm.esibuy.backend.productos.domain.exception.ProductoDuplicadoException;
 import es.uclm.esibuy.backend.productos.domain.exception.ProductoInvalidoException;
 import es.uclm.esibuy.backend.productos.domain.exception.ProductoNoEncontradoException;
+import es.uclm.esibuy.backend.productos.domain.exception.StockCambiadoException;
 import es.uclm.esibuy.backend.productos.domain.model.DatosProducto;
 import es.uclm.esibuy.backend.productos.domain.model.Descuento;
 import es.uclm.esibuy.backend.productos.domain.model.Producto;
@@ -451,6 +452,36 @@ class ProductoControllerTest {
                                 .andExpect(status().isBadRequest())
                                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
                                 .andExpect(jsonPath("$.mensaje").value(not(containsString("detalle interno"))));
+        }
+
+        // Decisión del equipo: el formulario envía el stock que vio al abrirlo; si ya no es ese, 409 y no se guarda
+        @Test
+        @DisplayName("HU34-CP21: el stock que vio el vendedor llega al caso de uso como stock esperado")
+        void elStockEsperadoLlegaAlCasoDeUso() throws Exception {
+                when(gestionProductos.modificarMiProducto(any())).thenReturn(producto(
+                                "p-9", "v-1", "Lámpara de pie LED", "Con regulador", new BigDecimal("39.99"),
+                                3, "cat-2", "", false, Descuento.sinDescuento(), Descuento.sinDescuento()));
+                String conStockEsperado = cuerpoValido().replace("{\"nombre\"", "{\"stockEsperado\": 7, \"nombre\"");
+
+                mockMvc.perform(put(URL + "/p-9").with(csrf()).with(user(VENDEDOR).roles("VENDEDOR"))
+                                .contentType(MediaType.APPLICATION_JSON).content(conStockEsperado))
+                                .andExpect(status().isOk());
+
+                ArgumentCaptor<ModificarProductoCommand> captor = ArgumentCaptor
+                                .forClass(ModificarProductoCommand.class);
+                verify(gestionProductos).modificarMiProducto(captor.capture());
+                assertEquals(7, captor.getValue().stockEsperado());
+        }
+
+        @Test
+        @DisplayName("HU34-CP21: si el stock ha cambiado desde que el vendedor abrió el producto, devuelve 409 con el código PRODUCT_STOCK_CHANGED")
+        void stockCambiadoAlModificarDevuelve409() throws Exception {
+                when(gestionProductos.modificarMiProducto(any())).thenThrow(new StockCambiadoException());
+
+                mockMvc.perform(put(URL + "/p-9").with(csrf()).with(user(VENDEDOR).roles("VENDEDOR"))
+                                .contentType(MediaType.APPLICATION_JSON).content(cuerpoValido()))
+                                .andExpect(status().isConflict())
+                                .andExpect(jsonPath("$.code").value("PRODUCT_STOCK_CHANGED"));
         }
 
         @Test

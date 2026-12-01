@@ -1,5 +1,6 @@
 package es.uclm.esibuy.backend.shared.error;
 
+import es.uclm.esibuy.backend.alertas.domain.exception.AlertaInvalidaException;
 import es.uclm.esibuy.backend.alertas.domain.exception.AlertaNoEncontradaException;
 import es.uclm.esibuy.backend.categorias.domain.exception.CategoriaConProductosException;
 import es.uclm.esibuy.backend.categorias.domain.exception.CategoriaConVendedoresException;
@@ -41,6 +42,7 @@ import es.uclm.esibuy.backend.productos.domain.exception.ImagenNoSeguraException
 import es.uclm.esibuy.backend.productos.domain.exception.ProductoDuplicadoException;
 import es.uclm.esibuy.backend.productos.domain.exception.ProductoInvalidoException;
 import es.uclm.esibuy.backend.productos.domain.exception.ProductoNoEncontradoException;
+import es.uclm.esibuy.backend.productos.domain.exception.StockCambiadoException;
 import es.uclm.esibuy.backend.usuarios.application.port.out.exception.EnvioEmailException;
 import es.uclm.esibuy.backend.usuarios.domain.exception.AuthenticatorYaDadoDeAltaException;
 import es.uclm.esibuy.backend.usuarios.domain.exception.AutobloqueoNoPermitidoException;
@@ -294,6 +296,15 @@ public class ManejadorGlobalErrores {
         return new RespuestaError("El producto ya existe con el mismo nombre", "PRODUCT_NAME_ALREADY_EXISTS");
     }
 
+    // 409 + code cuando el stock ha cambiado desde que el vendedor abrió el producto para editarlo (HU34), p. ej. por
+    // una compra: no se guarda, para no recuperar stock ya vendido
+    @ExceptionHandler(StockCambiadoException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public RespuestaError stockCambiado() {
+        return new RespuestaError("El stock del producto ha cambiado. Recárgalo y vuelve a guardar",
+                "PRODUCT_STOCK_CHANGED");
+    }
+
     // 400 + code cuando la imagen del producto no supera el antivirus (HU31 y HU34,
     // T397), al crear o al modificar.
     @ExceptionHandler(ImagenNoSeguraException.class)
@@ -463,6 +474,13 @@ public class ManejadorGlobalErrores {
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public RespuestaError alertaNoEncontrada() {
         return new RespuestaError("La alerta no existe", "ALERT_NOT_FOUND");
+    }
+
+    // 400 al pedir una página o un tamaño de alertas fuera de rango; mensaje genérico, sin el detalle interno
+    @ExceptionHandler(AlertaInvalidaException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public RespuestaError alertaInvalida() {
+        return new RespuestaError("La petición de alertas no es válida", CODIGO_VALIDACION);
     }
 
     // 409 + code al eliminar la dirección principal sin elegir cuál la sustituye

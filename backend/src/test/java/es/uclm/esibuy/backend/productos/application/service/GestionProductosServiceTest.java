@@ -15,6 +15,7 @@ import es.uclm.esibuy.backend.categorias.domain.exception.CategoriaNoEncontradaE
 import es.uclm.esibuy.backend.productos.domain.exception.ProductoDuplicadoException;
 import es.uclm.esibuy.backend.productos.domain.exception.ProductoInvalidoException;
 import es.uclm.esibuy.backend.productos.domain.exception.ProductoNoEncontradoException;
+import es.uclm.esibuy.backend.productos.domain.exception.StockCambiadoException;
 import es.uclm.esibuy.backend.productos.domain.model.DatosProducto;
 import es.uclm.esibuy.backend.productos.domain.model.Descuento;
 import es.uclm.esibuy.backend.productos.domain.model.Producto;
@@ -38,9 +39,13 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 // Alta (HU31, T204), consulta (HU33, T349), modificación (HU34, T343) eliminación (HU35, T346) y activación y desactivación (HU16, T284 y T285) de los productos propios del vendedor. El repositorio y el puerto hacia usuarios son dobles de
@@ -437,13 +442,11 @@ class GestionProductosServiceTest {
         Producto actual = producto("p-9", "v-1");
         when(usuarioEnSesion.idPorCorreo(CORREO)).thenReturn("v-1");
         when(productoRepository.buscarPorId("p-9")).thenReturn(Optional.of(actual));
-        when(productoRepository.guardar(any(Producto.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
+        when(productoRepository.cambiarDisponibilidad("p-9", false)).thenReturn(Optional.of(actual));
 
-        Producto devuelto = servicio.cambiarDisponibilidadMiProducto(CORREO, "p-9", false);
+        Producto guardado = servicio.cambiarDisponibilidadMiProducto(CORREO, "p-9", false);
 
-        ArgumentCaptor<Producto> captor = ArgumentCaptor.forClass(Producto.class);
-        verify(productoRepository).guardar(captor.capture());
-        Producto guardado = captor.getValue();
+        verify(productoRepository).cambiarDisponibilidad("p-9", false);
         assertFalse(guardado.isDisponible());
         assertEquals("p-9", guardado.getId());
         assertEquals("v-1", guardado.getVendedorId());
@@ -455,7 +458,6 @@ class GestionProductosServiceTest {
         assertEquals(actual.getImagen(), guardado.getImagen());
         assertEquals(actual.getDescuento(), guardado.getDescuento());
         assertEquals(actual.getDescuentoPremium(), guardado.getDescuentoPremium());
-        assertSame(guardado, devuelto);
     }
 
     @Test
@@ -464,15 +466,13 @@ class GestionProductosServiceTest {
         Producto noDisponible = producto("p-9", "v-1").conDisponibilidad(false);
         when(usuarioEnSesion.idPorCorreo(CORREO)).thenReturn("v-1");
         when(productoRepository.buscarPorId("p-9")).thenReturn(Optional.of(noDisponible));
-        when(productoRepository.guardar(any(Producto.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
+        when(productoRepository.cambiarDisponibilidad("p-9", true)).thenReturn(Optional.of(noDisponible));
 
         Producto devuelto = servicio.cambiarDisponibilidadMiProducto(CORREO, "p-9", true);
 
-        ArgumentCaptor<Producto> captor = ArgumentCaptor.forClass(Producto.class);
-        verify(productoRepository).guardar(captor.capture());
-        assertTrue(captor.getValue().isDisponible());
-        assertEquals("p-9", captor.getValue().getId());
-        assertSame(captor.getValue(), devuelto);
+        verify(productoRepository).cambiarDisponibilidad("p-9", true);
+        assertTrue(devuelto.isDisponible());
+        assertEquals("p-9", devuelto.getId());
     }
 
     @Test
@@ -484,7 +484,7 @@ class GestionProductosServiceTest {
         assertThrows(ProductoNoEncontradoException.class,
                 () -> servicio.cambiarDisponibilidadMiProducto(CORREO, "p-404", false));
 
-        verify(productoRepository, never()).guardar(any());
+        verify(productoRepository, never()).cambiarDisponibilidad(any(), anyBoolean());
     }
 
     @Test
@@ -496,7 +496,7 @@ class GestionProductosServiceTest {
         assertThrows(ProductoNoEncontradoException.class,
                 () -> servicio.cambiarDisponibilidadMiProducto(CORREO, "p-9", false));
 
-        verify(productoRepository, never()).guardar(any());
+        verify(productoRepository, never()).cambiarDisponibilidad(any(), anyBoolean());
     }
 
     @Test
@@ -519,11 +519,55 @@ class GestionProductosServiceTest {
         Producto noDisponible = producto("p-9", "v-1").conDisponibilidad(false);
         when(usuarioEnSesion.idPorCorreo(CORREO)).thenReturn("v-1");
         when(productoRepository.buscarPorId("p-9")).thenReturn(Optional.of(noDisponible));
-        when(productoRepository.guardar(any(Producto.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
+        when(productoRepository.cambiarDisponibilidad("p-9", true)).thenReturn(Optional.of(noDisponible));
 
         Producto guardado = servicio.cambiarDisponibilidadMiProducto(CORREO, "p-9", true);
 
         verify(alertas).notificarCambio(noDisponible, guardado);
+    }
+
+    // B3: guardar el producto entero escribía el stock leído antes y deshacía una compra hecha entre medias
+    @Test
+    @DisplayName("HU529-CP33: activar o desactivar solo cambia la disponibilidad: no guarda el producto entero ni pisa su stock")
+    void cambiarDisponibilidadNoGuardaElProductoEntero() {
+        Producto actual = producto("p-9", "v-1");
+        when(usuarioEnSesion.idPorCorreo(CORREO)).thenReturn("v-1");
+        when(productoRepository.buscarPorId("p-9")).thenReturn(Optional.of(actual));
+        when(productoRepository.cambiarDisponibilidad("p-9", false)).thenReturn(Optional.of(actual));
+
+        servicio.cambiarDisponibilidadMiProducto(CORREO, "p-9", false);
+
+        verify(productoRepository, never()).guardar(any());
+    }
+
+    // Doble clic en «Activar»: las dos peticiones leen el producto inactivo, pero solo una lo cambia de verdad
+    @Test
+    @DisplayName("HU529-CP33: si otra activación se ha adelantado, las alertas se calculan con el producto ya activo y no se repiten")
+    void unaActivacionAdelantadaNoRepiteLasAlertas() {
+        Producto leidoInactivo = producto("p-9", "v-1").conDisponibilidad(false);
+        Producto yaActivo = producto("p-9", "v-1");
+        when(usuarioEnSesion.idPorCorreo(CORREO)).thenReturn("v-1");
+        when(productoRepository.buscarPorId("p-9")).thenReturn(Optional.of(leidoInactivo));
+        when(productoRepository.cambiarDisponibilidad("p-9", true)).thenReturn(Optional.of(yaActivo));
+
+        Producto devuelto = servicio.cambiarDisponibilidadMiProducto(CORREO, "p-9", true);
+
+        verify(alertas).notificarCambio(yaActivo, devuelto);
+        verify(alertas, never()).notificarActivacion(any());
+    }
+
+    @Test
+    @DisplayName("HU529-CP33: si el producto se elimina mientras se activa, no se encuentra y no se avisa a las alertas")
+    void unProductoEliminadoEntreMediasNoAvisa() {
+        when(usuarioEnSesion.idPorCorreo(CORREO)).thenReturn("v-1");
+        when(productoRepository.buscarPorId("p-9")).thenReturn(Optional.of(producto("p-9", "v-1")));
+        when(productoRepository.cambiarDisponibilidad("p-9", true)).thenReturn(Optional.empty());
+
+        assertThrows(ProductoNoEncontradoException.class,
+                () -> servicio.cambiarDisponibilidadMiProducto(CORREO, "p-9", true));
+
+        verify(alertas, never()).notificarCambio(any(), any());
+        verify(alertas, never()).notificarActivacion(any());
     }
 
     @Test
@@ -582,7 +626,7 @@ class GestionProductosServiceTest {
         Producto inactivo = producto("p-9", "v-1").conDisponibilidad(false);
         when(usuarioEnSesion.idPorCorreo(CORREO)).thenReturn("v-1");
         when(productoRepository.buscarPorId("p-9")).thenReturn(Optional.of(inactivo));
-        when(productoRepository.guardar(any(Producto.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
+        when(productoRepository.cambiarDisponibilidad("p-9", true)).thenReturn(Optional.of(inactivo));
 
         Producto guardado = servicio.cambiarDisponibilidadMiProducto(CORREO, "p-9", true);
 
@@ -594,7 +638,8 @@ class GestionProductosServiceTest {
     void desactivarOActivarUnoYaActivoNoAvisa() {
         when(usuarioEnSesion.idPorCorreo(CORREO)).thenReturn("v-1");
         when(productoRepository.buscarPorId("p-9")).thenReturn(Optional.of(producto("p-9", "v-1")));
-        when(productoRepository.guardar(any(Producto.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
+        when(productoRepository.cambiarDisponibilidad(eq("p-9"), anyBoolean()))
+                .thenReturn(Optional.of(producto("p-9", "v-1")));
 
         servicio.cambiarDisponibilidadMiProducto(CORREO, "p-9", true);
         servicio.cambiarDisponibilidadMiProducto(CORREO, "p-9", false);
@@ -614,6 +659,50 @@ class GestionProductosServiceTest {
         assertEquals("cat-2", guardado.getCategoriaId());
         assertEquals(new BigDecimal("59.90"), guardado.getPrecio());
         verify(alertas, never()).notificarActivacion(any());
+    }
+
+    // Decisión del equipo: el vendedor abrió el formulario con 12 unidades; si al guardar hay otras (p. ej. se ha
+    // vendido alguna), no se guarda, para no recuperar stock ya vendido
+    @Test
+    @DisplayName("HU34-CP21: si el stock ya no es el que vio el vendedor, no se guarda nada ni se avisa a las alertas")
+    void siElStockHaCambiadoNoSeGuarda() {
+        when(usuarioEnSesion.idPorCorreo(CORREO)).thenReturn("v-1");
+        when(productoRepository.buscarPorId("p-9")).thenReturn(Optional.of(producto("p-9", "v-1")));
+
+        assertThrows(StockCambiadoException.class,
+                () -> servicio.modificarMiProducto(edicionConStockEsperado(true, 15)));
+
+        verify(productoRepository, never()).guardar(any());
+        verify(productoRepository, never()).modificarSiStockEs(any(), anyInt());
+        verifyNoInteractions(alertas);
+    }
+
+    @Test
+    @DisplayName("HU34-CP21: con el stock esperado, se guarda con la condición del stock en la misma operación")
+    void conElStockEsperadoSeGuardaConLaCondicion() {
+        when(usuarioEnSesion.idPorCorreo(CORREO)).thenReturn("v-1");
+        when(productoRepository.buscarPorId("p-9")).thenReturn(Optional.of(producto("p-9", "v-1")));
+        when(productoRepository.modificarSiStockEs(any(Producto.class), eq(12)))
+                .thenAnswer(invocacion -> Optional.of(invocacion.getArgument(0)));
+
+        Producto guardado = servicio.modificarMiProducto(edicionConStockEsperado(true, 12));
+
+        assertEquals(new BigDecimal("59.90"), guardado.getPrecio());
+        verify(productoRepository, never()).guardar(any());
+        verify(alertas).notificarCambio(any(), eq(guardado));
+    }
+
+    @Test
+    @DisplayName("HU34-CP21: si una compra cambia el stock entre la lectura y el guardado, no se guarda ni se avisa a las alertas")
+    void siUnaCompraCambiaElStockAlGuardarNoSeGuarda() {
+        when(usuarioEnSesion.idPorCorreo(CORREO)).thenReturn("v-1");
+        when(productoRepository.buscarPorId("p-9")).thenReturn(Optional.of(producto("p-9", "v-1")));
+        when(productoRepository.modificarSiStockEs(any(Producto.class), eq(12))).thenReturn(Optional.empty());
+
+        assertThrows(StockCambiadoException.class,
+                () -> servicio.modificarMiProducto(edicionConStockEsperado(true, 12)));
+
+        verifyNoInteractions(alertas);
     }
 
     @Test
@@ -680,13 +769,18 @@ class GestionProductosServiceTest {
 
     // Edición de p-9 con otro precio y otra categoría (cat-1 a cat-2), con el mismo nombre y sin imagen
     private static ModificarProductoCommand edicion(boolean disponible) {
+        return edicionConStockEsperado(disponible, null);
+    }
+
+    // La misma edición, con el stock que vio el vendedor al abrir el formulario (HU34-CP21)
+    private static ModificarProductoCommand edicionConStockEsperado(boolean disponible, Integer stockEsperado) {
         return new ModificarProductoCommand(CORREO, "p-9", "Teclado mecánico", "Con cable", new BigDecimal("59.90"), 12,
-                "cat-2", "", disponible, Descuento.sinDescuento(), Descuento.sinDescuento());
+                "cat-2", "", disponible, Descuento.sinDescuento(), Descuento.sinDescuento(), stockEsperado);
     }
 
     private static ModificarProductoCommand modificacion(String productoId, String nombre, BigDecimal precio) {
         return new ModificarProductoCommand(CORREO, productoId, nombre, "Inalámbrico", precio, 5, "cat-2",
                 "https://esibuy.test/rgb.png", false, new Descuento(true, new BigDecimal("20")),
-                new Descuento(true, new BigDecimal("25")));
+                new Descuento(true, new BigDecimal("25")), null);
     }
 }

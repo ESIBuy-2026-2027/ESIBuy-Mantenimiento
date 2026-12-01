@@ -5,8 +5,12 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+
 import es.uclm.esibuy.backend.alertas.application.port.out.AlertaRepositoryPort;
 import es.uclm.esibuy.backend.alertas.domain.model.Alerta;
+import es.uclm.esibuy.backend.alertas.domain.model.AlertaPage;
 import es.uclm.esibuy.backend.alertas.domain.model.TipoAlerta;
 
 /** Adaptador de salida que implementa el repositorio de alertas con Spring Data MongoDB (AB#529). */
@@ -33,8 +37,23 @@ public class AlertaMongoAdapter implements AlertaRepositoryPort {
     }
 
     @Override
-    public List<Alerta> buscarPorCliente(String clienteId) {
-        return repository.findByClienteIdOrderByFechaDesc(clienteId).stream().map(mapper::aDominio).toList();
+    public Set<String> clientesConAlertaSinLeer(String productoId, TipoAlerta tipo) {
+        return repository.findByProductoIdAndTipoAndLeidaFalse(productoId, tipo.name()).stream()
+                .map(AlertaDocument::getClienteId)
+                .collect(Collectors.toSet());
+    }
+
+    @Override
+    public AlertaPage buscarPorCliente(String clienteId, int pagina, int tamano) {
+        Page<AlertaDocument> documentos = repository.findByClienteIdOrderByFechaDesc(clienteId,
+                PageRequest.of(pagina, tamano));
+        return new AlertaPage(documentos.stream().map(mapper::aDominio).toList(), pagina, tamano,
+                documentos.getTotalElements());
+    }
+
+    @Override
+    public long contarSinLeer(String clienteId) {
+        return repository.countByClienteIdAndLeidaFalse(clienteId);
     }
 
     @Override

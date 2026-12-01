@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import es.uclm.esibuy.backend.alertas.application.port.in.ConsultaAlertasUseCase;
@@ -31,9 +32,12 @@ public class AlertasController {
         this.gestionAlertas = gestionAlertas;
     }
 
+    // La página empieza en 1 en la API y en 0 en el caso de uso. Los rangos válidos los comprueba el servicio:
+    // una página o un tamaño fuera de rango acaba en 400 VALIDATION_ERROR (ManejadorGlobalErrores).
     @GetMapping
-    public AlertasResponse consultar(Authentication autenticado) {
-        return AlertasResponse.de(consultaAlertas.consultar(autenticado.getName()));
+    public AlertasResponse consultar(@RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size, Authentication autenticado) {
+        return AlertasResponse.de(consultaAlertas.consultar(autenticado.getName(), page - 1, size));
     }
 
     @PatchMapping("/read")

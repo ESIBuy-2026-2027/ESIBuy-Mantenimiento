@@ -54,10 +54,14 @@ public class GeneracionAlertasService implements GeneracionAlertasUseCase {
         }
         // Si el producto se activa otra vez, quien ya tiene su alerta de producto nuevo no recibe otra
         Set<String> yaAvisados = alertaRepository.clientesConAlerta(producto.productoId(), TipoAlerta.PRODUCTO_NUEVO);
+        // Decisión del equipo: quien ya lo tiene en favoritos lo conoce, así que no es «nuevo» para él; si se puede
+        // comprar, ya le llega la alerta de disponibilidad (AB#529)
+        Set<String> conFavorito = Set.copyOf(favoritos.clientesConFavorito(producto.productoId()));
         Instant ahora = Instant.now(reloj);
         List<Alerta> alertas = clientes.stream()
                 .distinct()
-                .filter(clienteId -> !clienteId.equals(producto.vendedorId()) && !yaAvisados.contains(clienteId))
+                .filter(clienteId -> !clienteId.equals(producto.vendedorId()) && !yaAvisados.contains(clienteId)
+                        && !conFavorito.contains(clienteId))
                 .map(clienteId -> Alerta.productoNuevo(clienteId, producto.productoId(), producto.nombreProducto(),
                         producto.imagenProducto(), producto.categoriaId(), ahora))
                 .toList();
@@ -72,8 +76,12 @@ public class GeneracionAlertasService implements GeneracionAlertasUseCase {
     public void notificarCambio(CambioProducto cambio) {
         Situacion antes = cambio.antes();
         Situacion despues = cambio.despues();
-        boolean bajaEstandar = Alerta.esBajadaDePrecio(antes.precioEstandar(), despues.precioEstandar());
-        boolean bajaPremium = Alerta.esBajadaDePrecio(antes.precioPremium(), despues.precioPremium());
+        // Decisión del equipo: una bajada solo se avisa si el producto se puede comprar después del cambio (activo y con
+        // stock); de uno inactivo o agotado no interesa el precio. Si a la vez vuelve a estar disponible, llegan las dos
+        boolean bajaEstandar = despues.comprable()
+                && Alerta.esBajadaDePrecio(antes.precioEstandar(), despues.precioEstandar());
+        boolean bajaPremium = despues.comprable()
+                && Alerta.esBajadaDePrecio(antes.precioPremium(), despues.precioPremium());
         boolean vuelve = Alerta.vuelveAEstarDisponible(antes.comprable(), despues.comprable());
         if (!bajaEstandar && !bajaPremium && !vuelve) {
             return;
@@ -84,10 +92,17 @@ public class GeneracionAlertasService implements GeneracionAlertasUseCase {
         }
         // Solo hace falta saber quién es premium si ha bajado algún precio
         Set<String> premium = bajaEstandar || bajaPremium ? tiposCliente.premiumEntre(clientes) : Set.of();
+        // Quien aún no ha leído su alerta de disponibilidad de este producto no recibe otra: así dos cambios a la vez
+        // (p. ej. el vendedor repone stock mientras se cancela un pedido) no la repiten
+        Set<String> yaAvisados = vuelve
+                ? alertaRepository.clientesConAlertaSinLeer(cambio.productoId(), TipoAlerta.DISPONIBILIDAD)
+                : Set.of();
         Instant ahora = Instant.now(reloj);
         List<Alerta> alertas = new ArrayList<>();
         for (String clienteId : clientes) {
-            alertas.addAll(alertasDelCliente(clienteId, premium.contains(clienteId), vuelve, cambio, ahora));
+            boolean avisarDisponibilidad = vuelve && !yaAvisados.contains(clienteId);
+            alertas.addAll(alertasDelCliente(clienteId, premium.contains(clienteId), avisarDisponibilidad, cambio,
+                    ahora));
         }
         if (!alertas.isEmpty()) {
             alertaRepository.guardarTodas(alertas);
@@ -103,7 +118,7 @@ public class GeneracionAlertasService implements GeneracionAlertasUseCase {
         }
         BigDecimal anterior = esPremium ? cambio.antes().precioPremium() : cambio.antes().precioEstandar();
         BigDecimal nuevo = esPremium ? cambio.despues().precioPremium() : cambio.despues().precioEstandar();
-        if (Alerta.esBajadaDePrecio(anterior, nuevo)) {
+        if (cambio.despues().comprable() && Alerta.esBajadaDePrecio(anterior, nuevo)) {
             alertas.add(Alerta.bajadaDePrecio(clienteId, cambio.productoId(), cambio.nombreProducto(),
                     cambio.imagenProducto(), anterior, nuevo, ahora));
         }

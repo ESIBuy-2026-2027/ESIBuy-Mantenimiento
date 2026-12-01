@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import es.uclm.esibuy.backend.alertas.domain.model.Alerta;
+import es.uclm.esibuy.backend.alertas.domain.model.AlertaPage;
 import es.uclm.esibuy.backend.alertas.domain.model.TipoAlerta;
 
 /** Persistencia de las alertas de los clientes (AB#529), reutilizable por AB#530, AB#531 y AB#532. */
@@ -19,8 +20,18 @@ public interface AlertaRepositoryPort {
      */
     Set<String> clientesConAlerta(String productoId, TipoAlerta tipo);
 
-    /** Las alertas de un cliente, de la más reciente a la más antigua. */
-    List<Alerta> buscarPorCliente(String clienteId);
+    /**
+     * Los clientes que tienen una alerta de ese tipo y ese producto sin leer (AB#529): para no repetir la de
+     * disponibilidad si dos cambios a la vez la generan. Una ya leída no cuenta: si el producto se agota y vuelve otra
+     * vez, se avisa de nuevo.
+     */
+    Set<String> clientesConAlertaSinLeer(String productoId, TipoAlerta tipo);
+
+    /** Una página de las alertas de un cliente, de la más reciente a la más antigua. La página empieza en 0. */
+    AlertaPage buscarPorCliente(String clienteId, int pagina, int tamano);
+
+    /** Cuántas alertas sin leer tiene el cliente, en todas las páginas. */
+    long contarSinLeer(String clienteId);
 
     /** Una alerta del cliente (AB#531). Vacío si no existe o es de otro cliente. */
     Optional<Alerta> buscarPorIdYCliente(String alertaId, String clienteId);

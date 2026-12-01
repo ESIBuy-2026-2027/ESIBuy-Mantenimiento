@@ -31,6 +31,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
@@ -744,6 +745,64 @@ class ProductoMongoAdapterTest {
         assertEquals(id, antes.getId());
         assertEquals(3, adapter.buscarPorId(id).orElseThrow().getStock());
         assertTrue(adapter.reponerStock("000000000000000000000000", 1).isEmpty());
+    }
+
+    // El vendedor abrió el formulario con 5 unidades. Si siguen siendo 5, se guarda su edición (sin tocar las
+    // valoraciones); si entretanto se ha vendido una, no se toca nada
+    @Test
+    @DisplayName("HU34-CP21: modificar con el stock esperado guarda si el stock sigue siendo ese y no toca nada si ha cambiado")
+    void modificarSiStockEsGuardaSoloSiNoHaCambiado() {
+        String id = adapter.guardar(producto(null, 5)).getId();
+        adapter.actualizarValoracion(id, 4.5, 2);
+        Producto editado = crearProducto(id, "v-1", "Teclado inalámbrico", "Bluetooth", new BigDecimal("79.90"), 8,
+                "cat-2", "", true, Descuento.sinDescuento(), Descuento.sinDescuento());
+
+        Producto guardado = adapter.modificarSiStockEs(editado, 5).orElseThrow();
+
+        assertEquals("Teclado inalámbrico", guardado.getNombre());
+        assertEquals("Bluetooth", guardado.getDescripcion());
+        assertEquals("cat-2", guardado.getCategoriaId());
+        assertEquals(8, guardado.getStock());
+        assertEquals(0, new BigDecimal("79.90").compareTo(guardado.getPrecio()));
+        assertEquals(4.5, guardado.getValoracionMedia());
+        assertEquals(2, guardado.getNumeroValoraciones());
+
+        adapter.descontarStock(id, 1);
+        assertTrue(adapter.modificarSiStockEs(editado, 8).isEmpty());
+        assertEquals(7, adapter.buscarPorId(id).orElseThrow().getStock());
+    }
+
+    // El validador de la colección no exige el descuento, pero el dominio sí: un documento antiguo sin él
+    @Test
+    @DisplayName("HU529-CP35: si el producto guardado no cumple el dominio, reponer stock suma igual las unidades y no lanza")
+    void reponerStockDeUnDocumentoQueNoCumpleElDominioNoLanza() {
+        String id = adapter.guardar(producto(null, 0)).getId();
+        mongoTemplate.updateFirst(Query.query(Criteria.where("_id").is(new ObjectId(id))),
+                new Update().unset("descuento"), COLECCION);
+
+        Optional<Producto> antes = assertDoesNotThrow(() -> adapter.reponerStock(id, 3));
+
+        assertTrue(antes.isEmpty());
+        assertEquals(3, documentoEnBruto().getInteger("stock"));
+    }
+
+    // El vendedor lee el producto (stock 5), un cliente compra 2 y después se desactiva: el stock sigue en 3
+    @Test
+    @DisplayName("HU529-CP33: cambiar la disponibilidad no pisa el stock que ha cambiado entre medias y devuelve el producto como estaba")
+    void cambiarDisponibilidadNoPisaElStock() {
+        String id = adapter.guardar(producto(null, 5)).getId();
+        Producto leidoPorElVendedor = adapter.buscarPorId(id).orElseThrow();
+        adapter.descontarStock(id, 2);
+
+        Producto antes = adapter.cambiarDisponibilidad(id, false).orElseThrow();
+
+        assertEquals(5, leidoPorElVendedor.getStock());
+        assertTrue(antes.isDisponible());
+        assertEquals(3, antes.getStock());
+        Producto despues = adapter.buscarPorId(id).orElseThrow();
+        assertFalse(despues.isDisponible());
+        assertEquals(3, despues.getStock());
+        assertTrue(adapter.cambiarDisponibilidad("000000000000000000000000", true).isEmpty());
     }
 
     @Test

@@ -21,4 +21,9 @@ public class ExistenciasAdapter implements ExistenciasPort {
     public void reponer(String productoId, int cantidad) {
         existencias.reponer(productoId, cantidad);
     }
+
+    @Override
+    public void deshacerDescuento(String productoId, int cantidad) {
+        existencias.deshacerDescuento(productoId, cantidad);
+    }
 }

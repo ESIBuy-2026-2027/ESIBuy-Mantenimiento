@@ -210,12 +210,69 @@ class SeguridadProductosServiceTest {
 
     @Test
     @WithMockUser(username = VENDEDOR, roles = "VENDEDOR")
-    @DisplayName("HU31-CP28: un vendedor no usa el catálogo ni las existencias, que son del flujo de compra del cliente")
-    void unVendedorNoUsaElCatalogoNiLasExistencias() {
+    @DisplayName("HU31-CP28: un vendedor no usa el catálogo ni descuenta existencias, que son del flujo de compra del cliente")
+    void unVendedorNoUsaElCatalogoNiDescuentaExistencias() {
         assertAll(
                 () -> assertThrows(AccessDeniedException.class, () -> catalogo.buscarProductos(null, VENDEDOR)),                () -> assertThrows(AccessDeniedException.class, () -> catalogo.consultarComprable("p-1", false)),
-                () -> assertThrows(AccessDeniedException.class, () -> existencias.descontar("p-1", 1)),
-                () -> assertThrows(AccessDeniedException.class, () -> existencias.reponer("p-1", 1)));
+                () -> assertThrows(AccessDeniedException.class, () -> existencias.descontar("p-1", 1)));
+    }
+
+    // Al cancelar un pedido de sus productos, el vendedor devuelve las unidades al stock (AB#529)
+    @Test
+    @WithMockUser(username = VENDEDOR, roles = "VENDEDOR")
+    @DisplayName("HU529-CP31: un vendedor que cancela un pedido de sus productos repone el stock")
+    void unVendedorReponeElStock() {
+        assertDoesNotThrow(() -> existencias.reponer("p-1", 2));
+
+        verify(productoRepository).reponerStock("p-1", 2);
+    }
+
+    @Test
+    @WithMockUser(username = "admin@esibuy.test", roles = "ADMINISTRADOR")
+    @DisplayName("HU529-CP31: un administrador no repone stock: solo lee los pedidos de los vendedores")
+    void unAdministradorNoReponeElStock() {
+        assertThrows(AccessDeniedException.class, () -> existencias.reponer("p-1", 2));
+        verifyNoInteractions(productoRepository);
+    }
+
+    @Test
+    @WithMockUser(username = CLIENTE, roles = "CLIENTE")
+    @DisplayName("HU529-CP32: el cliente cuya compra falla deshace el descuento del stock")
+    void unClienteDeshaceElDescuento() {
+        assertDoesNotThrow(() -> existencias.deshacerDescuento("p-1", 2));
+
+        verify(productoRepository).reponerStock("p-1", 2);
+    }
+
+    @Test
+    @WithMockUser(username = VENDEDOR, roles = "VENDEDOR")
+    @DisplayName("HU529-CP32: un vendedor no deshace descuentos de compras")
+    void unVendedorNoDeshaceDescuentos() {
+        assertThrows(AccessDeniedException.class, () -> existencias.deshacerDescuento("p-1", 2));
+        verifyNoInteractions(productoRepository);
+    }
+
+    @Test
+    @WithMockUser(username = "admin@esibuy.test", roles = "ADMINISTRADOR")
+    @DisplayName("HU529-CP32: un administrador no deshace descuentos de compras")
+    void unAdministradorNoDeshaceDescuentos() {
+        assertThrows(AccessDeniedException.class, () -> existencias.deshacerDescuento("p-1", 2));
+        verifyNoInteractions(productoRepository);
+    }
+
+    @Test
+    @DisplayName("HU529-CP32: sin sesión no se deshace ningún descuento")
+    void sinSesionNoSeDeshaceElDescuento() {
+        assertThrows(AuthenticationCredentialsNotFoundException.class,
+                () -> existencias.deshacerDescuento("p-1", 2));
+        verifyNoInteractions(productoRepository);
+    }
+
+    @Test
+    @DisplayName("HU529-CP31: sin sesión no se repone stock")
+    void sinSesionNoSeReponeElStock() {
+        assertThrows(AuthenticationCredentialsNotFoundException.class, () -> existencias.reponer("p-1", 2));
+        verifyNoInteractions(productoRepository);
     }
 
     @Test

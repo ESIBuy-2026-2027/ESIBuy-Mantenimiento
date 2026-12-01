@@ -445,6 +445,47 @@ describe('SellerProductFormPage (HU34): edición', () => {
     expect(await screen.findByText(/cambios guardados/i)).toBeInTheDocument()
   })
 
+  // Decisión del equipo: se envía el stock que se vio al abrir el producto, para no recuperar stock vendido entretanto
+  it('HU34-CP22: al guardar la edición envía también el stock que vio al abrir el producto', async () => {
+    const user = userEvent.setup()
+    const envio = capturarEnvio('put', '/api/seller/products/:id', () => HttpResponse.json({ id: 'p-1' }))
+    await abrirFormulario(RUTA_EDITAR, /editar producto/i)
+    await waitFor(() => expect(screen.getByLabelText(/^stock/i)).toHaveValue('34'))
+
+    await user.clear(screen.getByLabelText(/^stock/i))
+    await user.type(screen.getByLabelText(/^stock/i), '50')
+    await user.click(screen.getByRole('button', { name: /^guardar$/i }))
+
+    await esperarRuta('/seller/products')
+    expect(envio.cuerpo).toMatchObject({ stock: 50, stockEsperado: 34 })
+  })
+
+  it('HU34-CP22: si el stock ha cambiado mientras editaba, avisa, no sale del formulario y permite recargar el producto', async () => {
+    const user = userEvent.setup()
+    let cargas = 0
+    server.use(
+      // Sin respuesta: la petición sigue al mock normal; aquí solo se cuentan las cargas del producto
+      http.get('/api/seller/products/:id', () => {
+        cargas += 1
+      }),
+    )
+    capturarEnvio('put', '/api/seller/products/:id', () =>
+      HttpResponse.json({ code: 'PRODUCT_STOCK_CHANGED' }, { status: 409 }),
+    )
+    await abrirFormulario(RUTA_EDITAR, /editar producto/i)
+    await waitFor(() => expect(screen.getByLabelText(/^nombre/i)).toHaveValue('Auriculares inalámbricos'))
+
+    await user.click(screen.getByRole('button', { name: /^guardar$/i }))
+
+    expect(await screen.findByText(/el stock de este producto ha cambiado mientras lo editabas/i)).toBeInTheDocument()
+    expect(screen.getByTestId('ruta-actual')).toHaveTextContent(new RegExp(`^${RUTA_EDITAR}$`))
+
+    await user.click(screen.getByRole('button', { name: 'Recargar el producto' }))
+
+    await waitFor(() => expect(cargas).toBe(2))
+    expect(screen.queryByText(/el stock de este producto ha cambiado/i)).not.toBeInTheDocument()
+  })
+
   it('HU34-CP14: la edición aplica las mismas validaciones que el alta', async () => {
     const user = userEvent.setup()
     await abrirFormulario(RUTA_EDITAR, /editar producto/i)

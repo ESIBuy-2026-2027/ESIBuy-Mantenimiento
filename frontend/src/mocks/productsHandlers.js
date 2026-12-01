@@ -296,7 +296,14 @@ export const productsHandlers = [
 
   http.put('/api/seller/products/:id', ({ params, request }) =>
     conProductoPropio(params, async (existente) => {
-      const producto = await request.json()
+      const { stockEsperado, ...producto } = await request.json()
+      // Como el backend (HU34): si el stock ya no es el que vio el vendedor, 409 y no se guarda
+      if (stockEsperado !== undefined && stockEsperado !== existente.stock) {
+        return HttpResponse.json(
+          { mensaje: 'El stock del producto ha cambiado. Recárgalo y vuelve a guardar', code: 'PRODUCT_STOCK_CHANGED' },
+          { status: 409 },
+        )
+      }
       return responderAlGuardar(producto, () => HttpResponse.json({ ...producto, id: existente.id }), existente.id)
     }),
   ),

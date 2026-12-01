@@ -15,6 +15,7 @@ import es.uclm.esibuy.backend.productos.domain.exception.ImagenNoSeguraException
 import es.uclm.esibuy.backend.productos.domain.exception.ProductoDuplicadoException;
 import es.uclm.esibuy.backend.productos.domain.exception.ProductoNoEncontradoException;
 import es.uclm.esibuy.backend.productos.domain.exception.ProductoInvalidoException;
+import es.uclm.esibuy.backend.productos.domain.exception.StockCambiadoException;
 import es.uclm.esibuy.backend.productos.domain.model.DatosProducto;
 import es.uclm.esibuy.backend.productos.domain.model.Producto;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -84,6 +85,12 @@ public class GestionProductosService implements GestionProductosUseCase {
     }
 
 
+    private static void exigirStockEsperado(Producto actual, Integer stockEsperado) {
+        if (stockEsperado != null && actual.getStock() != stockEsperado) {
+            throw new StockCambiadoException();
+        }
+    }
+
     private void validarCategoriaActiva(String categoriaId) {
         if (categoriaId == null || categoriaId.isBlank()) {
             throw new ProductoInvalidoException("La categoría es obligatoria");
@@ -130,6 +137,9 @@ public class GestionProductosService implements GestionProductosUseCase {
     @Override
     public Producto modificarMiProducto(ModificarProductoCommand comando) {
         Producto actual = consultarMiProducto(comando.emailVendedor(), comando.productoId());
+        // Decisión del equipo: si el stock ya no es el que vio el vendedor (p. ej. ha habido una compra), no se guarda,
+        // para no recuperar stock ya vendido; el formulario le avisa para que lo recargue
+        exigirStockEsperado(actual, comando.stockEsperado());
         validarCategoriaActiva(comando.categoriaId());
         // El id y el vendedor se conservan: así se actualiza el mismo documento y sigue
         // siendo del mismo vendedor.
@@ -164,7 +174,13 @@ public class GestionProductosService implements GestionProductosUseCase {
         // antivirus al guardarla (decisión del
         // equipo, para no gastar la cuota de VirusTotal en cada modificación)
         boolean cambiaLaImagen = !modificado.getImagen().equals(actual.getImagen());
-        Producto guardado = productoRepository.guardar(cambiaLaImagen ? conImagenAnalizada(modificado) : modificado);
+        Producto aGuardar = cambiaLaImagen ? conImagenAnalizada(modificado) : modificado;
+        // Con stock esperado, la condición se repite al guardar, en la misma operación: cubre una compra hecha entre la
+        // lectura de arriba y el guardado
+        Producto guardado = comando.stockEsperado() == null
+                ? productoRepository.guardar(aGuardar)
+                : productoRepository.modificarSiStockEs(aGuardar, comando.stockEsperado())
+                        .orElseThrow(StockCambiadoException::new);
         // Alertas de los favoritos (AB#529): bajada de precio o vuelta a estar disponible
         alertas.notificarCambio(actual, guardado);
         // Editar no avisa de producto nuevo, salvo que la edición active el producto (AB#530)
@@ -185,11 +201,15 @@ public class GestionProductosService implements GestionProductosUseCase {
     @Override
     public Producto cambiarDisponibilidadMiProducto(String emailVendedor, String productoId, boolean disponible) {
         Producto propio = consultarMiProducto(emailVendedor, productoId);
-        Producto guardado = productoRepository.guardar(propio.conDisponibilidad(disponible));
+        // Solo cambia la disponibilidad, en una sola operación: no pisa el stock de una compra que ocurra a la vez, y
+        // las alertas se calculan con el producto como estaba de verdad (dos activaciones a la vez avisan una vez)
+        Producto antes = productoRepository.cambiarDisponibilidad(propio.getId(), disponible)
+                .orElseThrow(ProductoNoEncontradoException::new);
+        Producto despues = antes.conDisponibilidad(disponible);
         // Alertas de los favoritos (AB#529): un producto activado puede volver a estar disponible
-        alertas.notificarCambio(propio, guardado);
+        alertas.notificarCambio(antes, despues);
         // Y de las categorías favoritas (AB#530): un producto activado es nuevo en el catálogo
-        avisarSiSeHaActivado(propio, guardado);
-        return guardado;
+        avisarSiSeHaActivado(antes, despues);
+        return despues;
     }
 }

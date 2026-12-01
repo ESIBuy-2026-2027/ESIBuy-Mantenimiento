@@ -1,6 +1,8 @@
 package es.uclm.esibuy.backend.alertas.infrastructure.adapter.in.web;
 
 import static org.hamcrest.Matchers.nullValue;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -28,8 +30,10 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import es.uclm.esibuy.backend.alertas.application.port.in.AlertaConsultada;
+import es.uclm.esibuy.backend.alertas.application.port.in.AlertasConsultadas;
 import es.uclm.esibuy.backend.alertas.application.port.in.ConsultaAlertasUseCase;
 import es.uclm.esibuy.backend.alertas.application.port.in.GestionAlertasUseCase;
+import es.uclm.esibuy.backend.alertas.domain.exception.AlertaInvalidaException;
 import es.uclm.esibuy.backend.alertas.domain.exception.AlertaNoEncontradaException;
 import es.uclm.esibuy.backend.alertas.domain.model.Alerta;
 import es.uclm.esibuy.backend.alertas.domain.model.DetalleAlerta;
@@ -63,7 +67,7 @@ class AlertasControllerTest {
     @Test
     @DisplayName("HU529-CP17: el cliente en sesión recibe 200 con un mensaje de éxito y sus alertas, con el producto de cada una")
     void elClienteRecibeSusAlertas() throws Exception {
-        when(consultaAlertas.consultar(CLIENTE)).thenReturn(List.of(
+        when(consultaAlertas.consultar(CLIENTE, 0, 10)).thenReturn(pagina(
                 new AlertaConsultada(new Alerta("a-2", "c-1", "p-2", TipoAlerta.BAJADA_PRECIO, HOY, false,
                         new DetalleAlerta("Ratón", "https://img.test/p.png", new BigDecimal("20.00"), new BigDecimal("15.50"))),
                         null, null),
@@ -90,7 +94,7 @@ class AlertasControllerTest {
     @Test
     @DisplayName("HU529-CP17: un cliente sin alertas recibe 200 con una lista vacía y un mensaje que lo dice")
     void unClienteSinAlertasRecibeUnaListaVacia() throws Exception {
-        when(consultaAlertas.consultar(CLIENTE)).thenReturn(List.of());
+        when(consultaAlertas.consultar(CLIENTE, 0, 10)).thenReturn(pagina());
 
         mockMvc.perform(get(URL).with(user(CLIENTE).roles("CLIENTE")))
                 .andExpect(status().isOk())
@@ -102,7 +106,7 @@ class AlertasControllerTest {
     @Test
     @DisplayName("HU530-CP20: una alerta de producto nuevo llega con el precio actual del producto y su categoría (id y nombre)")
     void unProductoNuevoLlegaConPrecioActualYCategoria() throws Exception {
-        when(consultaAlertas.consultar(CLIENTE)).thenReturn(List.of(
+        when(consultaAlertas.consultar(CLIENTE, 0, 10)).thenReturn(pagina(
                 new AlertaConsultada(new Alerta("a-3", "c-1", "p-3", TipoAlerta.PRODUCTO_NUEVO, HOY, false,
                         new DetalleAlerta("Teclado", "", null, null, "cat-1")), new BigDecimal("59.90"), "Periféricos")));
 
@@ -117,7 +121,7 @@ class AlertasControllerTest {
     @Test
     @DisplayName("HU530-CP20: sin precio actual ni categoría activa, la alerta llega con los dos a null")
     void sinPrecioNiCategoriaLleganANull() throws Exception {
-        when(consultaAlertas.consultar(CLIENTE)).thenReturn(List.of(
+        when(consultaAlertas.consultar(CLIENTE, 0, 10)).thenReturn(pagina(
                 new AlertaConsultada(new Alerta("a-3", "c-1", "p-3", TipoAlerta.PRODUCTO_NUEVO, HOY, false,
                         new DetalleAlerta("Teclado", "", null, null, "cat-1")), null, null)));
 
@@ -246,5 +250,53 @@ class AlertasControllerTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
         verifyNoInteractions(gestionAlertas);
+    }
+
+    // Paginación de las alertas, por si un cliente acumula muchas (sin HU: mejora técnica)
+    @Test
+    @DisplayName("paginación de alertas: page y size llegan al caso de uso desde 0 y la respuesta trae la página desde 1, los totales y las sin leer")
+    void laRespuestaTraeLosDatosDePaginacion() throws Exception {
+        when(consultaAlertas.consultar(CLIENTE, 1, 2)).thenReturn(new AlertasConsultadas(List.of(
+                new AlertaConsultada(new Alerta("a-3", "c-1", "p-3", TipoAlerta.DISPONIBILIDAD, HOY, false,
+                        new DetalleAlerta("Monitor", "", null, null)), null, null)), 1, 2, 5, 3));
+
+        mockMvc.perform(get(URL).param("page", "2").param("size", "2").with(user(CLIENTE).roles("CLIENTE")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mensaje").value("Alertas consultadas correctamente"))
+                .andExpect(jsonPath("$.alertas.length()").value(1))
+                .andExpect(jsonPath("$.page").value(2))
+                .andExpect(jsonPath("$.size").value(2))
+                .andExpect(jsonPath("$.totalItems").value(5))
+                .andExpect(jsonPath("$.totalPages").value(3))
+                .andExpect(jsonPath("$.sinLeer").value(3));
+    }
+
+    @Test
+    @DisplayName("paginación de alertas: una página posterior a la última llega vacía, pero no dice «No tienes alertas»")
+    void unaPaginaPosteriorALaUltimaNoDiceQueNoHayAlertas() throws Exception {
+        when(consultaAlertas.consultar(CLIENTE, 4, 10)).thenReturn(new AlertasConsultadas(List.of(), 4, 10, 3, 0));
+
+        mockMvc.perform(get(URL).param("page", "5").with(user(CLIENTE).roles("CLIENTE")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mensaje").value("Alertas consultadas correctamente"))
+                .andExpect(jsonPath("$.alertas.length()").value(0))
+                .andExpect(jsonPath("$.totalPages").value(1));
+    }
+
+    @ParameterizedTest(name = "consulta {0}")
+    @ValueSource(strings = { "?page=0", "?size=0", "?size=51" })
+    @DisplayName("paginación de alertas: una página o un tamaño que el caso de uso rechaza responden 400 VALIDATION_ERROR")
+    void unaPaginaInvalidaResponde400(String consulta) throws Exception {
+        when(consultaAlertas.consultar(eq(CLIENTE), anyInt(), anyInt()))
+                .thenThrow(new AlertaInvalidaException("detalle interno"));
+
+        mockMvc.perform(get(URL + consulta).with(user(CLIENTE).roles("CLIENTE")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.mensaje").value("La petición de alertas no es válida"));
+    }
+
+    private static AlertasConsultadas pagina(AlertaConsultada... alertas) {
+        return new AlertasConsultadas(List.of(alertas), 0, 10, alertas.length, 0);
     }
 }

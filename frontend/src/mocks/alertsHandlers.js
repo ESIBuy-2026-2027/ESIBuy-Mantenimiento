@@ -81,15 +81,31 @@ export function resetAlertsMock() {
 }
 
 export const alertsHandlers = [
-  http.get('/api/customer/alerts', () => {
+  // Paginada como el backend: page desde 1, size de 1 a 50 y sinLeer de todas las páginas
+  http.get('/api/customer/alerts', ({ request }) => {
     const usuario = getUsuarioEnSesion()
     if (!usuario) return new HttpResponse(null, { status: 401 })
     if (usuario.rol !== 'CLIENTE') return HttpResponse.json({ code: 'ACCESS_DENIED' }, { status: 403 })
 
+    const parametros = new URL(request.url).searchParams
+    const page = Number(parametros.get('page') ?? 1)
+    const size = Number(parametros.get('size') ?? 10)
+    if (!Number.isInteger(page) || !Number.isInteger(size) || page < 1 || size < 1 || size > 50) {
+      return HttpResponse.json(
+        { mensaje: 'La petición de alertas no es válida', code: 'VALIDATION_ERROR' },
+        { status: 400 },
+      )
+    }
+
     const suyas = alertas.get(usuario.id) ?? []
     return HttpResponse.json({
       mensaje: suyas.length ? 'Alertas consultadas correctamente' : 'No tienes alertas',
-      alertas: suyas,
+      alertas: suyas.slice((page - 1) * size, page * size),
+      page,
+      size,
+      totalItems: suyas.length,
+      totalPages: Math.ceil(suyas.length / size),
+      sinLeer: suyas.filter((alerta) => !alerta.leida).length,
     })
   }),
 

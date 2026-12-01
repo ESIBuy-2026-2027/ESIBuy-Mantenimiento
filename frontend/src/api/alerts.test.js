@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '../mocks/server'
-import { deleteAlert, getAlerts, markAlertAsRead, markAllAlertsAsRead } from './alerts'
+import { completarPaginacion, deleteAlert, getAlerts, markAlertAsRead, markAllAlertsAsRead } from './alerts'
 
 describe('getAlerts', () => {
   it('HU529-CP25: pide GET /api/customer/alerts y devuelve el mensaje y las alertas del cliente', async () => {
@@ -32,6 +32,51 @@ describe('getAlerts', () => {
     )
 
     await expect(getAlerts()).rejects.toMatchObject({ status: 403, code: 'ACCESS_DENIED' })
+  })
+
+  // Paginación de las alertas, por si un cliente acumula muchas (sin HU: mejora técnica)
+  it('paginación de alertas: pide la página y el tamaño indicados, y por defecto la primera de 10', async () => {
+    const pedidas = []
+    server.use(
+      http.get('/api/customer/alerts', ({ request }) => {
+        const { searchParams } = new URL(request.url)
+        pedidas.push(`${searchParams.get('page')}/${searchParams.get('size')}`)
+        return HttpResponse.json({ mensaje: 'No tienes alertas', alertas: [] })
+      }),
+    )
+
+    await getAlerts({ page: 3, size: 20 })
+    await getAlerts()
+
+    expect(pedidas).toEqual(['3/20', '1/10'])
+  })
+})
+
+describe('completarPaginacion', () => {
+  const nueva = { id: 'a-2', leida: false }
+  const leida = { id: 'a-1', leida: true }
+
+  it('paginación de alertas: una respuesta paginada se deja igual', () => {
+    const respuesta = { mensaje: 'ok', alertas: [nueva], page: 2, size: 1, totalItems: 5, totalPages: 5, sinLeer: 3 }
+
+    expect(completarPaginacion(respuesta)).toBe(respuesta)
+  })
+
+  it('paginación de alertas: una respuesta sin datos de paginación (backend anterior) se completa como una sola página', () => {
+    expect(completarPaginacion({ mensaje: 'ok', alertas: [nueva, leida] })).toEqual({
+      mensaje: 'ok',
+      alertas: [nueva, leida],
+      page: 1,
+      size: 2,
+      totalItems: 2,
+      totalPages: 1,
+      sinLeer: 1,
+    })
+    expect(completarPaginacion({ mensaje: 'No tienes alertas', alertas: [] })).toMatchObject({
+      totalItems: 0,
+      totalPages: 0,
+      sinLeer: 0,
+    })
   })
 })
 

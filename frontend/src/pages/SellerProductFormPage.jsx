@@ -17,6 +17,7 @@ import { PATHS } from '../routes/paths'
 
 const NOT_FOUND = 404
 const DUPLICATE_NAME = 'PRODUCT_NAME_ALREADY_EXISTS'
+const STOCK_CHANGED = 'PRODUCT_STOCK_CHANGED'
 const GENERIC_SAVE_ERROR = 'No se ha podido guardar el producto. Inténtalo de nuevo.'
 const IMAGE_UPLOAD_ERROR = 'El producto se ha guardado, pero no se ha podido subir la imagen. Comprueba el archivo o inténtalo de nuevo.'
 
@@ -32,6 +33,8 @@ export default function SellerProductFormPage() {
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState(null)
   const [takenName, setTakenName] = useState(null)
+  // El stock cambió (p. ej. por una venta) mientras se editaba: no se ha guardado y hay que recargar el producto
+  const [stockChanged, setStockChanged] = useState(false)
   // Si el alta se completa pero falla la subida binaria, se conserva el id para reintentar mediante PUT.
   const [createdProductId, setCreatedProductId] = useState(null)
   const { categories, loaded: categoriesLoaded, failed: categoriesFailed, retry: retryCategories } = useCategories()
@@ -39,8 +42,10 @@ export default function SellerProductFormPage() {
   const { data: product, error: productError, failed: productFailed, retry: retryProduct } = useApiQuery(loadProduct)
 
   const guardarProducto = async (payload, productId) => {
+    // Al editar se envía el stock que se vio al abrir el producto: si ya no es ese (una venta entretanto), el backend
+    // no guarda y responde 409, para no recuperar stock ya vendido. Al reintentar tras un alta no hay producto cargado
     if (productId) {
-      return updateSellerProduct(productId, payload)
+      return updateSellerProduct(productId, product ? { ...payload, stockEsperado: product.stock } : payload)
     }
 
     const saved = await createSellerProduct(payload)
@@ -72,6 +77,7 @@ export default function SellerProductFormPage() {
     setSaving(true)
     setSaveError(null)
     setTakenName(null)
+    setStockChanged(false)
 
     try {
       const productId = id || createdProductId
@@ -93,6 +99,8 @@ export default function SellerProductFormPage() {
     } catch (error) {
       if (error?.code === DUPLICATE_NAME) {
         setTakenName(payload.nombre)
+      } else if (error?.code === STOCK_CHANGED) {
+        setStockChanged(true)
       } else {
         setSaveError(GENERIC_SAVE_ERROR)
       }
@@ -129,10 +137,29 @@ export default function SellerProductFormPage() {
           <MessageBarActions><Button onClick={retryProduct}>Reintentar</Button></MessageBarActions>
         </MessageBar>
       )}
+      {stockChanged && (
+        <MessageBar intent="warning">
+          <MessageBarBody>
+            El stock de este producto ha cambiado mientras lo editabas (por ejemplo, por una venta) y no se han guardado
+            los cambios. Recárgalo para ver el stock actual y vuelve a guardar.
+          </MessageBarBody>
+          <MessageBarActions>
+            <Button
+              onClick={() => {
+                setStockChanged(false)
+                retryProduct()
+              }}
+            >
+              Recargar el producto
+            </Button>
+          </MessageBarActions>
+        </MessageBar>
+      )}
       {!formReady && !categoriesFailed && !productFailed && <Spinner className={styles.loading} label="Cargando el formulario…" />}
       {formReady && (
         <ProductForm
-          key={product?.id ?? 'nuevo'}
+          // Con el stock en la key, recargar el producto tras una venta rehace el formulario con los datos actuales
+          key={product ? `${product.id}-${product.stock}` : 'nuevo'}
           initialValues={product ? valuesFromProduct(product) : emptyProductValues()}
           categories={categories}
           saving={saving}

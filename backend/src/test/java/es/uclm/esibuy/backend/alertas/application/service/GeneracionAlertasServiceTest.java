@@ -157,6 +157,62 @@ class GeneracionAlertasServiceTest {
                 alertas.stream().map(Alerta::getTipo).toList());
     }
 
+    // Decisión del equipo: de un producto inactivo o agotado no interesa el precio
+    @Test
+    @DisplayName("HU529-CP36: una bajada de precio no se avisa si el producto no se puede comprar después del cambio")
+    void unaBajadaDeUnProductoQueNoSePuedeComprarNoSeAvisa() {
+        servicio.notificarCambio(cambio(new Situacion(CIEN, NOVENTA, true), new Situacion(NOVENTA, OCHENTA, false)));
+        servicio.notificarCambio(cambio(new Situacion(CIEN, NOVENTA, false), new Situacion(NOVENTA, OCHENTA, false)));
+
+        verifyNoInteractions(favoritos, tiposCliente, alertaRepository);
+    }
+
+    // Dos cambios a la vez (p. ej. el vendedor repone stock mientras se cancela un pedido) ven los dos que vuelve
+    @Test
+    @DisplayName("HU529-CP34: quien tiene sin leer la alerta de disponibilidad de ese producto no recibe otra")
+    void noSeRepiteLaAlertaDeDisponibilidadSinLeer() {
+        when(favoritos.clientesConFavorito("p-1")).thenReturn(List.of("c-1", "c-2"));
+        when(alertaRepository.clientesConAlertaSinLeer("p-1", TipoAlerta.DISPONIBILIDAD)).thenReturn(Set.of("c-1"));
+
+        servicio.notificarCambio(cambio(new Situacion(CIEN, CIEN, false), new Situacion(CIEN, CIEN, true)));
+
+        assertEquals(List.of("c-2"), alertasGuardadas().stream().map(Alerta::getClienteId).toList());
+    }
+
+    @Test
+    @DisplayName("HU529-CP34: la alerta de disponibilidad sin leer no impide avisar de una bajada de precio")
+    void unaDisponibilidadSinLeerNoImpideLaBajadaDePrecio() {
+        when(favoritos.clientesConFavorito("p-1")).thenReturn(List.of("c-1"));
+        when(tiposCliente.premiumEntre(List.of("c-1"))).thenReturn(Set.of());
+        when(alertaRepository.clientesConAlertaSinLeer("p-1", TipoAlerta.DISPONIBILIDAD)).thenReturn(Set.of("c-1"));
+
+        servicio.notificarCambio(cambio(new Situacion(CIEN, CIEN, false), new Situacion(NOVENTA, NOVENTA, true)));
+
+        assertEquals(List.of(TipoAlerta.BAJADA_PRECIO), alertasGuardadas().stream().map(Alerta::getTipo).toList());
+    }
+
+    @Test
+    @DisplayName("HU529-CP34: si todos tienen ya sin leer la alerta de disponibilidad, no se guarda ninguna")
+    void siTodosTienenLaAlertaSinLeerNoSeGuardaNada() {
+        when(favoritos.clientesConFavorito("p-1")).thenReturn(List.of("c-1"));
+        when(alertaRepository.clientesConAlertaSinLeer("p-1", TipoAlerta.DISPONIBILIDAD)).thenReturn(Set.of("c-1"));
+
+        servicio.notificarCambio(cambio(new Situacion(CIEN, CIEN, false), new Situacion(CIEN, CIEN, true)));
+
+        verify(alertaRepository, never()).guardarTodas(anyList());
+    }
+
+    @Test
+    @DisplayName("HU529-CP34: si solo baja el precio, no se consulta quién tiene alertas de disponibilidad")
+    void sinDisponibilidadNoSeConsultanLasAlertasSinLeer() {
+        when(favoritos.clientesConFavorito("p-1")).thenReturn(List.of("c-1"));
+        when(tiposCliente.premiumEntre(List.of("c-1"))).thenReturn(Set.of());
+
+        servicio.notificarCambio(cambio(new Situacion(CIEN, CIEN, true), new Situacion(NOVENTA, NOVENTA, true)));
+
+        verify(alertaRepository, never()).clientesConAlertaSinLeer(any(), any());
+    }
+
     @Test
     @DisplayName("HU529-CP08: si nadie tiene el producto en favoritos, no se guarda ninguna alerta")
     void sinClientesInteresadosNoSeGuardaNada() {
@@ -187,7 +243,20 @@ class GeneracionAlertasServiceTest {
                 () -> assertEquals("Teclado", alerta.getDetalle().nombreProducto()),
                 () -> assertEquals("https://img.test/p.png", alerta.getDetalle().imagenProducto()),
                 () -> assertEquals("cat-1", alerta.getDetalle().categoriaId()));
-        verifyNoInteractions(favoritos, tiposCliente);
+        verifyNoInteractions(tiposCliente);
+    }
+
+    // Decisión del equipo: para quien ya lo tiene en favoritos no es «nuevo»; le llega la de disponibilidad (HU529)
+    @Test
+    @DisplayName("HU530-CP38: quien ya tiene el producto en favoritos no recibe la alerta de producto nuevo")
+    void quienLoTieneEnFavoritosNoRecibeProductoNuevo() {
+        when(categoriasFavoritas.clientesConCategoriaFavorita("cat-1")).thenReturn(List.of("c-1", "c-2"));
+        when(alertaRepository.clientesConAlerta("p-1", TipoAlerta.PRODUCTO_NUEVO)).thenReturn(Set.of());
+        when(favoritos.clientesConFavorito("p-1")).thenReturn(List.of("c-1"));
+
+        servicio.notificarProductoNuevo(NUEVO);
+
+        assertEquals(List.of("c-2"), alertasGuardadas().stream().map(Alerta::getClienteId).toList());
     }
 
     @Test

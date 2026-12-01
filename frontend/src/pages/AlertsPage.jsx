@@ -29,9 +29,17 @@ import {
   Sparkle16Filled,
 } from '@fluentui/react-icons'
 import { Link, useLocation } from 'react-router-dom'
-import { deleteAlert, getAlerts, markAlertAsRead, markAllAlertsAsRead } from '../api/alerts'
+import {
+  TAMANO_PAGINA_ALERTAS,
+  completarPaginacion,
+  deleteAlert,
+  getAlerts,
+  markAlertAsRead,
+  markAllAlertsAsRead,
+} from '../api/alerts'
 import EmptyState from '../components/EmptyState'
 import LinkButton from '../components/LinkButton'
+import Pagination from '../components/Pagination'
 import { usePageStyles } from '../components/pageStyles'
 import { textoSinLeer } from '../features/alerts/alertsText'
 import { useAlerts } from '../features/alerts/useAlerts'
@@ -942,25 +950,32 @@ const enviarYa = (pendiente) => {
 // se ven aquí. Desde AB#531 cada alerta nueva se puede marcar como leída: sigue en la lista, pero deja de ser nueva, y
 // el contador de la cabecera se actualiza. Desde AB#532 cada alerta se puede eliminar con «Eliminar»: desaparece al
 // momento (de la lista, del contador y de la campanita) y un aviso flotante permite deshacerlo durante unos segundos;
-// pasado ese plazo, al eliminar otra o al salir de la página, se pide al backend que la elimine.
+// pasado ese plazo, al eliminar otra o al salir de la página, se pide al backend que la elimine. Paginada, por si se
+// acumulan muchas; el número de sin leer es el de todas las páginas, el mismo que la campanita.
 export default function AlertsPage() {
   const pageStyles = usePageStyles()
   const styles = useStyles()
-  const fetcher = useCallback(() => getAlerts(), [])
+  const [pagina, setPagina] = useState(1)
+  const fetcher = useCallback(
+    () => getAlerts({ page: pagina, size: TAMANO_PAGINA_ALERTAS }).then(completarPaginacion),
+    [pagina],
+  )
   const { data, failed, retry } = useApiQuery(fetcher)
-  const { recargar, ocultar, mostrar } = useAlerts()
+  const { sinLeer, marcarLeida, marcarTodasLeidas, recargar, ocultar, mostrar } = useAlerts()
   // La alerta elegida en la campanita (AB#530), que llega en el estado de la navegación
   const location = useLocation()
   const destacada = location.state?.destacada ?? null
   // Si se elige otra alerta en la campanita estando ya aquí, la página no se vuelve a montar: se piden de nuevo, porque
-  // la elegida se acaba de marcar como leída
+  // la elegida se acaba de marcar como leída. La campanita enseña las más recientes: se vuelve a la primera página
   const primeraVisita = useRef(location.key)
   const reintentar = useRef(retry)
   useEffect(() => {
     reintentar.current = retry
   })
   useEffect(() => {
-    if (location.key !== primeraVisita.current) reintentar.current()
+    if (location.key === primeraVisita.current) return
+    setPagina(1)
+    reintentar.current()
   }, [location.key])
   // Las que se marcan en esta visita, sin volver a pedir la lista; `marcando` es la que espera respuesta
   const [leidas, setLeidas] = useState(() => new Set())
@@ -983,10 +998,25 @@ export default function AlertsPage() {
   const alertas = data?.alertas
     .filter((alerta) => !eliminadas.has(alerta.id))
     .map((alerta) => (leidas.has(alerta.id) ? { ...alerta, leida: true } : alerta))
-  const sinLeer = alertas?.filter((alerta) => !alerta.leida).length ?? 0
+  // Las que le quedan al cliente en todas las páginas, sin las que acaba de eliminar de esta
+  const restantes = data ? data.totalItems - data.alertas.filter((alerta) => eliminadas.has(alerta.id)).length : 0
 
   // Si se sale de la página con una eliminación aún deshacible, se envía ya
   useEffect(() => () => enviarYa(pendiente), [])
+
+  // Si la página se ha quedado más allá de la última (p. ej. al eliminar las de la última), se pasa a la última. Se
+  // ajusta al pintar, sin efecto: con la nueva página la condición deja de cumplirse
+  if (data && data.alertas.length === 0 && pagina > 1 && data.totalPages < pagina) {
+    setPagina(Math.max(1, data.totalPages))
+  }
+
+  // Cambiar de página envía ya la eliminación pendiente y lleva el foco al título, para empezar a leer desde arriba
+  const cambiarPagina = (nueva) => {
+    enviarYa(pendiente)
+    setAviso(null)
+    setPagina(nueva)
+    titulo.current?.focus()
+  }
 
   // Cambia la fase del aviso solo si sigue siendo el de esa alerta (entretanto se puede haber eliminado otra)
   const pasarAviso = (id, cambio) =>
@@ -1001,6 +1031,8 @@ export default function AlertsPage() {
         fase: 'eliminada',
         texto: respuesta?.mensaje ?? ALERTA_ELIMINADA,
       }))
+      // La página se vuelve a pedir para que la ocupe la siguiente alerta, si la hay en otra página
+      retry()
       recargar()
     } catch (error) {
       pasarAviso(alerta.id, () => null)
@@ -1028,7 +1060,7 @@ export default function AlertsPage() {
     if (vecina) setFocoEliminar({ id: vecina.id })
     else titulo.current?.focus()
     setEliminadas((anteriores) => new Set(anteriores).add(alerta.id))
-    ocultar(alerta.id)
+    ocultar(alerta)
     setAviso(null)
     setEliminando({ alerta, fase: 'deshacible' })
   }
@@ -1052,6 +1084,8 @@ export default function AlertsPage() {
       const respuesta = await markAlertAsRead(alerta.id)
       setLeidas((anteriores) => new Set(anteriores).add(alerta.id))
       mostrarAviso({ intent: 'success', texto: respuesta?.mensaje ?? ALERTA_LEIDA, detalle: alerta.producto.nombre, alerta })
+      // El contador baja al momento; la recarga trae el número real
+      marcarLeida(alerta)
       recargar()
       return true
     } catch (error) {
@@ -1076,6 +1110,8 @@ export default function AlertsPage() {
       const respuesta = await markAllAlertsAsRead()
       setLeidas((anteriores) => new Set([...anteriores, ...alertas.map((alerta) => alerta.id)]))
       mostrarAviso({ intent: 'success', texto: respuesta?.mensaje ?? ALERTAS_LEIDAS, detalle: 'Ya estás al día' })
+      // Se marcan las de todas las páginas, no solo las que se ven
+      marcarTodasLeidas()
       recargar()
     } catch {
       mostrarAviso({ intent: 'error', texto: ERROR_AL_MARCAR_TODAS })
@@ -1129,7 +1165,7 @@ export default function AlertsPage() {
         </MessageBar>
       )}
       {!alertas && !failed && <Spinner label="Cargando tus alertas…" className={pageStyles.loading} />}
-      {alertas?.length === 0 && (
+      {data && restantes === 0 && (
         <EmptyState
           icon={<Alert24Regular />}
           title="No tienes alertas"
@@ -1155,6 +1191,16 @@ export default function AlertsPage() {
             </li>
           ))}
         </ul>
+      )}
+      {data && restantes > 0 && (
+        <Pagination
+          page={data.page}
+          totalPages={data.totalPages}
+          totalItems={data.totalItems}
+          pageSize={data.size}
+          itemLabel="alertas"
+          onPageChange={cambiarPagina}
+        />
       )}
     </main>
   )
