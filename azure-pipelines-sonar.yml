@@ -16,12 +16,8 @@
 # Se obtienen en Render → servicio → Settings → Deploy Hook.
 # No guardar los valores de estos hooks en el repositorio.
 
-trigger:
-  batch: true
-  branches:
-    include:
-      - develop
-      - main
+# Pipeline auxiliar/manual: el despliegue automático se gestiona desde azure-pipelines.yml.
+trigger: none
 
 pr: none
 
