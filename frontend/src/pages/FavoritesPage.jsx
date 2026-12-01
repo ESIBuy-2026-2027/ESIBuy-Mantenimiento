@@ -21,11 +21,14 @@ import { Link } from 'react-router-dom'
 import { getWishlist, removeWishlistItem } from '../api/wishlist'
 import EmptyState from '../components/EmptyState'
 import LinkButton from '../components/LinkButton'
+import Pagination from '../components/Pagination'
 import { usePageStyles } from '../components/pageStyles'
 import FavoriteCategoriesList from '../features/catalog/FavoriteCategoriesList'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { PATHS, getProductDetailPath } from '../routes/paths'
 import { formatDate, formatPrice, resolveImageUrl } from '../utils/format'
+
+const PAGE_SIZE = 10
 
 const useStyles = makeStyles({
   panel: {
@@ -182,7 +185,11 @@ function FavoriteProducts() {
   const [actualizada, setActualizada] = useState(null)
   const [quitando, setQuitando] = useState(null)
   const [aviso, setAviso] = useState(null)
+  const [page, setPage] = useState(1)
   const lista = actualizada ?? cargada
+  const totalPages = lista ? Math.ceil(lista.items.length / PAGE_SIZE) : 0
+  const currentPage = Math.min(page, Math.max(totalPages, 1))
+  const itemsPagina = lista?.items.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE) ?? []
 
   const quitar = async (item) => {
     setAviso(null)
@@ -226,12 +233,22 @@ function FavoriteProducts() {
       )}
       {lista?.items.length > 0 && (
         <ul aria-label="Tus favoritos" className={styles.list}>
-          {lista.items.map((item) => (
+          {itemsPagina.map((item) => (
             <li key={item.productoId}>
               <FavoriteItem item={item} removing={quitando === item.productoId} onRemove={quitar} />
             </li>
           ))}
         </ul>
+      )}
+      {lista?.items.length > 0 && (
+        <Pagination
+          page={currentPage}
+          totalPages={totalPages}
+          totalItems={lista.items.length}
+          pageSize={PAGE_SIZE}
+          itemLabel="productos favoritos"
+          onPageChange={setPage}
+        />
       )}
     </>
   )
