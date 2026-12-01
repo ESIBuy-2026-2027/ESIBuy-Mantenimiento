@@ -912,6 +912,7 @@ function StockBlock({ stock }) {
       titulo: 'Productos sin stock',
       nombreTabla: 'Productos sin stock',
       productos: stock.productosSinStock,
+      showEditStock: true,
       vacio: 'No tienes productos sin stock.',
     },
   ]

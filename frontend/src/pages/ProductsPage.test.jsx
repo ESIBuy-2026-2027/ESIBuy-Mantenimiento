@@ -980,7 +980,20 @@ describe('ProductsPage (HU7): catálogo con ofertas y listado único', () => {
     ).toBeInTheDocument()
   })
 
-  it('permite pausar la cinta de ofertas', async () => {
+  it('muestra las flechas integradas en los extremos de los tops, no en la cabecera', async () => {
+    const user = userEvent.setup()
+    await abrirCatalogo()
+
+    expect(screen.queryByRole('button', { name: 'Productos anteriores' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'Más vendidos' }))
+
+    const panel = await screen.findByRole('tabpanel')
+    expect(within(panel).getByRole('button', { name: 'Productos anteriores' })).toBeInTheDocument()
+    expect(within(panel).getByRole('button', { name: 'Productos siguientes' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Productos anteriores' })).toBe(panel.querySelector('button[aria-label="Productos anteriores"]'))
+  })
+
+  it('pausa la cinta de ofertas únicamente mientras el ratón está encima', async () => {
     const user = userEvent.setup()
     await abrirCatalogo()
 
@@ -988,12 +1001,12 @@ describe('ProductsPage (HU7): catálogo con ofertas y listado único', () => {
       name: /productos en oferta/i,
     })
 
-    await user.click(screen.getByRole('button', { name: 'Pausar' }))
-
-    expect(
-      screen.getByRole('button', { name: 'Reanudar' }),
-    ).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByRole('button', { name: /pausar|reanudar/i })).not.toBeInTheDocument()
+    await user.hover(ofertas)
     expect(ofertas).toHaveStyle({ animationPlayState: 'paused' })
+
+    await user.unhover(ofertas)
+    await waitFor(() => expect(ofertas).toHaveStyle({ animationPlayState: 'running' }))
   })
 
   it('mantiene visibles los filtros y el listado completo al entrar', async () => {
