@@ -350,6 +350,31 @@ const responderValoraciones = (valoraciones) =>
   server.use(http.get('/api/products/:id/valoraciones', () => HttpResponse.json(valoraciones)))
 
 describe('ProductDetailPage (HU13): valoraciones de los clientes', () => {
+  it('HU13: muestra un máximo de cinco valoraciones y permite avanzar a la siguiente página', async () => {
+    const user = userEvent.setup()
+    const valoraciones = Array.from({ length: 7 }, (_, index) => ({
+      ...VALORACIONES[index % VALORACIONES.length],
+      id: `v-${index + 1}`,
+      nombreCliente: `Cliente ${index + 1}`,
+      comentario: `Comentario ${index + 1}`,
+    }))
+    responderCon()
+    responderValoraciones(valoraciones)
+    await abrirDetalle()
+
+    const lista = await screen.findByRole('list', { name: /valoraciones de los clientes/i })
+    expect(within(lista).getAllByRole('listitem')).toHaveLength(5)
+    expect(within(lista).getByText('Comentario 5')).toBeInTheDocument()
+    expect(within(lista).queryByText('Comentario 6')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /siguiente/i }))
+
+    expect(within(lista).getAllByRole('listitem')).toHaveLength(2)
+    expect(within(lista).getByText('Comentario 6')).toBeInTheDocument()
+    expect(within(lista).getByText('Comentario 7')).toBeInTheDocument()
+    expect(screen.getByText('Página 2 de 2')).toBeInTheDocument()
+  })
+
   it('HU13-CP18: muestra cada valoración del producto con sus estrellas y su comentario', async () => {
     responderCon()
     responderValoraciones(VALORACIONES)
@@ -583,7 +608,7 @@ describe('ProductDetailPage (CLI-04): estado de compra y valoración', () => {
     await abrirDetalle()
 
     const acceso = await screen.findByRole('link', { name: /ya has valorado este producto.*ver mi valoración/i })
-    expect(acceso).toHaveAttribute('href', '#valoracion-v-propia')
+    expect(acceso).toHaveAttribute('href', '#valoraciones-producto')
 
     const lista = await screen.findByRole('list', { name: /valoraciones de los clientes/i })
     const propia = within(lista).getByText('Mi valoración').closest('li')
