@@ -61,7 +61,7 @@ export default function AddToCartButton({ product, quantity = 1, appearance = 'p
 
   if (!product.disponible || product.stock <= 0) {
     return (
-      <Button disabled appearance="outline" size={size} style={buttonStyle}>
+      <Button disabled appearance="outline" size={size} className={fullWidth ? styles.fullWidth : undefined}>
         {!product.disponible ? 'No disponible' : 'Agotado'}
       </Button>
     )
@@ -89,7 +89,6 @@ export default function AddToCartButton({ product, quantity = 1, appearance = 'p
       <Button
         appearance={appearance}
         size={size}
-        style={buttonStyle}
         className={mergeClasses(fullWidth && styles.fullWidth, styles.mobileButton)}
         icon={phase === 'added' ? <Checkmark24Regular /> : <Cart24Regular />}
         aria-label={buttonLabel}
