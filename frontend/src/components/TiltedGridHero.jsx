@@ -348,7 +348,6 @@ export default function TiltedGridHero({
           fade={fade}
           ids={{ orbit, tile }}
           onSelect={onSelect}
-          fallbackSrc={fallbackSrc}
         />
       </div>
 
@@ -382,7 +381,6 @@ Band.propTypes = {
     tile: PropTypes.string.isRequired,
   }).isRequired,
   onSelect: PropTypes.func,
-  fallbackSrc: PropTypes.string,
 }
 
 TiltedGridHero.propTypes = {
