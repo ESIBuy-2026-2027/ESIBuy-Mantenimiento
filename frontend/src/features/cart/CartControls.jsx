@@ -21,7 +21,7 @@ const useStyles = makeStyles({
     display: 'flex',
     alignItems: 'center',
     flexWrap: 'nowrap',
-    gap: tokens.spacingHorizontalS,
+    gap: tokens.spacingHorizontalXS,
     width: '100%',
     minWidth: 0,
   },
@@ -29,8 +29,11 @@ const useStyles = makeStyles({
     flexShrink: 0,
   },
   addButton: {
-    flex: '1 1 auto',
+    display: 'flex',
+    flex: '1 1 0',
     minWidth: 0,
+    '& > div': { width: '100%' },
+    '& button': { width: '100%' },
   },
   muted: {
     color: tokens.colorNeutralForeground3,
