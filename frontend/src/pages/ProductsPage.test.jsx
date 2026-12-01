@@ -1096,6 +1096,17 @@ describe('ProductsPage (HU7): catálogo con ofertas y listado único', () => {
   })
 })
 
+// Abre el cajón de filtros y pone el foco en su primer campo, como al tocarlo. En jsdom, el modalizer de Fluent
+// (tabster) a veces no ve entrar el foco cuando el cajón se lo da a sí mismo y lo deja con aria-hidden; en el
+// navegador el foco pasa a un botón del cajón y queda accesible (comprobado en Edge).
+async function abrirCajonDeFiltros(user) {
+  await user.click(screen.getByRole('button', { name: /^Filtros/ }))
+  const cajon = await screen.findByRole('dialog', { name: 'Filtros', hidden: true })
+  act(() => within(cajon).getByRole('combobox', { name: /categoría/i, hidden: true }).focus())
+  await waitFor(() => expect(cajon).not.toHaveAttribute('aria-hidden'))
+  return cajon
+}
+
 describe('ProductsPage en el móvil: filtros en un cajón', () => {
   let restaurar
 
@@ -1113,9 +1124,7 @@ describe('ProductsPage en el móvil: filtros en un cajón', () => {
 
     expect(screen.queryByRole('checkbox', { name: 'Solo en stock' })).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Filtros' }))
-
-    const cajon = await screen.findByRole('dialog', { name: 'Filtros' })
+    const cajon = await abrirCajonDeFiltros(user)
     expect(within(cajon).getByRole('combobox', { name: /categoría/i })).toBeInTheDocument()
     expect(within(cajon).getByRole('slider', { name: 'Precio mínimo' })).toBeInTheDocument()
     expect(within(cajon).getByRole('combobox', { name: /valoración mínima/i })).toBeInTheDocument()
@@ -1130,8 +1139,7 @@ describe('ProductsPage en el móvil: filtros en un cajón', () => {
     const peticiones = capturarPeticiones()
     await abrirCatalogo()
 
-    await user.click(screen.getByRole('button', { name: 'Filtros' }))
-    const cajon = await screen.findByRole('dialog', { name: 'Filtros' })
+    const cajon = await abrirCajonDeFiltros(user)
     await user.click(within(cajon).getByRole('checkbox', { name: 'Solo en stock' }))
 
     await waitFor(() => {
@@ -1141,7 +1149,7 @@ describe('ProductsPage en el móvil: filtros en un cajón', () => {
     await user.click(within(cajon).getByRole('button', { name: 'Ver resultados' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Filtros' })).not.toBeInTheDocument())
-    expect(screen.getByRole('button', { name: 'Filtros (1)' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Filtros (1)' })).toBeInTheDocument()
   })
 
   it('movil-filtros: «Limpiar filtros» del cajón quita los filtros puestos', async () => {
@@ -1149,8 +1157,7 @@ describe('ProductsPage en el móvil: filtros en un cajón', () => {
     const peticiones = capturarPeticiones()
     await abrirCatalogo()
 
-    await user.click(screen.getByRole('button', { name: 'Filtros' }))
-    const cajon = await screen.findByRole('dialog', { name: 'Filtros' })
+    const cajon = await abrirCajonDeFiltros(user)
     await user.click(within(cajon).getByRole('checkbox', { name: 'Solo ofertas' }))
     await waitFor(() => expect(ultima(peticiones).get('offersOnly')).toBe('true'))
 
