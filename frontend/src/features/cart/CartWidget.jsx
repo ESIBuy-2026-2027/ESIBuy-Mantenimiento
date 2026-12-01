@@ -37,7 +37,11 @@ const useStyles = makeStyles({
     minWidth: 'auto',
     minHeight: '40px',
     // En el móvil, 44 px de alto para el dedo, como el resto de accesos de la cabecera del cliente
-    '@media (max-width: 767px)': { minHeight: '44px' },
+    '@media (max-width: 767px)': {
+      minHeight: '44px',
+      paddingLeft: tokens.spacingHorizontalS,
+      paddingRight: tokens.spacingHorizontalS,
+    },
     padding: `0 ${tokens.spacingHorizontalM}`,
     gap: tokens.spacingHorizontalXS,
     border: '1px solid transparent',
