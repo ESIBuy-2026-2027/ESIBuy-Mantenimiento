@@ -24,6 +24,7 @@ import { Receipt24Regular } from '@fluentui/react-icons'
 import { getSellerOrders } from '../api/orders'
 import EmptyState from '../components/EmptyState'
 import LinkButton from '../components/LinkButton'
+import Pagination from '../components/Pagination'
 import { usePageStyles } from '../components/pageStyles'
 import {
   CANCELADO,
@@ -35,6 +36,7 @@ import { useApiQuery } from '../hooks/useApiQuery'
 import { getSellerOrderDetailPath } from '../routes/paths'
 import { formatDateTime, formatPrice } from '../utils/format'
 
+const PAGE_SIZE = 10
 const ESTADOS_TARJETAS = [...PASOS_DEL_ENVIO, CANCELADO]
 const MAX_IMPORTE_DEFECTO = 200
 
@@ -270,6 +272,7 @@ export default function SellerOrdersPage() {
     return Math.max(MAX_IMPORTE_DEFECTO, Math.ceil(mayorTotal))
   }, [pedidos])
 
+  const [page, setPage] = useState(1)
   const [query, setQuery] = useState('')
   const [estadoFiltro, setEstadoFiltro] = useState('')
   const [orden, setOrden] = useState('')
@@ -286,6 +289,7 @@ export default function SellerOrdersPage() {
     importeMaxEfectivo < maxImporteSlider
 
   const limpiarFiltros = () => {
+    setPage(1)
     setQuery('')
     setEstadoFiltro('')
     setOrden('')
@@ -324,7 +328,12 @@ export default function SellerOrdersPage() {
     })
   }, [pedidos, query, estadoFiltro, orden, importeMin, importeMaxEfectivo, maxImporteSlider])
 
+  const totalPages = Math.ceil(pedidosFiltrados.length / PAGE_SIZE)
+  const currentPage = Math.min(page, Math.max(totalPages, 1))
+  const pedidosPagina = pedidosFiltrados.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+
   const toggleTarjeta = (estado) => {
+    setPage(1)
     setEstadoFiltro((prev) => (prev === estado ? '' : estado))
   }
 
@@ -391,7 +400,7 @@ export default function SellerOrdersPage() {
               <Input
                 type="search"
                 value={query}
-                onChange={(_, data) => setQuery(data.value)}
+                onChange={(_, data) => { setQuery(data.value); setPage(1) }}
                 placeholder="Nº de pedido o cliente"
                 aria-label="Buscar pedidos"
               />
@@ -400,7 +409,7 @@ export default function SellerOrdersPage() {
             <Field label="Ordenar por" className={local.filterField}>
               <Select
                 value={orden}
-                onChange={(_, data) => setOrden(data.value)}
+                onChange={(_, data) => { setOrden(data.value); setPage(1) }}
                 aria-label="Ordenar pedidos"
               >
                 <option value="">Sin ordenar</option>
@@ -429,6 +438,7 @@ export default function SellerOrdersPage() {
                   onChange={(event) => {
                     const next = Math.min(Number(event.target.value), importeMaxEfectivo)
                     setImporteMin(next)
+                    setPage(1)
                   }}
                 />
                 <input
@@ -442,6 +452,7 @@ export default function SellerOrdersPage() {
                   onChange={(event) => {
                     const next = Math.max(Number(event.target.value), importeMin)
                     setImporteMax(next)
+                    setPage(1)
                   }}
                 />
               </div>
@@ -469,7 +480,7 @@ export default function SellerOrdersPage() {
               </TableHeader>
               <TableBody>
                 {pedidosFiltrados.length > 0 ? (
-                  pedidosFiltrados.map((pedido) => (
+                  pedidosPagina.map((pedido) => (
                     <TableRow key={pedido.id}>
                       <TableCell>
                         <Text className={local.bold}>{pedido.numeroPedido}</Text>
@@ -505,11 +516,14 @@ export default function SellerOrdersPage() {
             </Table>
           </div>
 
-          <div className={local.pager}>
-            <Text size={200}>
-              {pedidosFiltrados.length} pedido{pedidosFiltrados.length === 1 ? '' : 's'}
-            </Text>
-          </div>
+          <Pagination
+            page={currentPage}
+            totalPages={totalPages}
+            totalItems={pedidosFiltrados.length}
+            pageSize={PAGE_SIZE}
+            itemLabel="pedidos"
+            onPageChange={setPage}
+          />
         </>
       )}
     </main>

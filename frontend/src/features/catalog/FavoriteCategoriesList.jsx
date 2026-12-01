@@ -14,12 +14,15 @@ import { Delete20Regular, Heart24Regular } from '@fluentui/react-icons'
 import { getPreferences, removeFavoriteCategory } from '../../api/preferences'
 import EmptyState from '../../components/EmptyState'
 import LinkButton from '../../components/LinkButton'
+import Pagination from '../../components/Pagination'
 import { usePageStyles } from '../../components/pageStyles'
 import { useApiQuery } from '../../hooks/useApiQuery'
 import { useCategories } from '../../hooks/useCategories'
 import { PATHS } from '../../routes/paths'
 import FavoriteCategoryNotice from './FavoriteCategoryNotice'
 import { FAVORITAS_NO_CARGADAS, avisoDeExito, avisoDeFallo } from './favoriteCategoryNotices'
+
+const PAGE_SIZE = 10
 
 const useStyles = makeStyles({
   list: {
@@ -76,6 +79,7 @@ export default function FavoriteCategoriesList() {
   const [actualizadas, setActualizadas] = useState(null)
   const [quitando, setQuitando] = useState(null)
   const [aviso, setAviso] = useState(null)
+  const [page, setPage] = useState(1)
   const favoritas = actualizadas ?? cargadas
 
   const quitar = async ({ id, nombre }) => {
@@ -113,6 +117,9 @@ export default function FavoriteCategoriesList() {
 
   const porId = new Map(categories.map((category) => [category.id, category]))
   const lista = favoritas.categorias.map((id) => porId.get(id)).filter(Boolean)
+  const totalPages = Math.ceil(lista.length / PAGE_SIZE)
+  const currentPage = Math.min(page, Math.max(totalPages, 1))
+  const categoriasPagina = lista.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
 
   return (
     <>
@@ -129,7 +136,7 @@ export default function FavoriteCategoriesList() {
         </EmptyState>
       ) : (
         <ul aria-label="Tus categorías favoritas" className={styles.list}>
-          {lista.map((category) => (
+          {categoriasPagina.map((category) => (
             <li key={category.id}>
               <Card className={styles.item}>
                 <div className={styles.details}>
@@ -158,6 +165,16 @@ export default function FavoriteCategoriesList() {
             </li>
           ))}
         </ul>
+      )}
+      {lista.length > 0 && (
+        <Pagination
+          page={currentPage}
+          totalPages={totalPages}
+          totalItems={lista.length}
+          pageSize={PAGE_SIZE}
+          itemLabel="categorías favoritas"
+          onPageChange={setPage}
+        />
       )}
     </>
   )

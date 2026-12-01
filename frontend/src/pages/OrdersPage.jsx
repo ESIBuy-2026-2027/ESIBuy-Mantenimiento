@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import {
   Badge,
   Button,
@@ -17,11 +17,14 @@ import { Link } from 'react-router-dom'
 import { getOrders } from '../api/orders'
 import EmptyState from '../components/EmptyState'
 import LinkButton from '../components/LinkButton'
+import Pagination from '../components/Pagination'
 import { usePageStyles } from '../components/pageStyles'
 import { colorDeEstado, etiquetaDeEstado } from '../features/orders/orderStatus'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { PATHS, getOrderDetailPath } from '../routes/paths'
 import { formatDate, formatPrice } from '../utils/format'
+
+const PAGE_SIZE = 10
 
 const useStyles = makeStyles({
   list: {
@@ -68,6 +71,10 @@ export default function OrdersPage() {
   const styles = useStyles()
   const fetcher = useCallback(() => getOrders(), [])
   const { data: pedidos, failed, retry } = useApiQuery(fetcher)
+  const [page, setPage] = useState(1)
+  const totalPages = pedidos ? Math.ceil(pedidos.length / PAGE_SIZE) : 0
+  const currentPage = Math.min(page, Math.max(totalPages, 1))
+  const pedidosPagina = pedidos?.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE) ?? []
 
   return (
     <main className={pageStyles.page}>
@@ -104,7 +111,7 @@ export default function OrdersPage() {
       )}
       {pedidos?.length > 0 && (
         <ul aria-label="Tus pedidos" className={styles.list}>
-          {pedidos.map((pedido) => (
+          {pedidosPagina.map((pedido) => (
             <li key={pedido.id}>
               <Card className={styles.order}>
                 <div className={styles.orderText}>
@@ -125,6 +132,16 @@ export default function OrdersPage() {
             </li>
           ))}
         </ul>
+      )}
+      {pedidos?.length > 0 && (
+        <Pagination
+          page={currentPage}
+          totalPages={totalPages}
+          totalItems={pedidos.length}
+          pageSize={PAGE_SIZE}
+          itemLabel="pedidos"
+          onPageChange={setPage}
+        />
       )}
     </main>
   )
