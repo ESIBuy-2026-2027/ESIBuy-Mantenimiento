@@ -262,7 +262,7 @@ export default function AlertsPanel({ onCerrar }) {
     setError(null)
     try {
       await markAlertAsRead(alerta.id)
-      marcarLeida(alerta.id)
+      marcarLeida(alerta)
     } catch (fallo) {
       setError('No se ha podido marcar la alerta como leída. Inténtalo de nuevo.')
       if (fallo?.code === 'ALERT_NOT_FOUND') recargar()
@@ -290,7 +290,7 @@ export default function AlertsPanel({ onCerrar }) {
     if (!alerta.leida) {
       try {
         await markAlertAsRead(alerta.id)
-        marcarLeida(alerta.id)
+        marcarLeida(alerta)
       } catch {
         // «Mis alertas» la enseñará como nueva y se podrá marcar allí
       }

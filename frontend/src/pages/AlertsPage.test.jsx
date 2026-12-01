@@ -565,3 +565,80 @@ describe('AlertsPage · aviso de leída y marcar todas', () => {
     expect(within(lista).getAllByRole('listitem')[0].querySelector('[data-destacada]')).toBeNull()
   })
 })
+
+// Paginación de las alertas, por si un cliente acumula muchas (sin HU: mejora técnica). El backend responde por
+// páginas de 10 con page, size, totalItems, totalPages y sinLeer, las sin leer de todas las páginas.
+const alertaDePagina = (numero) => ({
+  id: `a-${numero}`,
+  tipo: 'DISPONIBILIDAD',
+  fecha: '2026-11-25T18:30:00Z',
+  leida: true,
+  producto: { id: `p-${numero}`, nombre: `Producto ${numero}`, imagen: '', precioAnterior: null, precioNuevo: null },
+})
+
+function servidorPaginado({ total, sinLeer = 0 }) {
+  const pedidas = []
+  const todas = Array.from({ length: total }, (_, indice) => alertaDePagina(indice + 1))
+  server.use(
+    http.get(URL_ALERTAS, ({ request }) => {
+      const { searchParams } = new URL(request.url)
+      const page = Number(searchParams.get('page'))
+      const size = Number(searchParams.get('size'))
+      pedidas.push(page)
+      return HttpResponse.json({
+        mensaje: 'Alertas consultadas correctamente',
+        alertas: todas.slice((page - 1) * size, page * size),
+        page,
+        size,
+        totalItems: total,
+        totalPages: Math.ceil(total / size),
+        sinLeer,
+      })
+    }),
+  )
+  return pedidas
+}
+
+describe('AlertsPage · paginación', () => {
+  it('paginación de alertas: con más de una página se ve el paginador y «Siguiente» pide y muestra la siguiente', async () => {
+    const user = userEvent.setup()
+    const pedidas = servidorPaginado({ total: 12 })
+    await abrirSesionPorApi('cliente@esibuy.test')
+    renderApp('/alerts')
+
+    const lista = await screen.findByRole('list', { name: 'Tus alertas' })
+    expect(within(lista).getAllByRole('listitem')).toHaveLength(10)
+    const paginacion = screen.getByRole('navigation', { name: 'Paginación' })
+    expect(paginacion).toHaveTextContent('Mostrando 1–10 de 12 alertas')
+
+    await user.click(within(paginacion).getByRole('button', { name: 'Siguiente' }))
+
+    await waitFor(() =>
+      expect(within(screen.getByRole('list', { name: 'Tus alertas' })).getAllByRole('listitem')).toHaveLength(2),
+    )
+    expect(screen.getByText('Producto 12')).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Paginación' })).toHaveTextContent('Página 2 de 2')
+    expect(pedidas).toContain(2)
+  })
+
+  it('paginación de alertas: con una sola página no hay paginador', async () => {
+    servidorPaginado({ total: 3 })
+    await abrirSesionPorApi('cliente@esibuy.test')
+    renderApp('/alerts')
+
+    await screen.findByRole('list', { name: 'Tus alertas' })
+    expect(screen.queryByRole('navigation', { name: 'Paginación' })).not.toBeInTheDocument()
+  })
+
+  it('paginación de alertas: la página y la campanita cuentan las sin leer de todas las páginas, no solo las que se ven', async () => {
+    servidorPaginado({ total: 12, sinLeer: 7 })
+    await abrirSesionPorApi('cliente@esibuy.test')
+    renderApp('/alerts')
+
+    await screen.findByRole('list', { name: 'Tus alertas' })
+    expect(await within(screen.getByRole('main')).findByText('Tienes 7 alertas sin leer')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Mis alertas' })).toHaveAccessibleDescription('Tienes 7 alertas sin leer'),
+    )
+  })
+})

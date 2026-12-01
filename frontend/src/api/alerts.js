@@ -8,8 +8,28 @@ import { request } from './client'
 // y nuevo solo los lleva una bajada de precio. Una de producto nuevo lleva además, leídos al consultar, el precio que
 // paga hoy el cliente (`precioActual`, null si ya no está disponible) y su `categoria` ({ id, nombre }, null si ya no
 // está activa); en las demás, los dos son null. 401 sin sesión y 403 (`code: ACCESS_DENIED`) con otro rol.
-export function getAlerts() {
-  return request('/api/customer/alerts')
+// Paginada, por si un cliente acumula muchas: `page` empieza en 1 y `size` va de 1 a 50 (fuera de rango, 400
+// `code: VALIDATION_ERROR`). La respuesta añade `page`, `size`, `totalItems`, `totalPages` (0 sin alertas) y `sinLeer`,
+// las sin leer de todas las páginas.
+export const TAMANO_PAGINA_ALERTAS = 10
+
+export function getAlerts({ page = 1, size = TAMANO_PAGINA_ALERTAS } = {}) {
+  return request(`/api/customer/alerts?page=${page}&size=${size}`)
+}
+
+// Un backend anterior a la paginación (frontend y backend se despliegan por separado) devuelve todas las alertas sin
+// los datos de paginación: se completan como si fueran una sola página, con las sin leer contadas en la lista.
+export function completarPaginacion(respuesta) {
+  if (respuesta.totalItems !== undefined) return respuesta
+  const total = respuesta.alertas.length
+  return {
+    ...respuesta,
+    page: 1,
+    size: Math.max(total, 1),
+    totalItems: total,
+    totalPages: total > 0 ? 1 : 0,
+    sinLeer: respuesta.alertas.filter((alerta) => !alerta.leida).length,
+  }
 }
 
 // Marca como leída una alerta del cliente en sesión (AB#531): sigue en su lista, pero deja de ser nueva. Responde
