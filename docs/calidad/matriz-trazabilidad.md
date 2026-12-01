@@ -3428,6 +3428,8 @@ Rutas de las clases de test:
 | HU34-CP18 | Si el nombre ya lo tiene otro producto del vendedor (409), la edición lo indica en el campo Nombre con el mismo mensaje que el alta (HU31-CP27) y no sale del formulario | Frontend (página) | 1 | ✅ Pasa |
 | HU34-CP19 | Al modificar, cambiar la imagen por una maliciosa se rechaza y, si el antivirus no da resultado, se guarda sin imagen; si la imagen no cambia no se vuelve a analizar | Unitario | 3 | ✅ Pasa (3, AB#397, PR #189) |
 | HU34-CP20 | Cambiar la imagen por una que no supera el antivirus responde 400 con el código `IMAGE_NOT_SAFE` | Integración (capa web) | 1 | ✅ Pasa (1, AB#397, PR #189) |
+| HU34-CP21 | Si el stock ya no es el que vio el vendedor al abrir el producto (`stockEsperado`), no se guarda la modificación y responde 409 `PRODUCT_STOCK_CHANGED`; la condición se comprueba también al guardar, en la misma operación de MongoDB | Unitario + integración + capa web | 6 | 🔍 Pendiente de PR (rama `fix/alertas-disponibilidad-stock`) |
+| HU34-CP22 | El formulario de edición envía el stock que vio al abrir el producto; si el stock ha cambiado, avisa, no sale del formulario y permite recargar el producto | Frontend (página) | 2 | 🔍 Pendiente de PR (rama `fix/alertas-disponibilidad-stock`) |
 
 Notas:
 - **HU34-CP01 a CP05:** casos propuestos en la T343 (AB#343) a partir de los criterios de aceptación de la HU34. Pendientes de añadir a la HU34 en Azure Boards.
@@ -3439,6 +3441,7 @@ Notas:
 - **HU34-CP17 y CP18:** casos nuevos de la T341. El nombre repetido se indica en el campo Nombre con el mismo mensaje en el alta y en la edición (decisión del equipo al resolver el conflicto del #123 con el #122; ver HU31-CP27).
 - **HU34-CP19 y CP20 (T397, AB#397):** casos propuestos, pendientes de confirmar con el equipo. Mismas reglas del antivirus que en el alta (HU31-CP29 a CP34), pero solo si la URL de la imagen cambia (decisión del equipo, para no gastar la cuota de VirusTotal en cada modificación).
 - **HU34-CP17 (rama `fix/tests-frontend`):** la ficha ya no tiene Editar (fa2e94fa, decisión del equipo): el test consulta la ficha, la cierra y edita desde la fila.
+- **HU34-CP21 y CP22 (rama `fix/alertas-disponibilidad-stock`, sin AB#):** casos propuestos, pendientes de confirmar con el equipo. Decisión del equipo («stock esperado» frente a bloqueo optimista con `@Version`): al editar, el vendedor guardaba el stock del formulario y podía recuperar stock vendido mientras lo tenía abierto. Solo se protege el stock, el único campo que cambian otros (las compras). `stockEsperado` es opcional: sin él se guarda como antes (un frontend anterior sigue funcionando). Los dos helpers de `GestionProductosServiceTest` que crean el comando pasan `null` como stock esperado.
 
 ### Tabla B · casos de prueba ↔ tests
 
@@ -3473,6 +3476,14 @@ Notas:
 | HU34-CP19 | `GestionProductosServiceTest` | `cambiarLaImagenSinResultadoSeGuardaSinImagen` | Aplicación | AB#397 | PR #189 | ✅ |
 | HU34-CP19 | `GestionProductosServiceTest` | `siLaImagenNoCambiaNoSeVuelveAAnalizar` | Aplicación | AB#397 | PR #189 | ✅ |
 | HU34-CP20 | `ProductoControllerTest` | `imagenNoSeguraAlModificarDevuelve400` | Infraestructura | AB#397 | PR #189 | ✅ |
+| HU34-CP21 | `GestionProductosServiceTest` | `siElStockHaCambiadoNoSeGuarda` | Aplicación | — | PR pendiente | 🔍 |
+| HU34-CP21 | `GestionProductosServiceTest` | `conElStockEsperadoSeGuardaConLaCondicion` | Aplicación | — | PR pendiente | 🔍 |
+| HU34-CP21 | `GestionProductosServiceTest` | `siUnaCompraCambiaElStockAlGuardarNoSeGuarda` | Aplicación | — | PR pendiente | 🔍 |
+| HU34-CP21 | `ProductoControllerTest` | `elStockEsperadoLlegaAlCasoDeUso` | Infraestructura | — | PR pendiente | 🔍 |
+| HU34-CP21 | `ProductoControllerTest` | `stockCambiadoAlModificarDevuelve409` | Infraestructura | — | PR pendiente | 🔍 |
+| HU34-CP21 | `ProductoMongoAdapterTest` | `modificarSiStockEsGuardaSoloSiNoHaCambiado` | Infraestructura · persistencia | — | PR pendiente | 🔍 |
+| HU34-CP22 | `SellerProductFormPage.test.jsx` | `HU34-CP22: al guardar la edición envía también el stock que vio al abrir el producto` | Frontend · página | — | PR pendiente | 🔍 |
+| HU34-CP22 | `SellerProductFormPage.test.jsx` | `HU34-CP22: si el stock ha cambiado mientras editaba, avisa, no sale del formulario y permite recargar el producto` | Frontend · página | — | PR pendiente | 🔍 |
 
 Rutas de las clases de test:
 - `GestionProductosServiceTest`: `backend/src/test/java/es/uclm/esibuy/backend/productos/application/service/` (Mockito, sin Spring)
@@ -5114,6 +5125,7 @@ Rutas de los tests del frontend (bajo `frontend/src/`, Vitest con React Testing 
 | HU529-CP33 | Activar o desactivar un producto cambia solo la disponibilidad, en una operación: no pisa el stock que cambie a la vez y las alertas se calculan con el producto como estaba de verdad | Unitario (aplicación) e integración MongoDB | 4 | 🔍 Pendiente de PR (AB#529) |
 | HU529-CP34 | Quien tiene sin leer la alerta de disponibilidad de un producto no recibe otra; las leídas no cuentan y no impiden avisar de una bajada de precio | Unitario (aplicación) e integración MongoDB | 5 | 🔍 Pendiente de PR (AB#529) |
 | HU529-CP35 | Si el producto guardado no cumple el dominio, reponer stock suma igual las unidades y no corta la cancelación (solo se pierde la alerta) | Integración MongoDB | 1 | 🔍 Pendiente de PR (AB#529) |
+| HU529-CP36 | Una bajada de precio solo se avisa si el producto se puede comprar después del cambio (activo y con stock) | Unitario (aplicación) | 1 | 🔍 Pendiente de PR (AB#529) |
 
 - **Número de HU:** la historia es la AB#529 de Azure Boards; como la AB#528, se traza como HU529. Rama `feature/alertas-favoritos`. Las tasks (690, 692 a 696 y 713) no se han consultado: los casos se trazan contra AB#529.
 - **HU529-CP01 a CP30:** casos propuestos a partir de los criterios de la HU, desarrollados con TDD. Pendientes de confirmar con el equipo y de añadir a la HU en Azure Boards.
@@ -5123,7 +5135,7 @@ Rutas de los tests del frontend (bajo `frontend/src/`, Vitest con React Testing 
 - **Pantallas (decisión del equipo, opción A):** página «Mis alertas» en `/alerts` desde el menú de la cuenta, notificación tras el login que sale del botón de la cuenta, como las de un móvil (`state.trasIniciarSesion` en `LoginPage`) y un punto sobre el icono de la cuenta con alertas sin leer. La campanita y la negrita de las no leídas son de AB#531.
 - **Cambio posterior (AB#531):** los tests de HU529-CP30 (el punto sobre el botón de la cuenta y «Mis alertas» en su menú) se quitaron al sustituir los dos por la campanita de la cabecera; ver HU531-CP11. La notificación de HU529-CP29 sale ahora abajo a la derecha y destaca la alerta más reciente (HU531-CP12).
 - **Tests modificados:** `ExistenciasProductosServiceTest` (HU10-CP15) crea el servicio con el puerto de alertas y comprueba que descontar no avisa. `appHeader_conSesionDeCliente_dejaFavoritosEnCabeceraYElRestoEnElMenuDePerfil` (sin caso en la matriz) espera también «Mis alertas»; este test y otros 25 de `AppHeader.test.jsx` ya fallaban en `develop`, porque renderizan `/` y la portada no muestra la cabecera.
-- **HU529-CP31 a CP35 (rama `fix/alertas-disponibilidad-stock`):** casos propuestos al revisar cómo encajan el estado activo/inactivo, el stock y las alertas de disponibilidad. Cada uno reproduce un bug: el vendedor no podía cancelar pedidos porque `reponer` era solo del cliente (CP31: el pedido quedaba cancelado con 403 y sin reponer stock); una compra fallida avisaba de que el producto «vuelve a estar disponible» (CP32: nueva operación `deshacerDescuento`, sin alertas); activar o desactivar guardaba el producto entero y pisaba el stock de una compra hecha a la vez (CP33: `cambiarDisponibilidad` atómico en el repositorio); dos cambios a la vez duplicaban la alerta de disponibilidad (CP34); y reponer stock de un documento que no cumple el dominio cortaba la cancelación (CP35). Pendientes de confirmar con el equipo.
+- **HU529-CP31 a CP35 (rama `fix/alertas-disponibilidad-stock`):** casos propuestos al revisar cómo encajan el estado activo/inactivo, el stock y las alertas de disponibilidad. **HU529-CP36** (misma rama, decisión del equipo): de un producto inactivo o agotado no se avisa de bajadas de precio. Cada uno reproduce un bug: el vendedor no podía cancelar pedidos porque `reponer` era solo del cliente (CP31: el pedido quedaba cancelado con 403 y sin reponer stock); una compra fallida avisaba de que el producto «vuelve a estar disponible» (CP32: nueva operación `deshacerDescuento`, sin alertas); activar o desactivar guardaba el producto entero y pisaba el stock de una compra hecha a la vez (CP33: `cambiarDisponibilidad` atómico en el repositorio); dos cambios a la vez duplicaban la alerta de disponibilidad (CP34); y reponer stock de un documento que no cumple el dominio cortaba la cancelación (CP35). Pendientes de confirmar con el equipo.
 - **Tests modificados en esta rama:** `unVendedorNoUsaElCatalogoNiLasExistencias` (HU31-CP28) pasa a `unVendedorNoUsaElCatalogoNiDescuentaExistencias`, porque el vendedor ya repone stock. Los de activar y desactivar (HU16-CP07 a CP09, HU529-CP22 y HU530-CP14) simulan `cambiarDisponibilidad` en lugar de `guardar`, sin cambiar lo que comprueban. El doble `StockEnMemoria` de `RealizacionPedidoServiceTest` compensa con `deshacerDescuento`, así que los tests de HU10-CP15 y HU10-CP26 que reponen stock pasan ahora por esa operación.
 ### Tabla B · casos de prueba ↔ tests
 
@@ -5225,6 +5237,7 @@ Rutas de los tests del frontend (bajo `frontend/src/`, Vitest con React Testing 
 | HU529-CP34 | `GeneracionAlertasServiceTest` | `HU529-CP34: si solo baja el precio, no se consulta quién tiene alertas de disponibilidad` | Aplicación | AB#529 | PR pendiente | 🔍 |
 | HU529-CP34 | `AlertaMongoAdapterTest` | `HU529-CP34: se encuentran los clientes con la alerta de ese tipo y ese producto sin leer; las leídas no cuentan` | Infraestructura · persistencia | AB#529 | PR pendiente | 🔍 |
 | HU529-CP35 | `ProductoMongoAdapterTest` | `HU529-CP35: si el producto guardado no cumple el dominio, reponer stock suma igual las unidades y no lanza` | Infraestructura · persistencia | AB#529 | PR pendiente | 🔍 |
+| HU529-CP36 | `GeneracionAlertasServiceTest` | `HU529-CP36: una bajada de precio no se avisa si el producto no se puede comprar después del cambio` | Aplicación | AB#529 | PR pendiente | 🔍 |
 
 ---
 
@@ -5271,6 +5284,7 @@ Rutas de los tests del frontend (bajo `frontend/src/`, Vitest con React Testing 
 | HU530-CP35 | Pulsar una alerta del desplegable lo cierra, la marca como leída y abre «Mis alertas» con ella resaltada (también si ya se estaba allí); «Ver todas las alertas» lleva a la página | Frontend (componente) | 3 | 🔍 Pendiente de PR (AB#530) |
 | HU530-CP36 | Textos de las alertas: cuándo llegó cada una («Ahora», «Hace 5 min», «Hace 2 h», «Ayer», «Hace 3 días» o la fecha) y cuántas quedan sin leer | Unitario (frontend) | 3 | 🔍 Pendiente de PR (AB#530) |
 | HU530-CP37 | Solo un desplegable de la cabecera abierto a la vez: abrir la campanita cierra el carrito y al revés | Frontend (componente) | 1 | 🔍 Pendiente de PR (AB#530) |
+| HU530-CP38 | Quien ya tiene el producto en favoritos no recibe la alerta de producto nuevo (decisión del equipo: le llega la de disponibilidad de HU529); el test de HU530-CP02 ya no exige que no se consulte a favoritos | Unitario (aplicación) | 1 | 🔍 Pendiente de PR (AB#530, rama `fix/alertas-disponibilidad-stock`) |
 
 - **Número de HU:** la historia es la AB#530 de Azure Boards; como la AB#529, se traza como HU530. Rama `feature/alertas-nuevos-productos`. Por decisión del equipo, los casos se trazan contra AB#530 y no contra sus tasks.
 - **HU530-CP01 a CP37:** casos propuestos a partir de los requisitos de la HU (descripciones tomadas de los `DisplayName` de los tests), desarrollados con TDD. Pendientes de confirmar con el equipo y de añadir a la HU en Azure Boards.
@@ -5356,6 +5370,7 @@ Rutas de los tests del frontend (bajo `frontend/src/`, Vitest con React Testing 
 | HU530-CP36 | `alertsText.test.js` | `HU530-CP36: pasada una semana, da la fecha` | Frontend · unitario | AB#530 | PR pendiente | 🔍 |
 | HU530-CP36 | `alertsText.test.js` | `HU530-CP36: cuenta las alertas sin leer en singular o plural` | Frontend · unitario | AB#530 | PR pendiente | 🔍 |
 | HU530-CP37 | `AlertsPanel.test.jsx` | `HU530-CP37: solo un desplegable de la cabecera abierto a la vez: abrir la campanita cierra el carrito y al revés` | Frontend · componente | AB#530 | PR pendiente | 🔍 |
+| HU530-CP38 | `GeneracionAlertasServiceTest` | `HU530-CP38: quien ya tiene el producto en favoritos no recibe la alerta de producto nuevo` | Aplicación | AB#530 | PR pendiente | 🔍 |
 
 ---
 
