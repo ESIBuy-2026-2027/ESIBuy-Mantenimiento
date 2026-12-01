@@ -1,5 +1,6 @@
 package es.uclm.esibuy.backend.shared.error;
 
+import es.uclm.esibuy.backend.alertas.domain.exception.AlertaInvalidaException;
 import es.uclm.esibuy.backend.alertas.domain.exception.AlertaNoEncontradaException;
 import es.uclm.esibuy.backend.categorias.domain.exception.CategoriaConProductosException;
 import es.uclm.esibuy.backend.categorias.domain.exception.CategoriaConVendedoresException;
@@ -463,6 +464,13 @@ public class ManejadorGlobalErrores {
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public RespuestaError alertaNoEncontrada() {
         return new RespuestaError("La alerta no existe", "ALERT_NOT_FOUND");
+    }
+
+    // 400 al pedir una página o un tamaño de alertas fuera de rango; mensaje genérico, sin el detalle interno
+    @ExceptionHandler(AlertaInvalidaException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public RespuestaError alertaInvalida() {
+        return new RespuestaError("La petición de alertas no es válida", CODIGO_VALIDACION);
     }
 
     // 409 + code al eliminar la dirección principal sin elegir cuál la sustituye

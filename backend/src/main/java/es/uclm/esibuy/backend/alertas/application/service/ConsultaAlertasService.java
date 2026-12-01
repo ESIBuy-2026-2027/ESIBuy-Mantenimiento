@@ -6,13 +6,16 @@ import java.util.Map;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 import es.uclm.esibuy.backend.alertas.application.port.in.AlertaConsultada;
+import es.uclm.esibuy.backend.alertas.application.port.in.AlertasConsultadas;
 import es.uclm.esibuy.backend.alertas.application.port.in.ConsultaAlertasUseCase;
 import es.uclm.esibuy.backend.alertas.application.port.out.AlertaRepositoryPort;
 import es.uclm.esibuy.backend.alertas.application.port.out.CategoriasPort;
 import es.uclm.esibuy.backend.alertas.application.port.out.ClienteEnSesionPort;
 import es.uclm.esibuy.backend.alertas.application.port.out.ProductosPort;
 import es.uclm.esibuy.backend.alertas.application.port.out.TiposClientePort;
+import es.uclm.esibuy.backend.alertas.domain.exception.AlertaInvalidaException;
 import es.uclm.esibuy.backend.alertas.domain.model.Alerta;
+import es.uclm.esibuy.backend.alertas.domain.model.AlertaPage;
 import es.uclm.esibuy.backend.shared.seguridad.Permisos;
 
 /**
@@ -20,6 +23,8 @@ import es.uclm.esibuy.backend.shared.seguridad.Permisos;
  * consultar con el precio que paga hoy el cliente y el nombre actual de su categoría, para que no queden desfasados.
  */
 public class ConsultaAlertasService implements ConsultaAlertasUseCase {
+
+    private static final int TAMANO_MAXIMO = 50;
 
     private final AlertaRepositoryPort alertaRepository;
     private final ClienteEnSesionPort clienteEnSesion;
@@ -36,11 +41,21 @@ public class ConsultaAlertasService implements ConsultaAlertasUseCase {
         this.categorias = categorias;
     }
 
+    // Paginada por si un cliente acumula muchas alertas; solo se completan las de la página pedida. El contador de sin
+    // leer es de todas, para la campanita
     @PreAuthorize(Permisos.SOLO_CLIENTE_PROPIO)
     @Override
-    public List<AlertaConsultada> consultar(String emailCliente) {
+    public AlertasConsultadas consultar(String emailCliente, int pagina, int tamano) {
+        if (pagina < 0 || tamano < 1 || tamano > TAMANO_MAXIMO) {
+            throw new AlertaInvalidaException("La página o el tamaño pedidos no son válidos");
+        }
         String clienteId = clienteEnSesion.idPorCorreo(emailCliente);
-        List<Alerta> alertas = alertaRepository.buscarPorCliente(clienteId);
+        AlertaPage encontradas = alertaRepository.buscarPorCliente(clienteId, pagina, tamano);
+        return new AlertasConsultadas(completar(clienteId, encontradas.alertas()), pagina, tamano,
+                encontradas.totalElementos(), alertaRepository.contarSinLeer(clienteId));
+    }
+
+    private List<AlertaConsultada> completar(String clienteId, List<Alerta> alertas) {
         // Sin productos nuevos no hace falta preguntar nada más
         if (alertas.stream().noneMatch(Alerta::esDeProductoNuevo)) {
             return alertas.stream().map(AlertaConsultada::sinDatosActuales).toList();

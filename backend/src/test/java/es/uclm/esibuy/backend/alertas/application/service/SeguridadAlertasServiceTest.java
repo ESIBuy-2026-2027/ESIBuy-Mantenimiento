@@ -39,6 +39,7 @@ import es.uclm.esibuy.backend.alertas.application.port.out.FavoritosPort;
 import es.uclm.esibuy.backend.alertas.application.port.out.ProductosPort;
 import es.uclm.esibuy.backend.alertas.application.port.out.TiposClientePort;
 import es.uclm.esibuy.backend.alertas.domain.model.Alerta;
+import es.uclm.esibuy.backend.alertas.domain.model.AlertaPage;
 import es.uclm.esibuy.backend.alertas.domain.model.TipoAlerta;
 
 // Seguridad en la capa de negocio (R8): un cliente solo consulta, marca como leídas (AB#531) y elimina (AB#532) sus
@@ -133,16 +134,16 @@ class SeguridadAlertasServiceTest {
     @DisplayName("HU529-CP10: el cliente consulta sus propias alertas")
     void elClienteConsultaLasSuyas() {
         when(clienteEnSesion.idPorCorreo(CLIENTE)).thenReturn("c-1");
-        when(alertaRepository.buscarPorCliente("c-1")).thenReturn(List.of());
+        when(alertaRepository.buscarPorCliente("c-1", 0, 10)).thenReturn(new AlertaPage(List.of(), 0, 10, 0));
 
-        assertDoesNotThrow(() -> consulta.consultar(CLIENTE));
+        assertDoesNotThrow(() -> consulta.consultar(CLIENTE, 0, 10));
     }
 
     @Test
     @WithMockUser(username = CLIENTE, roles = "CLIENTE")
     @DisplayName("HU529-CP10: un cliente no puede consultar las alertas de otro cliente")
     void unClienteNoConsultaLasDeOtro() {
-        assertThrows(AccessDeniedException.class, () -> consulta.consultar("otro@esibuy.test"));
+        assertThrows(AccessDeniedException.class, () -> consulta.consultar("otro@esibuy.test", 0, 10));
         verifyNoInteractions(clienteEnSesion, alertaRepository);
     }
 
@@ -150,20 +151,20 @@ class SeguridadAlertasServiceTest {
     @WithMockUser(username = CLIENTE, roles = "VENDEDOR")
     @DisplayName("HU529-CP10: un vendedor no consulta alertas de clientes, aunque use el mismo correo")
     void unVendedorNoConsultaAlertas() {
-        assertThrows(AccessDeniedException.class, () -> consulta.consultar(CLIENTE));
+        assertThrows(AccessDeniedException.class, () -> consulta.consultar(CLIENTE, 0, 10));
     }
 
     @Test
     @WithMockUser(username = CLIENTE, roles = "ADMINISTRADOR")
     @DisplayName("HU529-CP10: un administrador no consulta alertas de clientes")
     void unAdministradorNoConsultaAlertas() {
-        assertThrows(AccessDeniedException.class, () -> consulta.consultar(CLIENTE));
+        assertThrows(AccessDeniedException.class, () -> consulta.consultar(CLIENTE, 0, 10));
     }
 
     @Test
     @DisplayName("HU529-CP10: sin sesión no se consultan ni se generan alertas")
     void sinSesionSeRechaza() {
-        assertThrows(AuthenticationCredentialsNotFoundException.class, () -> consulta.consultar(CLIENTE));
+        assertThrows(AuthenticationCredentialsNotFoundException.class, () -> consulta.consultar(CLIENTE, 0, 10));
         assertThrows(AuthenticationCredentialsNotFoundException.class, () -> generacion.notificarCambio(SIN_CAMBIOS));
     }
 
