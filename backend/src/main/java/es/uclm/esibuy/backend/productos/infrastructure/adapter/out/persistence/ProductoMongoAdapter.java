@@ -11,6 +11,8 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import org.bson.Document;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.domain.PageRequest;
@@ -26,6 +28,7 @@ import es.uclm.esibuy.backend.productos.application.port.in.BuscarCatalogoQuery;
 import es.uclm.esibuy.backend.productos.application.port.in.ListarProductosQuery;
 import es.uclm.esibuy.backend.productos.application.port.out.ProductoRepositoryPort;
 import es.uclm.esibuy.backend.productos.domain.exception.ProductoDuplicadoException;
+import es.uclm.esibuy.backend.productos.domain.exception.ProductoInvalidoException;
 import es.uclm.esibuy.backend.productos.domain.model.Producto;
 import es.uclm.esibuy.backend.productos.domain.model.ProductoPage;
 
@@ -34,6 +37,8 @@ import es.uclm.esibuy.backend.productos.domain.model.ProductoPage;
  * Data MongoDB.
  */
 public class ProductoMongoAdapter implements ProductoRepositoryPort {
+
+    private static final Logger LOG = LoggerFactory.getLogger(ProductoMongoAdapter.class);
 
     private static final String CAMPO_STOCK = "stock";
     private static final String CAMPO_DISPONIBLE = "disponible";
@@ -102,12 +107,31 @@ public class ProductoMongoAdapter implements ProductoRepositoryPort {
     }
 
     // La suma y la lectura del estado anterior van en la misma operación: dos reposiciones a la vez no ven las dos el
-    // producto agotado
+    // producto agotado. Si el documento anterior no cumple el dominio (p. ej. uno antiguo sin descuento), las unidades
+    // ya se han sumado: se devuelve vacío para no cortar la cancelación del pedido, y solo se pierde la alerta (AB#529)
     @Override
     public Optional<Producto> reponerStock(String id, int cantidad) {
         ProductoDocument antes = mongoTemplate.findAndModify(new Query(Criteria.where("_id").is(id)),
                 new Update().inc(CAMPO_STOCK, cantidad), FindAndModifyOptions.options().returnNew(false),
                 ProductoDocument.class);
+        if (antes == null) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(mapper.aDominio(antes));
+        } catch (ProductoInvalidoException e) {
+            LOG.warn("Stock repuesto en el producto {}, pero no cumple el dominio: no se avisa a las alertas", id, e);
+            return Optional.empty();
+        }
+    }
+
+    // Solo disponible (y la fecha de modificación, que save ponía con la auditoría): el stock no se toca. La lectura
+    // del estado anterior va en la misma operación, así que dos activaciones a la vez no ven las dos el producto inactivo
+    @Override
+    public Optional<Producto> cambiarDisponibilidad(String id, boolean disponible) {
+        ProductoDocument antes = mongoTemplate.findAndModify(new Query(Criteria.where("_id").is(id)),
+                new Update().set(CAMPO_DISPONIBLE, disponible).currentDate("updatedAt"),
+                FindAndModifyOptions.options().returnNew(false), ProductoDocument.class);
         return Optional.ofNullable(antes).map(mapper::aDominio);
     }
 

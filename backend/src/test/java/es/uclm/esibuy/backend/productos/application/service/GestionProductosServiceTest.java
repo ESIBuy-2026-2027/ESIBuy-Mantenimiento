@@ -38,6 +38,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -437,13 +439,11 @@ class GestionProductosServiceTest {
         Producto actual = producto("p-9", "v-1");
         when(usuarioEnSesion.idPorCorreo(CORREO)).thenReturn("v-1");
         when(productoRepository.buscarPorId("p-9")).thenReturn(Optional.of(actual));
-        when(productoRepository.guardar(any(Producto.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
+        when(productoRepository.cambiarDisponibilidad("p-9", false)).thenReturn(Optional.of(actual));
 
-        Producto devuelto = servicio.cambiarDisponibilidadMiProducto(CORREO, "p-9", false);
+        Producto guardado = servicio.cambiarDisponibilidadMiProducto(CORREO, "p-9", false);
 
-        ArgumentCaptor<Producto> captor = ArgumentCaptor.forClass(Producto.class);
-        verify(productoRepository).guardar(captor.capture());
-        Producto guardado = captor.getValue();
+        verify(productoRepository).cambiarDisponibilidad("p-9", false);
         assertFalse(guardado.isDisponible());
         assertEquals("p-9", guardado.getId());
         assertEquals("v-1", guardado.getVendedorId());
@@ -455,7 +455,6 @@ class GestionProductosServiceTest {
         assertEquals(actual.getImagen(), guardado.getImagen());
         assertEquals(actual.getDescuento(), guardado.getDescuento());
         assertEquals(actual.getDescuentoPremium(), guardado.getDescuentoPremium());
-        assertSame(guardado, devuelto);
     }
 
     @Test
@@ -464,15 +463,13 @@ class GestionProductosServiceTest {
         Producto noDisponible = producto("p-9", "v-1").conDisponibilidad(false);
         when(usuarioEnSesion.idPorCorreo(CORREO)).thenReturn("v-1");
         when(productoRepository.buscarPorId("p-9")).thenReturn(Optional.of(noDisponible));
-        when(productoRepository.guardar(any(Producto.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
+        when(productoRepository.cambiarDisponibilidad("p-9", true)).thenReturn(Optional.of(noDisponible));
 
         Producto devuelto = servicio.cambiarDisponibilidadMiProducto(CORREO, "p-9", true);
 
-        ArgumentCaptor<Producto> captor = ArgumentCaptor.forClass(Producto.class);
-        verify(productoRepository).guardar(captor.capture());
-        assertTrue(captor.getValue().isDisponible());
-        assertEquals("p-9", captor.getValue().getId());
-        assertSame(captor.getValue(), devuelto);
+        verify(productoRepository).cambiarDisponibilidad("p-9", true);
+        assertTrue(devuelto.isDisponible());
+        assertEquals("p-9", devuelto.getId());
     }
 
     @Test
@@ -484,7 +481,7 @@ class GestionProductosServiceTest {
         assertThrows(ProductoNoEncontradoException.class,
                 () -> servicio.cambiarDisponibilidadMiProducto(CORREO, "p-404", false));
 
-        verify(productoRepository, never()).guardar(any());
+        verify(productoRepository, never()).cambiarDisponibilidad(any(), anyBoolean());
     }
 
     @Test
@@ -496,7 +493,7 @@ class GestionProductosServiceTest {
         assertThrows(ProductoNoEncontradoException.class,
                 () -> servicio.cambiarDisponibilidadMiProducto(CORREO, "p-9", false));
 
-        verify(productoRepository, never()).guardar(any());
+        verify(productoRepository, never()).cambiarDisponibilidad(any(), anyBoolean());
     }
 
     @Test
@@ -519,11 +516,55 @@ class GestionProductosServiceTest {
         Producto noDisponible = producto("p-9", "v-1").conDisponibilidad(false);
         when(usuarioEnSesion.idPorCorreo(CORREO)).thenReturn("v-1");
         when(productoRepository.buscarPorId("p-9")).thenReturn(Optional.of(noDisponible));
-        when(productoRepository.guardar(any(Producto.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
+        when(productoRepository.cambiarDisponibilidad("p-9", true)).thenReturn(Optional.of(noDisponible));
 
         Producto guardado = servicio.cambiarDisponibilidadMiProducto(CORREO, "p-9", true);
 
         verify(alertas).notificarCambio(noDisponible, guardado);
+    }
+
+    // B3: guardar el producto entero escribía el stock leído antes y deshacía una compra hecha entre medias
+    @Test
+    @DisplayName("HU529-CP33: activar o desactivar solo cambia la disponibilidad: no guarda el producto entero ni pisa su stock")
+    void cambiarDisponibilidadNoGuardaElProductoEntero() {
+        Producto actual = producto("p-9", "v-1");
+        when(usuarioEnSesion.idPorCorreo(CORREO)).thenReturn("v-1");
+        when(productoRepository.buscarPorId("p-9")).thenReturn(Optional.of(actual));
+        when(productoRepository.cambiarDisponibilidad("p-9", false)).thenReturn(Optional.of(actual));
+
+        servicio.cambiarDisponibilidadMiProducto(CORREO, "p-9", false);
+
+        verify(productoRepository, never()).guardar(any());
+    }
+
+    // Doble clic en «Activar»: las dos peticiones leen el producto inactivo, pero solo una lo cambia de verdad
+    @Test
+    @DisplayName("HU529-CP33: si otra activación se ha adelantado, las alertas se calculan con el producto ya activo y no se repiten")
+    void unaActivacionAdelantadaNoRepiteLasAlertas() {
+        Producto leidoInactivo = producto("p-9", "v-1").conDisponibilidad(false);
+        Producto yaActivo = producto("p-9", "v-1");
+        when(usuarioEnSesion.idPorCorreo(CORREO)).thenReturn("v-1");
+        when(productoRepository.buscarPorId("p-9")).thenReturn(Optional.of(leidoInactivo));
+        when(productoRepository.cambiarDisponibilidad("p-9", true)).thenReturn(Optional.of(yaActivo));
+
+        Producto devuelto = servicio.cambiarDisponibilidadMiProducto(CORREO, "p-9", true);
+
+        verify(alertas).notificarCambio(yaActivo, devuelto);
+        verify(alertas, never()).notificarActivacion(any());
+    }
+
+    @Test
+    @DisplayName("HU529-CP33: si el producto se elimina mientras se activa, no se encuentra y no se avisa a las alertas")
+    void unProductoEliminadoEntreMediasNoAvisa() {
+        when(usuarioEnSesion.idPorCorreo(CORREO)).thenReturn("v-1");
+        when(productoRepository.buscarPorId("p-9")).thenReturn(Optional.of(producto("p-9", "v-1")));
+        when(productoRepository.cambiarDisponibilidad("p-9", true)).thenReturn(Optional.empty());
+
+        assertThrows(ProductoNoEncontradoException.class,
+                () -> servicio.cambiarDisponibilidadMiProducto(CORREO, "p-9", true));
+
+        verify(alertas, never()).notificarCambio(any(), any());
+        verify(alertas, never()).notificarActivacion(any());
     }
 
     @Test
@@ -582,7 +623,7 @@ class GestionProductosServiceTest {
         Producto inactivo = producto("p-9", "v-1").conDisponibilidad(false);
         when(usuarioEnSesion.idPorCorreo(CORREO)).thenReturn("v-1");
         when(productoRepository.buscarPorId("p-9")).thenReturn(Optional.of(inactivo));
-        when(productoRepository.guardar(any(Producto.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
+        when(productoRepository.cambiarDisponibilidad("p-9", true)).thenReturn(Optional.of(inactivo));
 
         Producto guardado = servicio.cambiarDisponibilidadMiProducto(CORREO, "p-9", true);
 
@@ -594,7 +635,8 @@ class GestionProductosServiceTest {
     void desactivarOActivarUnoYaActivoNoAvisa() {
         when(usuarioEnSesion.idPorCorreo(CORREO)).thenReturn("v-1");
         when(productoRepository.buscarPorId("p-9")).thenReturn(Optional.of(producto("p-9", "v-1")));
-        when(productoRepository.guardar(any(Producto.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
+        when(productoRepository.cambiarDisponibilidad(eq("p-9"), anyBoolean()))
+                .thenReturn(Optional.of(producto("p-9", "v-1")));
 
         servicio.cambiarDisponibilidadMiProducto(CORREO, "p-9", true);
         servicio.cambiarDisponibilidadMiProducto(CORREO, "p-9", false);

@@ -185,11 +185,15 @@ public class GestionProductosService implements GestionProductosUseCase {
     @Override
     public Producto cambiarDisponibilidadMiProducto(String emailVendedor, String productoId, boolean disponible) {
         Producto propio = consultarMiProducto(emailVendedor, productoId);
-        Producto guardado = productoRepository.guardar(propio.conDisponibilidad(disponible));
+        // Solo cambia la disponibilidad, en una sola operación: no pisa el stock de una compra que ocurra a la vez, y
+        // las alertas se calculan con el producto como estaba de verdad (dos activaciones a la vez avisan una vez)
+        Producto antes = productoRepository.cambiarDisponibilidad(propio.getId(), disponible)
+                .orElseThrow(ProductoNoEncontradoException::new);
+        Producto despues = antes.conDisponibilidad(disponible);
         // Alertas de los favoritos (AB#529): un producto activado puede volver a estar disponible
-        alertas.notificarCambio(propio, guardado);
+        alertas.notificarCambio(antes, despues);
         // Y de las categorías favoritas (AB#530): un producto activado es nuevo en el catálogo
-        avisarSiSeHaActivado(propio, guardado);
-        return guardado;
+        avisarSiSeHaActivado(antes, despues);
+        return despues;
     }
 }

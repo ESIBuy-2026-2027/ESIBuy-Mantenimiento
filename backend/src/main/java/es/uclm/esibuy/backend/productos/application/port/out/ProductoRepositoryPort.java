@@ -48,6 +48,10 @@ public interface ProductoRepositoryPort {
     // Devuelve el producto como estaba antes de reponer, para avisar a las alertas (AB#529); vacío si no existe
     Optional<Producto> reponerStock(String id, int cantidad);
 
+    // Activa o desactiva el producto (HU16) cambiando solo ese campo, en una sola operación: no pisa el stock que
+    // cambie a la vez una compra o una cancelación. Devuelve el producto como estaba antes (AB#529); vacío si no existe
+    Optional<Producto> cambiarDisponibilidad(String id, boolean disponible);
+
     // Media y número de valoraciones del producto (HU13), ya calculados con todas sus valoraciones
     void actualizarValoracion(String id, double media, int numero);
 }

@@ -31,6 +31,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
@@ -744,6 +745,39 @@ class ProductoMongoAdapterTest {
         assertEquals(id, antes.getId());
         assertEquals(3, adapter.buscarPorId(id).orElseThrow().getStock());
         assertTrue(adapter.reponerStock("000000000000000000000000", 1).isEmpty());
+    }
+
+    // El validador de la colección no exige el descuento, pero el dominio sí: un documento antiguo sin él
+    @Test
+    @DisplayName("HU529-CP35: si el producto guardado no cumple el dominio, reponer stock suma igual las unidades y no lanza")
+    void reponerStockDeUnDocumentoQueNoCumpleElDominioNoLanza() {
+        String id = adapter.guardar(producto(null, 0)).getId();
+        mongoTemplate.updateFirst(Query.query(Criteria.where("_id").is(new ObjectId(id))),
+                new Update().unset("descuento"), COLECCION);
+
+        Optional<Producto> antes = assertDoesNotThrow(() -> adapter.reponerStock(id, 3));
+
+        assertTrue(antes.isEmpty());
+        assertEquals(3, documentoEnBruto().getInteger("stock"));
+    }
+
+    // El vendedor lee el producto (stock 5), un cliente compra 2 y después se desactiva: el stock sigue en 3
+    @Test
+    @DisplayName("HU529-CP33: cambiar la disponibilidad no pisa el stock que ha cambiado entre medias y devuelve el producto como estaba")
+    void cambiarDisponibilidadNoPisaElStock() {
+        String id = adapter.guardar(producto(null, 5)).getId();
+        Producto leidoPorElVendedor = adapter.buscarPorId(id).orElseThrow();
+        adapter.descontarStock(id, 2);
+
+        Producto antes = adapter.cambiarDisponibilidad(id, false).orElseThrow();
+
+        assertEquals(5, leidoPorElVendedor.getStock());
+        assertTrue(antes.isDisponible());
+        assertEquals(3, antes.getStock());
+        Producto despues = adapter.buscarPorId(id).orElseThrow();
+        assertFalse(despues.isDisponible());
+        assertEquals(3, despues.getStock());
+        assertTrue(adapter.cambiarDisponibilidad("000000000000000000000000", true).isEmpty());
     }
 
     @Test
