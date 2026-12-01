@@ -44,6 +44,8 @@ import { usePageStyles } from '../components/pageStyles'
 import { textoSinLeer } from '../features/alerts/alertsText'
 import { useAlerts } from '../features/alerts/useAlerts'
 import { useApiQuery } from '../hooks/useApiQuery'
+import { useDeslizarParaCerrar } from '../hooks/useDeslizarParaCerrar'
+import { useEsMovil } from '../hooks/useEsMovil'
 import { PATHS, getCatalogCategoryPath, getProductDetailPath } from '../routes/paths'
 import { formatDateTime, formatPrice, resolveImageUrl } from '../utils/format'
 import {
@@ -56,6 +58,11 @@ import {
   esBajadaConPrecios,
   porcentajeRebaja,
 } from '../features/alerts/alertPresentation'
+
+// Avisos flotantes en el móvil: arriba, compactos y descartables deslizándolos (useDeslizarParaCerrar)
+const MOVIL_AVISOS = '@media (max-width: 767px)'
+// Lo que tarda un aviso en salir de la pantalla al descartarlo deslizándolo
+const SALIDA_MS = 200
 
 const useStyles = makeStyles({
   list: {
@@ -358,7 +365,7 @@ const useStyles = makeStyles({
     },
   },
   // Avisos flotantes (al eliminar, AB#532, y al marcar como leídas, AB#530), con la estética de la notificación al
-  // iniciar sesión: abajo a la derecha, por encima de la página y apilados si coinciden; en el móvil ocupan el ancho
+  // iniciar sesión: abajo a la derecha, por encima de la página y apilados si coinciden; en el móvil, arriba
   toastStack: {
     position: 'fixed',
     right: '24px',
@@ -368,11 +375,14 @@ const useStyles = makeStyles({
     flexDirection: 'column',
     gap: tokens.spacingVerticalM,
     width: 'min(380px, calc(100vw - 24px))',
-    '@media (max-width: 600px)': {
-      right: '12px',
-      bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))',
-      left: '12px',
+    // En el móvil, arriba y compactos, como las notificaciones del teléfono; se descartan deslizándolos
+    [MOVIL_AVISOS]: {
+      top: 'calc(8px + env(safe-area-inset-top, 0px))',
+      right: '8px',
+      bottom: 'auto',
+      left: '8px',
       width: 'auto',
+      gap: tokens.spacingVerticalS,
     },
   },
   toast: {
@@ -388,12 +398,25 @@ const useStyles = makeStyles({
     animationDuration: '450ms',
     animationTimingFunction: 'cubic-bezier(0.2, 0.9, 0.3, 1.2)',
     '@media (prefers-reduced-motion: reduce)': { animationName: 'none' },
+    [MOVIL_AVISOS]: {
+      borderRadius: '16px',
+      animationName: {
+        from: { opacity: 0, transform: 'translateY(-24px)' },
+        to: { opacity: 1, transform: 'translateY(0)' },
+      },
+      animationDuration: '300ms',
+      animationTimingFunction: 'cubic-bezier(0.2, 0.9, 0.3, 1)',
+    },
   },
   toastBody: {
     display: 'flex',
     alignItems: 'center',
     gap: tokens.spacingHorizontalL,
     padding: `${tokens.spacingVerticalL} ${tokens.spacingHorizontalL}`,
+    [MOVIL_AVISOS]: {
+      gap: tokens.spacingHorizontalM,
+      padding: `${tokens.spacingVerticalS} ${tokens.spacingHorizontalM}`,
+    },
   },
   // La foto del producto, apagada, con una insignia que dice qué ha pasado
   toastMedia: {
@@ -401,6 +424,7 @@ const useStyles = makeStyles({
     flexShrink: 0,
     width: '56px',
     height: '56px',
+    [MOVIL_AVISOS]: { width: '44px', height: '44px' },
   },
   toastImage: {
     display: 'block',
@@ -498,6 +522,7 @@ const useStyles = makeStyles({
     color: tokens.colorNeutralForeground1,
     fontSize: tokens.fontSizeBase400,
     fontWeight: tokens.fontWeightBold,
+    [MOVIL_AVISOS]: { fontSize: tokens.fontSizeBase300 },
   },
   toastProduct: {
     color: tokens.colorNeutralForeground3,
@@ -508,6 +533,7 @@ const useStyles = makeStyles({
   // «Deshacer», con el color de la marca; la flecha gira al pasar por encima
   undoButton: {
     flexShrink: 0,
+    [MOVIL_AVISOS]: { minHeight: '44px' },
     color: '#FFFFFF',
     backgroundColor: NARANJA,
     borderRadius: tokens.borderRadiusCircular,
@@ -797,11 +823,19 @@ function usePausa() {
 function AvisoAlerta({ aviso, onCerrar }) {
   const styles = useStyles()
   const [pausada, handlers] = usePausa()
+  // En el móvil, deslizarlo lo cierra igual que cuando se acaba su tiempo
+  const deslizar = useDeslizarParaCerrar(useEsMovil(), () => setTimeout(onCerrar, SALIDA_MS))
   const error = aviso.intent === 'error'
   const producto = aviso.alerta?.producto
 
   return (
-    <article aria-label={aviso.texto} className={styles.toast} {...handlers}>
+    <article
+      aria-label={aviso.texto}
+      className={styles.toast}
+      style={deslizar.style}
+      {...handlers}
+      {...deslizar.handlers}
+    >
       <div className={styles.toastBody}>
         <span className={styles.toastMedia}>
           {producto ? (
@@ -866,9 +900,22 @@ function AvisoEliminada({ aviso, onDeshacer, onExpirar, onCerrar }) {
   const { alerta, fase } = aviso
   const { producto } = alerta
   const eliminada = fase === 'eliminada'
+  // En el móvil se puede quitar de en medio deslizándolo, sin cambiar lo que pasa con la alerta: mientras se puede
+  // deshacer, es como dejar que acabe el plazo (se elimina, no se deshace); ya eliminada, se cierra. Mientras se envía,
+  // solo se oculta y el aviso se cierra solo al terminar.
+  const deslizar = useDeslizarParaCerrar(useEsMovil(), () => {
+    if (fase === 'deshacible') onExpirar()
+    else if (eliminada) setTimeout(onCerrar, SALIDA_MS)
+  })
 
   return (
-    <article aria-label="Alerta eliminada" className={styles.toast} {...handlers}>
+    <article
+      aria-label="Alerta eliminada"
+      className={styles.toast}
+      style={deslizar.style}
+      {...handlers}
+      {...deslizar.handlers}
+    >
       <div className={styles.toastBody}>
         <span className={styles.toastMedia}>
           <img

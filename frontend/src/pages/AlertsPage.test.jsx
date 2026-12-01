@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse } from 'msw'
 import { server } from '../mocks/server'
 import { abrirSesionPorApi, renderApp } from '../test/renderApp'
+import { simularMovil } from '../test/utils'
 
 // «Mis alertas» del cliente (AB#529) contra el contrato del backend: GET /api/customer/alerts devuelve
 // { mensaje, alertas: [{ id, tipo, fecha, leida, producto: { id, nombre, precioAnterior, precioNuevo } }] }, de la más
@@ -640,5 +641,69 @@ describe('AlertsPage · paginación', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Mis alertas' })).toHaveAccessibleDescription('Tienes 7 alertas sin leer'),
     )
+  })
+})
+
+// Arrastra un aviso flotante con un dedo, `dx` en horizontal y `dy` en vertical
+function arrastrar(elemento, dx, dy = 0) {
+  const inicio = { clientX: 200, clientY: 40 }
+  const fin = { clientX: 200 + dx, clientY: 40 + dy }
+  fireEvent.touchStart(elemento, { touches: [inicio], changedTouches: [inicio] })
+  fireEvent.touchMove(elemento, { touches: [fin], changedTouches: [fin] })
+  fireEvent.touchEnd(elemento, { touches: [], changedTouches: [fin] })
+}
+
+describe('AlertsPage · avisos flotantes en el móvil', () => {
+  let restaurar = () => {}
+
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+  })
+
+  afterEach(() => {
+    restaurar()
+    restaurar = () => {}
+    vi.useRealTimers()
+  })
+
+  it('movil-notificaciones: el aviso de marcar como leída se descarta deslizándolo hacia arriba', async () => {
+    restaurar = simularMovil()
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    const { lista } = await abrirMisAlertasConEstado()
+    await user.click(within(lista).getByRole('button', { name: /Marcar como leída/ }))
+    const flotante = await screen.findByRole('article', { name: 'Alerta marcada como leída' })
+
+    arrastrar(flotante, 0, -40)
+    await pasar(300)
+
+    await waitFor(() => expect(aviso('Alerta marcada como leída')).not.toBeInTheDocument())
+  })
+
+  it('movil-notificaciones: deslizar el aviso de eliminar es como dejar que acabe el plazo: se elimina, no se deshace', async () => {
+    restaurar = simularMovil()
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    const { estado, lista } = await abrirMisAlertasConEstado()
+    await user.click(eliminarBoton('Ratón ergonómico'))
+
+    arrastrar(avisoEliminada(), -150)
+
+    await waitFor(() => expect(estado.eliminadas).toEqual(['a-1']))
+    expect(within(lista).queryByText('Ratón ergonómico')).not.toBeInTheDocument()
+    await pasar(PLAZO_CIERRE_MS + 300)
+    await waitFor(() => expect(avisoEliminada()).not.toBeInTheDocument())
+  })
+
+  it('movil-notificaciones: en escritorio deslizar un aviso no lo cierra ni elimina nada antes de tiempo', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    const { estado } = await abrirMisAlertasConEstado()
+    await user.click(eliminarBoton('Ratón ergonómico'))
+
+    arrastrar(avisoEliminada(), -150)
+    await pasar(500)
+
+    expect(within(avisoEliminada()).getByRole('button', { name: 'Deshacer' })).toBeInTheDocument()
+    expect(estado.eliminadas).toEqual([])
+    await pasar(PLAZO_DESHACER_MS)
+    await waitFor(() => expect(estado.eliminadas).toEqual(['a-1']))
   })
 })
