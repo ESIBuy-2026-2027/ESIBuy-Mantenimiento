@@ -48,6 +48,9 @@ const useStyles = makeStyles({
     justifyContent: 'space-between',
     gap: tokens.spacingHorizontalM,
     flexWrap: 'wrap',
+    '@media (max-width: 600px)': {
+      display: 'block',
+    },
   },
   tabs: {
     display: 'flex',
@@ -55,10 +58,10 @@ const useStyles = makeStyles({
     flexWrap: 'nowrap',
     gap: tokens.spacingHorizontalXS,
     minWidth: 0,
+    width: '100%',
+    flex: '1 1 100%',
     maxWidth: '100%',
-    overflowX: 'auto',
-    scrollbarWidth: 'none',
-    '&::-webkit-scrollbar': { display: 'none' },
+    overflowX: 'visible',
   },
   tab: {
     display: 'inline-flex',
@@ -66,7 +69,9 @@ const useStyles = makeStyles({
     gap: tokens.spacingHorizontalS,
     minHeight: '44px',
     padding: `0 ${tokens.spacingHorizontalM}`,
-    flexShrink: 0,
+    flex: '1 1 0',
+    justifyContent: 'center',
+    minWidth: 0,
     border: '1px solid transparent',
     borderRadius: tokens.borderRadiusCircular,
     backgroundColor: 'transparent',
@@ -89,6 +94,7 @@ const useStyles = makeStyles({
       paddingLeft: tokens.spacingHorizontalXS,
       paddingRight: tokens.spacingHorizontalXS,
       fontSize: tokens.fontSizeBase200,
+      whiteSpace: 'nowrap',
     },
   },
   tabSelected: {
