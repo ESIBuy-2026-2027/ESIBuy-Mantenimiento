@@ -152,11 +152,12 @@ public class RealizacionPedidoService implements RealizacionPedidoUseCase {
     }
 
     // Repone lo que se pueda: si una reposición falla, se sigue con las demás y el
-    // fallo queda anotado en el error original, que no se pierde
+    // fallo queda anotado en el error original, que no se pierde. Deshace el descuento
+    // sin avisar a las alertas (AB#529): el pedido no ha llegado a existir
     private void reponer(List<LineaPedido> descontadas, RuntimeException causa) {
         for (LineaPedido linea : descontadas) {
             try {
-                existencias.reponer(linea.productoId(), linea.cantidad());
+                existencias.deshacerDescuento(linea.productoId(), linea.cantidad());
             } catch (RuntimeException e) {
                 causa.addSuppressed(e);
             }

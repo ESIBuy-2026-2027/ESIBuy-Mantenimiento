@@ -102,6 +102,23 @@ class ExistenciasProductosServiceTest {
         verify(alertas, never()).notificarCambio(any(), any());
     }
 
+    // Una compra que deja el producto agotado y falla no debe avisar de que «vuelve a estar disponible»
+    @Test
+    @DisplayName("HU529-CP32: deshacer el descuento de una compra fallida devuelve las unidades sin avisar a las alertas")
+    void deshacerElDescuentoNoAvisaALasAlertas() {
+        servicio.deshacerDescuento("p-1", 2);
+
+        verify(productoRepository).reponerStock("p-1", 2);
+        verifyNoInteractions(alertas);
+    }
+
+    @Test
+    @DisplayName("HU529-CP32: no se deshace el descuento de cantidades menores que 1")
+    void noSeDeshaceElDescuentoDeCantidadesMenoresQueUno() {
+        assertThrows(ProductoInvalidoException.class, () -> servicio.deshacerDescuento("p-1", 0));
+        verify(productoRepository, never()).reponerStock(anyString(), anyInt());
+    }
+
     private static Producto producto(int stock) {
         return new Producto("p-1", new DatosProducto(
                 new DatosProducto.DatosBasicos("v-1", "Teclado", "", new BigDecimal("50.00"), stock, "cat-1", ""),

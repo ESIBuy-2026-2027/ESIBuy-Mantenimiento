@@ -29,4 +29,12 @@ class ExistenciasAdapterTest {
 
         verify(existencias).reponer("p-1", 2);
     }
+
+    @Test
+    @DisplayName("HU529-CP32: deshacer el descuento de una compra fallida se pide al módulo de productos")
+    void deshacerElDescuentoSePideAlModuloDeProductos() {
+        new ExistenciasAdapter(existencias).deshacerDescuento("p-1", 2);
+
+        verify(existencias).deshacerDescuento("p-1", 2);
+    }
 }

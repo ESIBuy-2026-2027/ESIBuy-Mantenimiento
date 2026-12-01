@@ -29,12 +29,23 @@ public class ExistenciasProductosService implements ExistenciasProductosUseCase 
         return productoRepository.descontarStock(productoId, cantidad);
     }
 
-    @PreAuthorize(Permisos.SOLO_CLIENTE)
+    // Repone el cliente que cancela su pedido y el vendedor que cancela un pedido de sus productos (AB#529): la
+    // propiedad del pedido la comprueba el módulo de pedidos antes de llamar
+    @PreAuthorize(Permisos.CLIENTE_O_VENDEDOR)
     @Override
     public void reponer(String productoId, int cantidad) {
         exigirCantidad(cantidad);
         productoRepository.reponerStock(productoId, cantidad)
                 .ifPresent(antes -> alertas.notificarCambio(antes, antes.conStockRepuesto(cantidad)));
+    }
+
+    // Lo usa la compensación de una compra fallida, que solo hace el cliente que compra. Sin alertas: si el descuento
+    // dejó el producto agotado unos instantes, avisar de que «vuelve a estar disponible» sería una alerta falsa
+    @PreAuthorize(Permisos.SOLO_CLIENTE)
+    @Override
+    public void deshacerDescuento(String productoId, int cantidad) {
+        exigirCantidad(cantidad);
+        productoRepository.reponerStock(productoId, cantidad);
     }
 
     private static void exigirCantidad(int cantidad) {

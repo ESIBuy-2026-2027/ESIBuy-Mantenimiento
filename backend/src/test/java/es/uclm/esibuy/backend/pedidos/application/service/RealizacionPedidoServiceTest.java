@@ -210,6 +210,18 @@ class RealizacionPedidoServiceTest {
         assertEquals(List.of(), contador.anios);
     }
 
+    // p-2 tenía 1 unidad: el descuento lo deja agotado y devolverla no es que «vuelva a estar disponible»
+    @Test
+    @DisplayName("HU529-CP32: si la compra falla, el stock se devuelve deshaciendo el descuento, sin avisar a las alertas")
+    void siLaCompraFallaElStockSeDevuelveSinAlertas() {
+        pago.rechazar = true;
+
+        assertThrows(PagoRechazadoException.class, () -> realizar("u-2"));
+
+        assertEquals(1, stock.unidades.get("p-2"));
+        assertEquals(0, stock.reposicionesConAlertas);
+    }
+
     @Test
     @DisplayName("HU10-CP15: si una reposición falla se repone el resto y el error original no se pierde")
     void siUnaReposicionFallaSeReponeElResto() {
@@ -293,6 +305,7 @@ class RealizacionPedidoServiceTest {
     private static final class StockEnMemoria implements ExistenciasPort {
         private final Map<String, Integer> unidades = new HashMap<>();
         private final Set<String> noReponibles = new HashSet<>();
+        private int reposicionesConAlertas;
 
         @Override
         public boolean descontar(String productoId, int cantidad) {
@@ -304,8 +317,15 @@ class RealizacionPedidoServiceTest {
             return true;
         }
 
+        // Reponer es el de la cancelación de un pedido, que puede avisar a las alertas: aquí solo se cuenta
         @Override
         public void reponer(String productoId, int cantidad) {
+            reposicionesConAlertas++;
+            unidades.merge(productoId, cantidad, Integer::sum);
+        }
+
+        @Override
+        public void deshacerDescuento(String productoId, int cantidad) {
             if (noReponibles.contains(productoId)) {
                 throw new IllegalStateException("MongoDB no responde");
             }
