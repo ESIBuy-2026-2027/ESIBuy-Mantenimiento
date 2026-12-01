@@ -83,18 +83,18 @@ const useStyles = makeStyles({
     gap: tokens.spacingHorizontalM,
     padding: `${tokens.spacingVerticalL} ${tokens.spacingHorizontalL}`,
     [MOVIL]: {
-      flexWrap: 'wrap',
-      rowGap: tokens.spacingVerticalS,
+      display: 'grid',
+      gridTemplateColumns: 'max-content minmax(0, 1fr)',
+      alignItems: 'center',
+      columnGap: tokens.spacingHorizontalS,
+      rowGap: 0,
       paddingTop: `calc(${tokens.spacingVerticalM} + env(safe-area-inset-top, 0px))`,
       paddingBottom: tokens.spacingVerticalS,
       paddingLeft: tokens.spacingHorizontalM,
       paddingRight: tokens.spacingHorizontalM,
     },
     [MOVIL_ESTRECHO]: {
-      display: 'flex',
-      flexWrap: 'nowrap',
-      alignItems: 'center',
-      justifyContent: 'space-between',
+      gridTemplateColumns: 'max-content minmax(0, 1fr)',
       columnGap: tokens.spacingHorizontalXS,
       paddingLeft: tokens.spacingHorizontalS,
       paddingRight: tokens.spacingHorizontalS,
@@ -133,7 +133,9 @@ const useStyles = makeStyles({
   userActions: {
     [MOVIL]: {
       order: 0,
-      flexBasis: 'auto',
+      justifySelf: 'stretch',
+      width: '100%',
+      minWidth: 0,
       flexWrap: 'nowrap',
       justifyContent: 'flex-end',
       gap: tokens.spacingHorizontalXXS,
@@ -566,7 +568,7 @@ function AlertsBell() {
           )}
           aria-describedby={sinLeer > 0 ? descripcion : undefined}
         >
-          <span>Mis alertas</span>
+          <span className={styles.compactLabel}>Mis alertas</span>
         </Button>
 
         {abierto && (
