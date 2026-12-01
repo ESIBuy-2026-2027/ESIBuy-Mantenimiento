@@ -793,8 +793,10 @@ export default function OffersStrip({
     const viewport = viewportRef.current
     if (!viewport) return
 
+    const firstCardWidth = viewport.querySelector('li')?.getBoundingClientRect().width ?? ANCHO_TARJETA_PX
+
     viewport.scrollBy({
-      left: direction * Math.min(viewport.clientWidth * 0.8, ANCHO_TARJETA_PX + SEPARACION_TARJETAS_PX),
+      left: direction * (firstCardWidth + SEPARACION_TARJETAS_PX),
       behavior: 'smooth',
     })
   }
