@@ -111,15 +111,6 @@ stages:
             displayName: Build de producción
             workingDirectory: frontend
 
-          - task: PublishTestResults@2
-            displayName: Publicar resultados de tests del frontend
-            condition: succeededOrFailed()
-            inputs:
-              testResultsFormat: JUnit
-              testResultsFiles: frontend/**/junit.xml
-              testRunTitle: Frontend
-              failTaskOnFailedTests: false
-
   # El stage solo se alcanza si los dos jobs de Compilar han terminado correctamente.
   # En develop se valida el código, pero no se publica en producción.
   - stage: Desplegar
