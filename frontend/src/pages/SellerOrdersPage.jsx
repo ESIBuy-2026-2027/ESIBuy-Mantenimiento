@@ -34,7 +34,6 @@ import { useApiQuery } from '../hooks/useApiQuery'
 import { getSellerOrderDetailPath } from '../routes/paths'
 import { formatDateTime, formatPrice } from '../utils/format'
 
-// Solo estados persistidos por el pedido. EN_REPARTO es un paso visual del seguimiento del cliente.
 const ESTADOS_TARJETAS = ['PAGADO', 'PREPARANDO', 'ENVIADO', 'ENTREGADO', CANCELADO]
 const MAX_IMPORTE_DEFECTO = 200
 
@@ -97,16 +96,6 @@ const useStyles = makeStyles({
     borderLeftColor: '#FDBA74',
     ':hover': {
       backgroundColor: '#FFEDD5',
-    },
-  },
-  cardEnReparto: {
-    backgroundColor: '#EFF6FF',
-    borderTopColor: '#93C5FD',
-    borderRightColor: '#93C5FD',
-    borderBottomColor: '#93C5FD',
-    borderLeftColor: '#93C5FD',
-    ':hover': {
-      backgroundColor: '#DBEAFE',
     },
   },
   cardEntregado: {
@@ -254,7 +243,6 @@ export default function SellerOrdersPage() {
       PAGADO: local.cardPagado,
       PREPARANDO: local.cardPreparando,
       ENVIADO: local.cardEnviado,
-      EN_REPARTO: local.cardEnReparto,
       ENTREGADO: local.cardEntregado,
       [CANCELADO]: local.cardCancelado,
     }),

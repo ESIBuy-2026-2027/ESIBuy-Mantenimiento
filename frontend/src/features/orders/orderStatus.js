@@ -1,14 +1,12 @@
 // Estados de un pedido (HU11), con los mismos valores que el backend (EstadoPedido).
-// Los pasos del seguimiento del envío, en el orden en que avanza un pedido. «En reparto» no es un estado del pedido,
-// sino el tramo en que está un envío ENVIADO hasta que el cliente confirma la recepción (regla de negocio): mientras
-// tanto el estado sigue siendo ENVIADO. Un pedido PAGADO ya está en preparación, así que comparte el primer paso.
+// Los pasos del seguimiento del envío, en el orden en que avanza un pedido. Un pedido PAGADO ya está en preparación,
+// así que comparte el primer paso.
 // CANCELADO no es un paso del envío.
-export const PASOS_DEL_ENVIO = ['PREPARANDO', 'ENVIADO', 'EN_REPARTO', 'ENTREGADO']
+export const PASOS_DEL_ENVIO = ['PREPARANDO', 'ENVIADO', 'ENTREGADO']
 
 const ETIQUETAS_PASOS = {
   PREPARANDO: 'Preparación',
   ENVIADO: 'Enviado',
-  EN_REPARTO: 'En reparto',
   ENTREGADO: 'Entregado',
 }
 
@@ -18,17 +16,15 @@ export const etiquetaDelPaso = (paso) => ETIQUETAS_PASOS[paso] ?? paso
 const PASO_DEL_ESTADO = {
   PAGADO: 'PREPARANDO',
   PREPARANDO: 'PREPARANDO',
-  ENVIADO: 'EN_REPARTO',
+  ENVIADO: 'ENVIADO',
   ENTREGADO: 'ENTREGADO',
 }
 
 // Posición del estado en los pasos del seguimiento, o -1 si no es un paso (CANCELADO o un estado que el frontend aún no conoce)
 export const indiceDelPaso = (estado) => PASOS_DEL_ENVIO.indexOf(PASO_DEL_ESTADO[estado])
 
-// Fecha en la que el envío llegó a ese paso, si el histórico la tiene. La preparación empieza cuando se paga el pedido;
-// «En reparto» no tiene fecha propia porque no es un estado.
+// Fecha en la que el envío llegó a ese paso, si el histórico la tiene. La preparación empieza cuando se paga el pedido.
 export const fechaDelPaso = (paso, historial) => {
-  if (paso === 'EN_REPARTO') return null
   const estados = paso === 'PREPARANDO' ? ['PREPARANDO', 'PAGADO'] : [paso]
   return historial.find((cambio) => estados.includes(cambio.estado))?.fecha ?? null
 }
@@ -45,7 +41,6 @@ const ETIQUETAS = {
   PAGADO: 'Pagado',
   PREPARANDO: 'Preparando',
   ENVIADO: 'Enviado',
-  EN_REPARTO: 'En reparto',
   ENTREGADO: 'Entregado',
   [CANCELADO]: 'Cancelado',
 }
