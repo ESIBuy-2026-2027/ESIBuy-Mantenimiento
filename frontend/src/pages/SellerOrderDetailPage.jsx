@@ -34,9 +34,9 @@ import { resumenDeDireccion } from '../features/addresses/direccionPropType'
 import {
   CANCELADO,
   PASOS_DEL_ENVIO,
-  colorDeEstado,
   etiquetaDeEstado,
 } from '../features/orders/orderStatus'
+import { useOrderStatusStyles } from '../features/orders/orderStatusStyles'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { PATHS } from '../routes/paths'
 import { formatDateTime, formatPrice } from '../utils/format'
@@ -189,6 +189,7 @@ OrderProductImage.propTypes = {
 export default function SellerOrderDetailPage() {
   const pageStyles = usePageStyles()
   const styles = useStyles()
+  const estadoStyles = useOrderStatusStyles()
   const { id } = useParams()
   const fetcher = useCallback(() => getSellerOrder(id), [id])
   const { data: pedidoCargado, error, failed, retry } = useApiQuery(fetcher)
@@ -291,7 +292,7 @@ export default function SellerOrderDetailPage() {
             </div>
 
             <div className={styles.headingActions}>
-              <Badge appearance="tint" size="large" color={colorDeEstado(pedido.estado)}>
+              <Badge appearance="tint" size="large" className={estadoStyles.badge(pedido.estado)}>
                 {etiquetaDeEstado(pedido.estado)}
               </Badge>
 

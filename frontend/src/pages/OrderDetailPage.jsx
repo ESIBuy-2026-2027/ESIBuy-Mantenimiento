@@ -28,7 +28,8 @@ import { usePageStyles } from '../components/pageStyles'
 import { resumenDeDireccion } from '../features/addresses/direccionPropType'
 import CancelOrderDialog from '../features/orders/CancelOrderDialog'
 import ShipmentTrackingSection from '../features/orders/ShipmentTrackingSection'
-import { CANCELADO, colorDeEstado, esCancelable, etiquetaDeEstado } from '../features/orders/orderStatus'
+import { CANCELADO, esCancelable, etiquetaDeEstado } from '../features/orders/orderStatus'
+import { useOrderStatusStyles } from '../features/orders/orderStatusStyles'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { getProductReviewPath, PATHS } from '../routes/paths'
 import { formatDate, formatPrice } from '../utils/format'
@@ -59,6 +60,7 @@ const useStyles = makeStyles({
 function DetalleDelPedido({ pedido, onCancelar, onEntregado, onDesactualizado }) {
   const pageStyles = usePageStyles()
   const styles = useStyles()
+  const estadoStyles = useOrderStatusStyles()
 
   return (
     <>
@@ -73,7 +75,7 @@ function DetalleDelPedido({ pedido, onCancelar, onEntregado, onDesactualizado })
         </div>
 
         <div className={styles.headingActions}>
-          <Badge appearance="tint" size="large" color={colorDeEstado(pedido.estado)}>
+          <Badge appearance="tint" size="large" className={estadoStyles.badge(pedido.estado)}>
             {etiquetaDeEstado(pedido.estado)}
           </Badge>
 
